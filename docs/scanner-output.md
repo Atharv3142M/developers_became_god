@@ -63,7 +63,7 @@ A module is a folder with a `SKILL.md`. `discovery` says how it was found: `skil
 
 | `basis` | `status` | Meaning |
 | --- | --- | --- |
-| `observed` | `unresolved` | The scanner saw a sibling mention (`namespace:name`, a backticked name, a hyphenated name, a link into another module, or a link from a shared file that points into another module, with that shared file's path and line as evidence). It is evidence, not a decision. A plan that leaves such an edge out stays `needs-review`. `targetFound` is `false` for a namespaced name that has no module and `null` when the tree was partial. |
+| `observed` | `unresolved` | The scanner saw a sibling mention (`namespace:name`, a backticked name, a hyphenated name, a link into another module, or a link from a shared file that points into another module, with that shared file's path and line as evidence). A link counts as a sibling dependency only when its target exists at this commit. A link to a missing target blocks a complete scan with `dangling-reference`, and records a closure gap (`needs-review`) on a partial tree. It is evidence, not a decision. A plan that leaves such an edge out stays `needs-review`. `targetFound` is `false` for a namespaced name that has no module and `null` when the tree was partial. |
 | `recipe` | `resolved` | A reviewed recipe declares the edge and the target exists at the same commit. |
 | `recipe` | `broken` | A reviewed recipe declares the edge and the target is absent at this commit. |
 

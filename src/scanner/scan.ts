@@ -617,7 +617,8 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
           continue;
         }
         const owner = moduleByDir(resolvedPath);
-        if (owner) {
+        // A link counts as a sibling dependency only when its target exists at this commit.
+        if (owner && (byPath.has(resolvedPath) || dirs.has(resolvedPath))) {
           // A shared file that points into another module is an observed dependency of this module.
           if (owner.id !== module.id) {
             const line = (text.split(/\r?\n/)[ref.line - 1] ?? '').trim().slice(0, 160);

@@ -9,7 +9,7 @@ import { FixtureProvider, loadFixtureDirectory, textBytes, type FixtureFiles } f
 import { GitHubProvider } from '../src/providers/github.ts';
 import { ScanError } from '../src/scanner/errors.ts';
 import { scanRepository, serializeScan, type ScanOptions } from '../src/scanner/scan.ts';
-import type { Recipe, ScanResult } from '../src/scanner/types.ts';
+import type { Recipe, RepoCoordinates, ResolvedRef, ScanResult, TreeListing } from '../src/scanner/types.ts';
 
 const fixtures = fileURLToPath(new URL('./fixtures/', import.meta.url));
 const srcDir = fileURLToPath(new URL('../src/', import.meta.url));
@@ -526,6 +526,12 @@ test('a root mcp.json makes a portable plugin an MCP-carrying native target, and
   assert.deepEqual(claude?.components.mcpFiles, ['.mcp.json']);
 });
 
+class PartialTree extends FixtureProvider {
+  override async getTree(repo: RepoCoordinates, resolved: ResolvedRef): Promise<TreeListing> {
+    return { ...(await super.getTree(repo, resolved)), truncated: true };
+  }
+}
+
 const GUIDE_DEBUG = '---\nname: debug\ndescription: Use for debugging.\n---\n\nFollow the [guide](../../shared/guide.md) step by step.\n';
 
 async function guideFixture(): Promise<FixtureFiles> {
@@ -555,6 +561,30 @@ test('a shared guide with verify in the closure includes the template and is com
   assert.equal(result.selection?.status, 'complete');
   assert.ok(result.selection?.files.some((file) => file.path === 'skills/verify/template.md'));
   assert.ok(result.selection?.files.some((file) => file.path === 'shared/guide.md'));
+});
+
+test('a shared guide linking to a missing template blocks a complete slice', async () => {
+  const files = await guideFixture();
+  files.delete('skills/verify/template.md');
+  const { provider } = providerWith(files);
+  const result = await scan(provider, { select: ['debug', 'verify'] });
+  assert.equal(result.selection?.status, 'blocked');
+  const blocker = result.selection?.blockers.find((item) => item.code === 'dangling-reference');
+  assert.ok(blocker, 'the missing target is reported');
+  assert.equal(blocker.path, 'shared/guide.md');
+  assert.match(blocker.message, /template\.md/);
+});
+
+test('the same missing template on a partial tree requires review instead of completing', async () => {
+  const files = await guideFixture();
+  files.delete('skills/verify/template.md');
+  const provider = new PartialTree({ id: REPO_ID, fullName: REPO });
+  provider.setTag('v1.0.0', provider.addCommit({ files, committedAt: '2026-12-01T00:00:00Z' }));
+  const result = await scan(provider, { select: ['debug', 'verify'] });
+  assert.equal(result.coverage.state, 'partial');
+  assert.equal(result.selection?.status, 'needs-review');
+  assert.ok(result.selection?.unresolved.some((item) => /^closure:.*unknown:skills\/verify\/template\.md$/.test(item)));
+  assert.ok(!result.selection?.blockers.some((item) => item.code === 'dangling-reference'));
 });
 
 test('contradictory recipe rules fail the scan in either order, naming both modules and rules', async () => {
