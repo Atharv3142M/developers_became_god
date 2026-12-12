@@ -76,6 +76,7 @@ export interface ScanLimits {
   maxTotalBytes: number;
   maxPathLength: number;
   maxFallbackDepth: number;
+  maxLinkDepth: number;
 }
 
 export const DEFAULT_LIMITS: ScanLimits = {
@@ -85,6 +86,7 @@ export const DEFAULT_LIMITS: ScanLimits = {
   maxTotalBytes: 33_554_432,
   maxPathLength: 400,
   maxFallbackDepth: 8,
+  maxLinkDepth: 8,
 };
 
 // ---------------------------------------------------------------------------
@@ -162,6 +164,8 @@ export interface ModuleRecord {
   digest: string | null;
   files: FileRecord[];
   sharedFiles: FileRecord[];
+  /** Closure links that could not be verified (depth limit, partial tree, unread file). */
+  closureGaps: string[];
   references: ReferenceRecord[];
   capabilityHints: Array<{ capability: string; evidence: Evidence[] }>;
   capabilities: string[];
@@ -230,7 +234,7 @@ export interface DistributionRecord {
   host: string | null;
   manifest: string | null;
   modules: string[];
-  components: { hooks: string[]; mcpServers: boolean; commands: boolean; agents: boolean };
+  components: { hooks: string[]; mcpServers: boolean; mcpFiles: string[]; commands: boolean; agents: boolean };
   versionOwner: 'registry-lock' | 'host';
 }
 
@@ -268,14 +272,14 @@ export interface SelectionPlan {
 
 export interface ModuleChange {
   id: string;
-  change: 'added' | 'removed' | 'changed' | 'unchanged';
+  change: 'added' | 'removed' | 'changed' | 'unchanged' | 'unknown';
   previousDigest: string | null;
   digest: string | null;
 }
 
 export interface Comparison {
   previous: { commit: string; requestedRef: string; refKind: RefKind; committedAt: string | null };
-  pointer: 'unchanged' | 'advanced' | 'stale' | 'uncertain-order' | 'tag-moved' | 'different-source';
+  pointer: 'unchanged' | 'uncertain-order' | 'tag-moved' | 'different-ref' | 'commit-pinned' | 'different-source';
   advancePointer: boolean;
   requiresFreshAdmission: boolean;
   notes: string[];

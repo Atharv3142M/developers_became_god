@@ -1,6 +1,6 @@
 // Compares a new scan with a previous observation of the same source. Old
-// records are never rewritten: the comparison only says whether the current
-// pointer may advance and which artifacts are new.
+// records are never rewritten. A pointer advances only when the scanner can
+// prove it is safe; commit timestamps are not treated as proof of order.
 
 import { ScanError } from './errors.ts';
 import { compareStrings } from './hash.ts';
@@ -31,6 +31,74 @@ export function compareObservations(previous: ScanResult, current: ScanResult): 
     };
   }
 
+  const previousPartial = previous.coverage.state === 'partial';
+  const currentPartial = current.coverage.state === 'partial';
+  const notes: string[] = [];
+  // Modules from two different branches or tags are not comparable: nothing is compared.
+  const otherRef =
+    previous.revision.qualifiedRef !== null &&
+    current.revision.qualifiedRef !== null &&
+    previous.revision.qualifiedRef !== current.revision.qualifiedRef;
+  const modules = otherRef ? [] : compareModules(previous, current, previousPartial, currentPartial);
+
+  const known = new Set(previous.modules.map((module) => module.digest).filter((digest): digest is string => digest !== null));
+  const newArtifacts = otherRef
+    ? []
+    : [...new Set(current.modules.map((module) => module.digest))]
+        .filter((digest): digest is string => digest !== null && !known.has(digest))
+        .sort(compareStrings);
+  const retainedArtifacts = otherRef ? [] : [...known].sort(compareStrings);
+
+  if (currentPartial || previousPartial) {
+    notes.push('At least one scan has partial coverage. Modules missing from a partial listing are unknown, not removed.');
+  }
+
+  let pointer: Comparison['pointer'];
+  let advancePointer = false;
+  let requiresFreshAdmission = false;
+  const sameRef =
+    previous.revision.qualifiedRef !== null &&
+    current.revision.qualifiedRef !== null &&
+    previous.revision.qualifiedRef === current.revision.qualifiedRef;
+
+  if (previous.revision.refKind === 'commit' || current.revision.refKind === 'commit') {
+    pointer = 'commit-pinned';
+    notes.push('A commit-pinned request does not move a branch or tag pointer.');
+  } else if (!sameRef) {
+    pointer = 'different-ref';
+    notes.push(
+      `Refs differ (${previous.revision.qualifiedRef ?? 'none'} vs ${current.revision.qualifiedRef ?? 'none'}). Pointers are compared only within the same branch or tag.`,
+    );
+  } else if (previous.revision.commit === current.revision.commit) {
+    pointer = 'unchanged';
+    notes.push('Same commit as the previous observation. No new artifacts.');
+  } else if (current.revision.refKind === 'tag') {
+    pointer = 'tag-moved';
+    requiresFreshAdmission = true;
+    advancePointer = !currentPartial && !previousPartial;
+    notes.push(
+      `Tag ${current.revision.qualifiedRef} moved. Previous records stay immutable and new bytes need fresh admission.`,
+    );
+  } else {
+    pointer = 'uncertain-order';
+    notes.push(
+      'The branch has a new commit. This scanner does not prove ancestry, so the current pointer stays put. Confirm the order with the upstream compare API before advancing.',
+    );
+  }
+  if (advancePointer && currentPartial) notes.push('Coverage is partial, so the pointer does not advance.');
+
+  if (modules.some((module) => module.change === 'changed')) {
+    notes.push('Evidence recorded for a previous digest applies to that digest only.');
+  }
+  return { ...base, pointer, advancePointer, requiresFreshAdmission, notes, modules, newArtifacts, retainedArtifacts };
+}
+
+function compareModules(
+  previous: ScanResult,
+  current: ScanResult,
+  previousPartial: boolean,
+  currentPartial: boolean,
+): ModuleChange[] {
   const before = new Map(previous.modules.map((module) => [module.id, module.digest]));
   const after = new Map(current.modules.map((module) => [module.id, module.digest]));
   const modules: ModuleChange[] = [];
@@ -38,43 +106,15 @@ export function compareObservations(previous: ScanResult, current: ScanResult): 
     const previousDigest = before.get(id) ?? null;
     const digest = after.get(id) ?? null;
     let change: ModuleChange['change'];
-    if (!before.has(id)) change = 'added';
-    else if (!after.has(id)) change = 'removed';
-    else change = previousDigest === digest && digest !== null ? 'unchanged' : 'changed';
+    if (before.has(id) && after.has(id)) {
+      if (previousDigest === null || digest === null) change = 'unknown';
+      else change = previousDigest === digest ? 'unchanged' : 'changed';
+    } else if (after.has(id)) {
+      change = previousPartial ? 'unknown' : 'added';
+    } else {
+      change = currentPartial ? 'unknown' : 'removed';
+    }
     modules.push({ id, change, previousDigest, digest });
   }
-  modules.sort((a, b) => compareStrings(a.id, b.id));
-  const known = new Set(previous.modules.map((module) => module.digest).filter((digest) => digest !== null));
-  const newArtifacts = [...new Set(current.modules.map((module) => module.digest))]
-    .filter((digest): digest is string => digest !== null && !known.has(digest))
-    .sort(compareStrings);
-  const retainedArtifacts = [...known].filter((digest): digest is string => digest !== null).sort(compareStrings);
-
-  const notes: string[] = [];
-  let pointer: Comparison['pointer'];
-  let advancePointer = false;
-  let requiresFreshAdmission = false;
-  const sameRef = previous.revision.requestedRef === current.revision.requestedRef;
-  if (previous.revision.commit === current.revision.commit) {
-    pointer = 'unchanged';
-    notes.push('Same commit as the previous observation. No new artifacts.');
-  } else if (sameRef && current.revision.refKind === 'tag') {
-    pointer = 'tag-moved';
-    advancePointer = true;
-    requiresFreshAdmission = true;
-    notes.push(`Tag ${current.revision.requestedRef} moved. Previous records stay immutable and new bytes need fresh admission.`);
-  } else if (previous.revision.committedAt === null || current.revision.committedAt === null) {
-    pointer = 'uncertain-order';
-    notes.push('Commit order is unknown. Re-read the current upstream ref before advancing.');
-  } else if (Date.parse(current.revision.committedAt) < Date.parse(previous.revision.committedAt)) {
-    pointer = 'stale';
-    notes.push('This commit is older than the previous observation. The current pointer stays where it is.');
-  } else {
-    pointer = 'advanced';
-    advancePointer = true;
-  }
-  if (modules.some((module) => module.change === 'changed')) {
-    notes.push('Evidence recorded for a previous digest applies to that digest only.');
-  }
-  return { ...base, pointer, advancePointer, requiresFreshAdmission, notes, modules, newArtifacts, retainedArtifacts };
+  return modules.sort((a, b) => compareStrings(a.id, b.id));
 }

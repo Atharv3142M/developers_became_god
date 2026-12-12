@@ -370,6 +370,7 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
       references: [],
       capabilityHints: [],
       capabilities: [],
+      closureGaps: [],
       executables: files
         .filter((file) => file.executable || SCRIPT_EXTENSIONS.test(file.path))
         .map((file) => file.path),
@@ -589,12 +590,59 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
       module.capabilityHints = [...hints].map(([capability, evidence]) => ({ capability, evidence })).sort((a, b) => compareStrings(a.capability, b.capability));
     }
     module.references = [...references.values()].sort((a, b) => compareStrings(a.from, b.from) || a.line - b.line || compareStrings(a.raw, b.raw));
-    for (const entry of [...shared.values()].sort((a, b) => compareStrings(a.path, b.path))) {
+    // Follow local links through shared files (outside any module) within the link-depth limit.
+    const visited = new Set<string>();
+    const closure: Array<{ entry: TreeEntry; depth: number }> = [...shared.values()]
+      .sort((a, b) => compareStrings(a.path, b.path))
+      .map((entry) => ({ entry, depth: 1 }));
+    const closureEntries: TreeEntry[] = [];
+    while (closure.length > 0) {
+      const { entry, depth } = closure.shift() as { entry: TreeEntry; depth: number };
+      if (visited.has(entry.path)) continue;
+      visited.add(entry.path);
+      closureEntries.push(entry);
+      if (!/\.(md|markdown)$/i.test(entry.path)) continue;
+      const text = await reader.readText(entry);
+      if (text === null) {
+        if (reader.failure(entry.path) !== 'integrity-mismatch') module.closureGaps.push(`unread:${entry.path}`);
+        continue;
+      }
+      for (const ref of findFileReferences(text)) {
+        if (ref.kind !== 'link') continue;
+        const target = normalizeLinkTarget(ref.raw);
+        if (target === null) continue;
+        const resolvedPath = resolveRelative(dirname(entry.path), target);
+        if (resolvedPath === null) {
+          module.issues.push({ code: 'reference-outside-repository', path: entry.path, message: `Shared file link ${ref.raw} leaves the repository.` });
+          continue;
+        }
+        if (moduleByDir(resolvedPath)) continue; // inside a module: reported by that module
+        const next = blobs.get(resolvedPath);
+        if (next) {
+          if (depth + 1 > limits.maxLinkDepth) module.closureGaps.push(`link-depth:${entry.path}`);
+          else closure.push({ entry: next, depth: depth + 1 });
+        } else if (dirs.has(resolvedPath)) {
+          continue;
+        } else if (unsafe.has(resolvedPath)) {
+          module.issues.push({ code: 'unsafe-reference', path: entry.path, message: `Link ${ref.raw} points to an entry that is not materialized.` });
+        } else if (partial) {
+          module.closureGaps.push(`unknown:${resolvedPath}`);
+        } else {
+          module.issues.push({ code: 'dangling-reference', path: entry.path, message: `Link target ${ref.raw} does not exist at this commit.` });
+        }
+      }
+    }
+    for (const entry of closureEntries.sort((a, b) => compareStrings(a.path, b.path))) {
       const record = await reader.fileRecord(entry);
       module.sharedFiles.push(record);
       const failure = reader.failure(entry.path);
       if (failure) module.issues.push({ code: failure === 'integrity-mismatch' ? 'integrity-mismatch' : 'unread-file', path: entry.path, message: `Shared file was not usable (${failure}).` });
     }
+    // The digest covers the module's own files and every shared file in its closure.
+    module.digest = listingDigest([
+      ...module.files.map((file) => ({ path: relativeTo(file.path, module.path), sha256: file.sha256 })),
+      ...module.sharedFiles.map((file) => ({ path: `shared:${file.path}`, sha256: file.sha256 })),
+    ]);
   }
 
   // ---- Recipe edges ---------------------------------------------------------
@@ -677,7 +725,7 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
         host: null,
         manifest: null,
         modules: record.modules,
-        components: { hooks: [], mcpServers: false, commands: false, agents: false },
+        components: { hooks: [], mcpServers: false, mcpFiles: [], commands: false, agents: false },
         versionOwner: 'registry-lock',
       });
     }
@@ -686,6 +734,8 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
         const value = manifest.declares[key];
         return value !== undefined && value.kind !== 'empty';
       };
+      // Root MCP configuration is read as data (presence only); no server is started.
+      const mcpFiles = ['.mcp.json', 'mcp.json'].map((name) => joinPath(record.path, name)).filter((path) => blobs.has(path));
       distribution.push({
         target: 'native-plugin',
         package: record.id,
@@ -694,7 +744,8 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
         modules: record.modules,
         components: {
           hooks: variantHooks(manifest, record.path),
-          mcpServers: declares('mcpServers') || blobs.has(joinPath(record.path, '.mcp.json')),
+          mcpServers: declares('mcpServers') || mcpFiles.length > 0,
+          mcpFiles,
           commands: declares('commands') || dirs.has(joinPath(record.path, 'commands')),
           agents: declares('agents') || dirs.has(joinPath(record.path, 'agents')),
         },

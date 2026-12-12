@@ -34,7 +34,7 @@ Upstream content is data. The scanner never runs hooks, scripts or setup command
 | `hooks` | Hook files and inline hook blocks with their events and command strings as data. `executed` is always `false`. `scope` comes from a recipe. |
 | `dependencies` | Module edges. See below. |
 | `ignoredCopies` | Generated host copies, examples, fixtures, vendored or build output, with `duplicateOf` when they match an indexed module. |
-| `distribution` | Install targets per package: a `module` target owned by the registry lock and one `native-plugin` target per host manifest, owned by the host, listing the hooks, MCP servers, commands and agents it would bring. |
+| `distribution` | Install targets per package: a `module` target owned by the registry lock and one `native-plugin` target per host manifest, owned by the host, listing the hooks, MCP servers, commands and agents it would bring. `mcpFiles` names the root `mcp.json` or legacy `.mcp.json` files, which are read as data. No server is started. |
 | `diagnostics` | Unsafe entries, unreadable manifests, recipe mismatches and naming notes. |
 | `selection` | A read-only slice plan when `--select` is given. |
 | `comparison` | The comparison with `--previous`. |
@@ -50,8 +50,9 @@ A module is a folder with a `SKILL.md`. `discovery` says how it was found: `skil
 | `id` | `<source id>:<path>`, for example `github:1073224795:skills/systematic-debugging`. |
 | `name` | Folder name. A different frontmatter `name` is reported as a diagnostic. |
 | `files` | Every file in the folder with `blobSha`, `sha256`, `size` and `executable`. |
-| `digest` | `sha256:` over the sorted `relative path NUL sha256` lines. It changes when any file changes, including a reference file. |
-| `sharedFiles` | Files outside any module that a Markdown link from the module points to. They join the closure. |
+| `digest` | `sha256:` over the sorted lines for the module's own files and for every shared file in its closure. It changes when any file in that closure changes, including a reference or a template reached through a shared guide. |
+| `sharedFiles` | Files outside any module reached by local Markdown links from the module, followed transitively (a skill links to a guide, which links to a template; both join the closure). Depth is limited by `maxLinkDepth`. |
+| `closureGaps` | Links that could not be verified: the depth limit was hit, a shared file could not be read, or the tree is partial. A non-empty list makes a slice `needs-review`. |
 | `references` | Links and backticked paths with a status: `internal`, `shared-file`, `sibling-module`, `missing`, `unknown` (partial tree) or `outside-repository`. Links inside fenced code blocks are ignored. Backticked paths are observations only. |
 | `capabilityHints` | Text evidence such as a mention of subagents. Hints are not requirements. |
 | `capabilities` | Requirements declared by a reviewed recipe. |
@@ -75,23 +76,32 @@ A recipe (`dbg.recipe/v1`) names its source by `repositoryId` or `alias`, and it
 | `status` | When |
 | --- | --- |
 | `complete` | Every edge is reviewed and every file was read and verified. |
-| `needs-review` | An observed edge is unresolved or coverage is partial. `unresolved` lists the reasons. |
-| `blocked` | A required sibling is missing, a link dangles, an entry is unsafe or a file failed verification. `blockers` explain each one. |
+| `needs-review` | An observed edge is unresolved, a shared-file link could not be verified, or coverage is partial. `unresolved` lists the reasons. |
+| `blocked` | A required sibling is missing, a link dangles, an entry is unsafe, a file failed verification, the required graph contains a cycle (`dependency-cycle`, naming every skill in it), or two skills in the required closure conflict (`conflict`). The required closure is resolved completely before conflicts are checked. |
 
 Plans never include plugin hooks. Hooks, other modules in the pack and native manifests appear under `excluded` with the reason. Use the `native-plugin` distribution target for hook behavior.
 
 ## Comparisons
 
-`--previous` takes an earlier scan of the same source. Old records are never rewritten.
+`--previous` takes an earlier scan of the same source. Old records are never rewritten. Pointers are compared only within the same branch or tag (`qualifiedRef`). Commit timestamps are not treated as proof of order.
 
 | `pointer` | Meaning |
 | --- | --- |
-| `unchanged` | Same commit. `newArtifacts` is empty, so a repeat crawl creates nothing. |
-| `advanced` | A newer commit. Module changes and new digests are listed. |
-| `stale` | The commit is older than the previous observation. `advancePointer` is `false`. |
-| `uncertain-order` | A commit time is missing. Re-read the upstream ref before advancing. |
-| `tag-moved` | The same tag now names another commit. `requiresFreshAdmission` is `true` and the previous digests are listed in `retainedArtifacts`. |
-| `different-source` | The previous scan describes another repository. |
+| `unchanged` | Same ref, same commit. No new artifacts. |
+| `uncertain-order` | Same branch, new commit. The scanner cannot prove ancestry, so `advancePointer` is `false`. Confirm the order with the upstream compare API first. |
+| `tag-moved` | The same tag now names another commit. `requiresFreshAdmission` is `true`. The previous digests stay in `retainedArtifacts`. `advancePointer` is `true` only when both scans are complete. |
+| `different-ref` | The two scans name different branches or tags. Modules are not compared and `advancePointer` is `false`. |
+| `commit-pinned` | One side is a commit request. A commit does not move a pointer. |
+| `different-source` | The previous scan describes another repository. Nothing was compared. |
+
+`advancePointer` is `false` whenever either scan is partial.
+
+Module changes use these values:
+
+| `change` | Meaning |
+| --- | --- |
+| `added`, `removed`, `changed`, `unchanged` | Complete evidence on both sides. |
+| `unknown` | A module missing from a partial listing (on either side), or a missing digest. It is not reported as removed. |
 
 Evidence attached to an earlier digest applies only to that digest.
 

@@ -278,7 +278,9 @@ test('changing only a reference file publishes a new slice digest and leaves oth
   const changes = Object.fromEntries((next.comparison?.modules ?? []).map((module) => [module.id, module.change]));
   assert.equal(changes[DEBUG], 'changed');
   assert.equal(changes[VERIFY], 'unchanged');
-  assert.equal(next.comparison?.pointer, 'advanced');
+  // Branch commits are not ordered by this scanner, so the pointer does not advance without upstream proof.
+  assert.equal(next.comparison?.pointer, 'uncertain-order');
+  assert.equal(next.comparison?.advancePointer, false);
   const newDebug = next.modules.find((module) => module.id === DEBUG)?.digest;
   assert.deepEqual(next.comparison?.newArtifacts, [newDebug]);
   assert.ok(next.comparison?.retainedArtifacts.includes(old.modules.find((module) => module.id === DEBUG)?.digest as string));
@@ -294,7 +296,7 @@ test('a replayed older event does not move the current pointer', async () => {
   const current = await scanRepository({ provider, repository: REPO, ref: 'main' });
   const replay = await scanRepository({ provider, repository: REPO, ref: older, previous: current });
   assert.equal(replay.revision.refKind, 'commit');
-  assert.equal(replay.comparison?.pointer, 'stale');
+  assert.equal(replay.comparison?.pointer, 'commit-pinned');
   assert.equal(replay.comparison?.advancePointer, false);
 });
 
@@ -386,6 +388,142 @@ test('a recipe for another repository is not applied', async () => {
   assert.equal(result.recipe, null);
   assert.ok(result.diagnostics.some((item) => item.code === 'recipe-source-mismatch'));
   assert.equal(result.selection?.status, 'needs-review');
+});
+
+// ---------------------------------------------------------------------------
+// Review findings: partial scans, cross-ref comparisons, graph constraints,
+// shared-file closure and portable MCP metadata
+// ---------------------------------------------------------------------------
+
+test('a truncated scan never reports unseen skills as removed or advances the pointer', async () => {
+  const pack = await samplePack();
+  const full = providerWith(pack).provider;
+  const previous = await scan(full);
+  const truncatedProvider = new FixtureProvider({ id: REPO_ID, fullName: REPO });
+  const moved = truncatedProvider.addCommit({
+    files: edit(pack, 'README.md', '# moved\n'),
+    committedAt: '2026-12-03T00:00:00Z',
+    truncated: true,
+  });
+  truncatedProvider.setTag('v1.0.0', moved);
+  const current = await scan(truncatedProvider, { previous });
+  assert.equal(current.coverage.state, 'partial');
+  const changes = current.comparison?.modules ?? [];
+  assert.ok(!changes.some((item) => item.change === 'removed'), 'nothing is removed on a partial listing');
+  assert.ok(changes.some((item) => item.change === 'unknown'), 'unseen skills are unknown');
+  assert.equal(current.comparison?.pointer, 'tag-moved');
+  assert.equal(current.comparison?.advancePointer, false);
+  assert.equal(current.comparison?.requiresFreshAdmission, true);
+});
+
+test('comparing scans from different branches does not move either pointer', async () => {
+  const pack = await samplePack();
+  const provider = new FixtureProvider({ id: REPO_ID, fullName: REPO });
+  provider.setBranch('main', provider.addCommit({ files: pack, committedAt: '2026-12-01T00:00:00Z' }));
+  provider.setBranch('next', provider.addCommit({ files: edit(pack, 'skills/verify/SKILL.md', '---\nname: verify\ndescription: next\n---\n'), committedAt: '2026-12-09T00:00:00Z' }));
+  const main = await scanRepository({ provider, repository: REPO, ref: 'main' });
+  const next = await scanRepository({ provider, repository: REPO, ref: 'next', previous: main });
+  assert.equal(next.comparison?.pointer, 'different-ref');
+  assert.equal(next.comparison?.advancePointer, false);
+  assert.deepEqual(next.comparison?.modules, []);
+});
+
+const FINISH = 'skills/finish';
+
+async function withSkill(name: string, body: string): Promise<FixtureFiles> {
+  return edit(await samplePack(), `skills/${name}/SKILL.md`, `---\nname: ${name}\ndescription: Use for ${name}.\n---\n${body}\n`);
+}
+
+test('a conflict is checked after the whole required closure, so debug → verify → finish is blocked', async () => {
+  const files = edit(await withSkill('verify', 'Before done, use the finish skill.'), 'skills/finish/SKILL.md', '---\nname: finish\ndescription: Use to finish.\n---\n');
+  const { provider } = providerWith(files);
+  const reviewed = {
+    ...(await recipe()),
+    edges: [
+      { from: 'skills/debug', to: 'skills/verify', type: 'requires', scope: 'same-commit' },
+      { from: 'skills/verify', to: 'skills/finish', type: 'requires', scope: 'same-commit' },
+      { from: 'skills/debug', to: 'skills/finish', type: 'conflicts', scope: 'same-commit' },
+    ],
+  } as Recipe;
+  const result = await scan(provider, { recipe: reviewed, select: ['debug'] });
+  assert.deepEqual(result.selection?.modules.map((item) => item.id).sort(), [DEBUG, VERIFY, `github:${REPO_ID}:${FINISH}`].sort());
+  assert.equal(result.selection?.status, 'blocked');
+  const conflict = result.selection?.blockers.find((item) => item.code === 'conflict');
+  assert.ok(conflict, 'conflict is reported');
+  assert.match(conflict.message, /debug conflicts with finish/);
+});
+
+test('a required dependency cycle is blocked and names every skill in it', async () => {
+  const { provider } = providerWith(await samplePack());
+  const reviewed = {
+    ...(await recipe()),
+    edges: [
+      { from: 'skills/debug', to: 'skills/verify', type: 'requires', scope: 'same-commit' },
+      { from: 'skills/verify', to: 'skills/debug', type: 'requires', scope: 'same-commit' },
+    ],
+  } as Recipe;
+  const result = await scan(provider, { recipe: reviewed, select: ['debug'] });
+  assert.equal(result.selection?.status, 'blocked');
+  const cycle = result.selection?.blockers.find((item) => item.code === 'dependency-cycle');
+  assert.ok(cycle, 'cycle is reported');
+  assert.match(cycle.message, /debug, verify/);
+});
+
+test('a link inside a shared guide is followed into the closure and changes the digest', async () => {
+  const guideFiles = async (template: string): Promise<FixtureFiles> => {
+    const files = new Map(await samplePack());
+    files.set('skills/guided/SKILL.md', textBytes('---\nname: guided\ndescription: Use for guided work.\n---\n\nRead [the guide](../../shared/guide.md).\n'));
+    files.set('shared/guide.md', textBytes('# Guide\n\nFill in the [template](template.md).\n'));
+    files.set('shared/template.md', textBytes(template));
+    return files;
+  };
+  const first = providerWith(await guideFiles('# Template v1\n')).provider;
+  const reviewed = await scanRepository({ provider: first, repository: REPO, ref: 'v1.0.0', select: ['guided'] });
+  const guided = reviewed.modules.find((module) => module.name === 'guided');
+  assert.deepEqual(guided?.sharedFiles.map((file) => file.path), ['shared/guide.md', 'shared/template.md']);
+  assert.equal(reviewed.selection?.status, 'complete');
+  assert.deepEqual(reviewed.selection?.files.map((file) => file.path), ['shared/guide.md', 'shared/template.md', 'skills/guided/SKILL.md']);
+
+  const second = providerWith(await guideFiles('# Template v2\n')).provider;
+  const changed = await scanRepository({ provider: second, repository: REPO, ref: 'v1.0.0', select: ['guided'] });
+  const changedGuided = changed.modules.find((module) => module.name === 'guided');
+  assert.notEqual(changedGuided?.digest, guided?.digest, 'a change to the template changes the module digest');
+  assert.equal(
+    changedGuided?.files.find((file) => file.path === 'skills/guided/SKILL.md')?.sha256,
+    guided?.files.find((file) => file.path === 'skills/guided/SKILL.md')?.sha256,
+    'SKILL.md bytes are unchanged',
+  );
+});
+
+test('a shared-file closure deeper than the link limit is needs-review, not complete', async () => {
+  const files = new Map(await samplePack());
+  files.set('skills/guided/SKILL.md', textBytes('---\nname: guided\ndescription: Use for guided work.\n---\n\nRead [the guide](../../shared/guide.md).\n'));
+  files.set('shared/guide.md', textBytes('See [the template](template.md).\n'));
+  files.set('shared/template.md', textBytes('# Template\n'));
+  const { provider } = providerWith(files);
+  const result = await scan(provider, { select: ['guided'], limits: { maxLinkDepth: 1 } });
+  const plan = result.selection;
+  assert.equal(plan?.status, 'needs-review');
+  assert.ok(plan?.unresolved.some((item) => item.startsWith('closure:') && item.includes('link-depth')));
+});
+
+test('a root mcp.json makes a portable plugin an MCP-carrying native target, and a legacy .mcp.json still counts', async () => {
+  const files = new Map(await samplePack());
+  files.set('plugin.json', textBytes(JSON.stringify({ $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', name: 'portable', version: '1.0.0' })));
+  files.set('mcp.json', textBytes(JSON.stringify({ mcpServers: { db: { command: 'node', args: ['server.js'] } } })));
+  const { provider } = providerWith(files);
+  const result = await scan(provider);
+  const portable = result.distribution.find((item) => item.target === 'native-plugin' && item.host === null);
+  assert.ok(portable, 'portable manifest is a native target');
+  assert.equal(portable.components.mcpServers, true);
+  assert.deepEqual(portable.components.mcpFiles, ['mcp.json']);
+
+  const legacy = new Map(await samplePack());
+  legacy.set('.mcp.json', textBytes('{"mcpServers":{}}'));
+  const legacyResult = await scan(providerWith(legacy).provider);
+  const claude = legacyResult.distribution.find((item) => item.target === 'native-plugin' && item.host === 'claude-code');
+  assert.equal(claude?.components.mcpServers, true);
+  assert.deepEqual(claude?.components.mcpFiles, ['.mcp.json']);
 });
 
 // ---------------------------------------------------------------------------

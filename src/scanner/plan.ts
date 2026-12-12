@@ -3,7 +3,7 @@
 
 import { ScanError } from './errors.ts';
 import { compareStrings, listingDigest } from './hash.ts';
-import type { ModuleRecord, PlanFile, ScanResult, SelectionPlan } from './types.ts';
+import type { DependencyRecord, ModuleRecord, PlanFile, ScanResult, SelectionPlan } from './types.ts';
 
 function findModule(scan: ScanResult, key: string): ModuleRecord {
   const matches = scan.modules.filter((module) => module.id === key || module.path === key || module.name === key);
@@ -18,6 +18,10 @@ export function planSelection(scan: ScanResult, requested: string[]): SelectionP
   const included = new Map<string, string>();
   const blockers: SelectionPlan['blockers'] = [];
   const unresolved = new Set<string>();
+  const requiresOf = (id: string): DependencyRecord[] =>
+    scan.dependencies.filter((edge) => edge.from === id && edge.basis === 'recipe' && edge.relation === 'requires');
+
+  // 1. Complete the required graph before checking conflicts or cycles.
   const queue: ModuleRecord[] = [];
   for (const module of selected) {
     if (!included.has(module.id)) {
@@ -25,48 +29,68 @@ export function planSelection(scan: ScanResult, requested: string[]): SelectionP
       queue.push(module);
     }
   }
-
   while (queue.length > 0) {
     const module = queue.shift() as ModuleRecord;
     for (const issue of module.issues) {
       blockers.push({ code: issue.code, path: issue.path, message: `${module.name}: ${issue.message}` });
     }
-    for (const edge of scan.dependencies.filter((item) => item.from === module.id)) {
-      if (edge.basis === 'recipe' && edge.relation === 'requires') {
-        if (edge.status === 'resolved' && edge.to) {
-          if (!included.has(edge.to)) {
-            included.set(edge.to, `required by ${module.id}`);
-            queue.push(byId.get(edge.to) as ModuleRecord);
-          }
-        } else if (edge.status === 'broken') {
-          blockers.push({
-            code: 'missing-required-sibling',
-            path: module.path,
-            message: `${module.name} requires ${edge.targetName}, which is not at this commit.`,
-          });
-        } else {
-          unresolved.add(edge.id);
+    for (const gap of module.closureGaps) unresolved.add(`closure:${module.id}:${gap}`);
+    for (const edge of requiresOf(module.id)) {
+      if (edge.status === 'resolved' && edge.to) {
+        if (!included.has(edge.to)) {
+          included.set(edge.to, `required by ${module.id}`);
+          queue.push(byId.get(edge.to) as ModuleRecord);
         }
-      } else if (edge.basis === 'recipe' && edge.relation === 'conflicts') {
-        if (edge.to && included.has(edge.to)) {
-          blockers.push({ code: 'conflict', path: module.path, message: `${module.name} conflicts with ${edge.targetName}.` });
-        }
-      } else if (edge.basis === 'observed') {
-        if (!(edge.to && included.has(edge.to))) unresolved.add(edge.id);
+      } else if (edge.status === 'broken') {
+        blockers.push({
+          code: 'missing-required-sibling',
+          path: module.path,
+          message: `${module.name} requires ${edge.targetName}, which is not at this commit.`,
+        });
+      } else {
+        unresolved.add(edge.id);
       }
     }
   }
-  // An observed edge to a module that a reviewed edge later pulled in is covered.
-  for (const id of [...unresolved]) {
-    const edge = scan.dependencies.find((item) => item.id === id);
-    if (edge?.basis === 'observed' && edge.to && included.has(edge.to)) unresolved.delete(id);
+  for (const edge of scan.dependencies) {
+    if (edge.basis === 'observed' && included.has(edge.from) && !(edge.to && included.has(edge.to))) unresolved.add(edge.id);
+  }
+
+  // 2. Cycles among required edges block the slice and name every member.
+  const nodes = [...included.keys()];
+  const graph = new Map(
+    nodes.map((id) => [
+      id,
+      requiresOf(id)
+        .filter((edge) => edge.status === 'resolved' && edge.to !== null && included.has(edge.to))
+        .map((edge) => edge.to as string),
+    ]),
+  );
+  for (const component of stronglyConnected(nodes, graph)) {
+    const cyclic = component.length > 1 || (graph.get(component[0]) ?? []).includes(component[0]);
+    if (!cyclic) continue;
+    const names = component.map((id) => (byId.get(id) as ModuleRecord).name).sort(compareStrings);
+    blockers.push({ code: 'dependency-cycle', path: null, message: `Required skills form a cycle: ${names.join(', ')}.` });
+  }
+
+  // 3. Conflicts are checked against the complete closure, in either direction.
+  for (const edge of scan.dependencies) {
+    if (edge.basis !== 'recipe' || edge.relation !== 'conflicts' || edge.to === null) continue;
+    if (!included.has(edge.from) || !included.has(edge.to)) continue;
+    const from = byId.get(edge.from) as ModuleRecord;
+    const to = byId.get(edge.to) as ModuleRecord;
+    blockers.push({
+      code: 'conflict',
+      path: from.path,
+      message: `${from.name} conflicts with ${to.name}, and both are in the required closure.`,
+    });
   }
 
   if (scan.coverage.state === 'partial') {
     const relevant = scan.coverage.gaps.filter(
-      (gap) => gap.path === null || [...included.keys()].some((id) => {
+      (gap) => gap.path === null || nodes.some((id) => {
         const module = byId.get(id);
-        return module !== undefined && gap.path !== null && (module.path === '' || gap.path.startsWith(`${module.path}/`));
+        return module !== undefined && (module.path === '' || gap.path?.startsWith(`${module.path}/`) === true);
       }),
     );
     for (const gap of relevant) unresolved.add(`coverage:${gap.code}${gap.path ? `:${gap.path}` : ''}`);
@@ -75,7 +99,7 @@ export function planSelection(scan: ScanResult, requested: string[]): SelectionP
   const files: PlanFile[] = [];
   const seen = new Set<string>();
   const capabilities = new Set<string>();
-  for (const id of included.keys()) {
+  for (const id of nodes) {
     const module = byId.get(id) as ModuleRecord;
     for (const capability of module.capabilities) capabilities.add(capability);
     for (const file of [...module.files, ...module.sharedFiles]) {
@@ -86,7 +110,7 @@ export function planSelection(scan: ScanResult, requested: string[]): SelectionP
   }
   files.sort((a, b) => compareStrings(a.path, b.path));
 
-  const packageIds = new Set([...included.keys()].map((id) => (byId.get(id) as ModuleRecord).package));
+  const packageIds = new Set(nodes.map((id) => (byId.get(id) as ModuleRecord).package));
   const excludedModules = scan.modules
     .filter((module) => packageIds.has(module.package) && !included.has(module.id))
     .map((module) => ({ id: module.id, reason: 'not required by the selection' }));
@@ -117,4 +141,41 @@ export function planSelection(scan: ScanResult, requested: string[]): SelectionP
     unresolved: sortedUnresolved,
     blockers: sortedBlockers,
   };
+}
+
+/** Tarjan's strongly connected components. Returns every component, including singletons. */
+function stronglyConnected(nodes: string[], graph: Map<string, string[]>): string[][] {
+  let counter = 0;
+  const indexOf = new Map<string, number>();
+  const low = new Map<string, number>();
+  const stack: string[] = [];
+  const onStack = new Set<string>();
+  const components: string[][] = [];
+  const visit = (node: string): void => {
+    indexOf.set(node, counter);
+    low.set(node, counter);
+    counter += 1;
+    stack.push(node);
+    onStack.add(node);
+    for (const next of graph.get(node) ?? []) {
+      if (!indexOf.has(next)) {
+        visit(next);
+        low.set(node, Math.min(low.get(node) as number, low.get(next) as number));
+      } else if (onStack.has(next)) {
+        low.set(node, Math.min(low.get(node) as number, indexOf.get(next) as number));
+      }
+    }
+    if (low.get(node) === indexOf.get(node)) {
+      const component: string[] = [];
+      let member: string;
+      do {
+        member = stack.pop() as string;
+        onStack.delete(member);
+        component.push(member);
+      } while (member !== node);
+      components.push(component);
+    }
+  };
+  for (const node of nodes) if (!indexOf.has(node)) visit(node);
+  return components;
 }
