@@ -32,11 +32,20 @@ https://github.com/Atharv3142M/developers_became_god
 
 The UI steps, permissions, official directory submission paths and local validation commands are in [Distribution](docs/distribution.md).
 
+## Try the registry demo
+
+```sh
+npm run demo
+```
+
+Open http://127.0.0.1:4173/#q=debugging. The local catalog is built from pinned scans of Superpowers, Addy Osmani's Agent Skills and this repository. Results show each skill's source, pinned commit and dependency status, plus whether it is an individual skill or part of a pack. Open `plan-project-skills` for the steps to load it in Claude Code from a disposable folder. The demo needs Node.js 22.18+ and no accounts or network. Details, the read API and the rules for moving a branch's current version are in [Local registry](docs/registry.md).
+
 ## Develop
 
-- Read the [architecture](docs/architecture.md), [pack resolver fixtures](docs/pack-fixtures.md) and [implementation milestones](docs/implementation.md).
-- Run `npm test` to check marketplace entries, plugin versions and bundled skill references, plus the offline scanner tests.
+- Read the [architecture](docs/architecture.md), [pack resolver fixtures](docs/pack-fixtures.md), [implementation milestones](docs/implementation.md) and [local registry](docs/registry.md).
+- Run `npm test` to check marketplace entries, plugin versions and bundled skill references, plus the offline scanner and registry tests.
 - Run `npm run scan -- <owner/name> --ref <ref>` to scan a public GitHub repository at one commit. The output contract is in [Scanner output](docs/scanner-output.md). `npm run test:live` checks the pinned Superpowers release over the network.
+- Run `npm run demo` for the local registry and catalog. `npm run registry -- ingest <scan.json>` records more scans. See [Local registry](docs/registry.md).
 - Run `npm run package` to export the two starter ZIPs. Use Python 3.10+ and Node.js 22.18+. The scanner is TypeScript that Node runs directly, so `npm test` needs no npm dependencies. `npm install` adds TypeScript for `npm run typecheck`.
 
 The GitHub manifests use kebab-case identifiers. The repository retains the `developers_became_god` slug.

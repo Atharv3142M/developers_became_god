@@ -1,0 +1,127 @@
+# Local registry demo · PR 2
+
+The registry turns `dbg.scan/v1` documents from the [scanner](scanner-output.md) into immutable versions and serves them through a small read API and catalog page. It runs locally with Node.js 22.18 or later. It needs no accounts and no network.
+
+## Run the demo
+
+```sh
+npm run demo
+```
+
+The command ingests the bundled seed into `.dbg-registry/` and starts the catalog at **http://127.0.0.1:4173/**. Running it again ingests nothing new and prints `No new events`. Pass `-- --port 8080` to use another port. Delete `.dbg-registry/` to start over.
+
+1. Open http://127.0.0.1:4173/#q=debugging. Results show skills and packs with their upstream source, pinned ref and commit, dependency status, and whether a skill is an individual skill or part of a pack. Superpowers appears both as a pack and through its `systematic-debugging` skill.
+2. Open `systematic-debugging`. It is marked **Needs review** because it mentions `test-driven-development` and `verification-before-completion`, and no reviewed recipe says whether they are required. The page lists the evidence lines, the supporting files, the hooks left to the native plugin, and both observed versions (v7.0.2 and v7.1.0).
+3. Search for `plan project` and open `plan-project-skills`. This repository owns that skill, and a review covers its digest. The **Try it in Claude Code** box checks that the checked-out files match the reviewed digest and gives the steps below.
+
+### Load the reviewed skill in Claude Code
+
+From any empty folder, with the repository path filled in:
+
+```sh
+mkdir dbg-demo-project; cd dbg-demo-project
+claude --plugin-dir "<repo>/plugins/developers-became-god"
+```
+
+In the session:
+
+```text
+/developers-became-god:plan-project-skills What skills should I use to debug a failing React component test? Give me a plan for this agent.
+```
+
+To confirm it loaded:
+
+- Typing `/developers-became-god` lists `developers-became-god:plan-project-skills`.
+- When the skill runs, Claude asks to read `references/planning.md` from the plugin folder. That request comes from the skill's instructions. Allow it.
+- The answer is an Auto-mode plan with at most two skills, each labeled as a standalone skill, a set with dependencies, or a native plugin.
+
+`--plugin-dir` loads the plugin for that session only and writes nothing to your Claude settings. A plain question without the slash command may be answered by another installed skill, such as an installed Superpowers. Use the command when you need to confirm this skill loaded. The marketplace install in the [README](../README.md#install-the-preview) is the persistent alternative.
+
+**Observed on 12 December 2026** with Claude Code 2.1.341 on Windows 11, in an empty folder, using `claude -p --plugin-dir … --output-format stream-json`. The session's `init` event listed the plugin as `developers-became-god@inline` and the skill as `developers-became-god:plan-project-skills`. The slash command ran the skill, which tried to read `references/planning.md`. Non-interactive mode denied that read because the file is outside the session folder; an interactive session asks instead. A plain question in the same setup was answered with the separately installed Superpowers skill.
+
+## Seed data
+
+`demo/seed/manifest.json` lists the ingestion order:
+
+| Step | Source | Why |
+| --- | --- | --- |
+| 1 | `obra/superpowers` at `v7.0.2` | The initial observation. |
+| 2 | `obra/superpowers` at `v7.1.0` with GitHub compare evidence | The changed scan. Eleven skills have new digests, and the releases pointer advances. |
+| 3 | `addyosmani/agent-skills` at `0.6.19` | A second composable collection with its own debugging skill. |
+| 4 | This repository at `main` (`85471c3`) | The repo-owned `plan-project-skills` skill with a digest review in `demo/seed/reviews/`. |
+
+The seed scans hold metadata only: paths, hashes, frontmatter descriptions, short evidence excerpts and links. They copy no skill bodies. Both upstreams are MIT licensed. `npm run seed:refresh` rescans them over the network. A review applies to one digest, so re-check `demo/seed/reviews/` after a refresh.
+
+## Storage
+
+```text
+.dbg-registry/
+  ledger.jsonl                    append-only change events (the change feed)
+  objects/observations/<h>.json   write-once scans, named by SHA-256 of their bytes
+  objects/ancestry/<h>.json       write-once ancestry evidence
+  objects/reviews/<h>.json        write-once digest reviews
+```
+
+- An observation is one scan. Its id is `obs:` plus the SHA-256 of the stored scan, with the per-request `selection` and `comparison` fields cleared. The same commit, scanner version and recipe give the same id, so re-ingesting records nothing.
+- A version is one `(skill id, digest)` pair. The first observation that shows a new digest emits `version-observed`. Later observations append to that version's history.
+- Objects are written with exclusive create. The registry rebuilds its state by replaying the ledger, and it checks each object against its name when it loads.
+- The ledger has one writer per process. Concurrent processes on one directory are not supported in this milestone.
+
+## Channels and the current pointer
+
+A **channel** groups observations whose order matters. Each branch is a channel (`<source>#branch:main`). Every tag of a source shares one `<source>#releases` channel. A commit-pinned scan belongs to no channel and is history only.
+
+### When the current pointer advances
+
+A complete scan moves its channel's current pointer only with one of these pieces of evidence, recorded in the `pointer-advanced` event's `basis`:
+
+| `basis` | Evidence |
+| --- | --- |
+| `first-complete-observation` | The channel has no current pointer yet. |
+| `same-commit` | The scan names the current commit. Example: a rescan with a newer recipe. |
+| `ancestry` | A `dbg.ancestry/v1` record from the provider's compare API shows the scan's commit **descends from** the current commit (`status: "ahead"`). The event names the evidence object. |
+
+Otherwise the scan is stored and a `pointer-held` event gives the reason:
+
+| `reason` | When |
+| --- | --- |
+| `partial-coverage` | The scan is partial or truncated. It cannot replace the current version, and skills missing from it are not removed. |
+| `order-unproven` | There is no ancestry evidence for current → candidate. Commit and committer dates are never used as proof. |
+| `out-of-order` | Upstream says the candidate is **behind** the current commit. This is a stale or late scan. |
+| `diverged` | Upstream says the two commits are on different lines. A maintainer must choose. |
+| `tag-moved` | A tag the registry already saw now names another commit. Earlier records stay, and the new bytes need fresh admission. |
+
+Re-ingesting a held scan with new ancestry evidence re-evaluates it. `npm run registry -- ingest scan.json --fetch-ancestry` asks GitHub's compare API (`GET /repos/{owner}/{repo}/compare/{current}...{candidate}`) for that evidence. `npm run registry -- ancestry owner/name --base <sha> --head <sha>` saves it to a file.
+
+A skill is **removed upstream** only when the pointer advances between two complete scans and the newer one lacks it. Its last version stays browsable. Evidence and reviews attach to exact digests. A changed digest starts unreviewed.
+
+## Read API
+
+All routes are `GET` and return JSON. The server binds to `127.0.0.1`. Other methods get `405`.
+
+| Route | Returns |
+| --- | --- |
+| `/v1/search?q=&kind=skill\|pack&source=&limit=` | Ranked skills and packs, with `source`, `revision` (ref, commit, coverage), `installUnit`, `pack`, `dependency.status` (`standalone`, `needs-siblings`, `needs-review`, `blocked`), `versionState` and `review`. Matching is lexical over names, descriptions, pack and source names. Common suffixes are stripped, so `debugging` matches `debug`. Every term must match. `generation` is the ledger length the answer was computed at. |
+| `/v1/skills/{id}` | One skill with its slice plan: required siblings, supporting files with hashes, unresolved references with evidence, blockers, excluded hooks and manifests, install targets, version history, and `tryIt` for a reviewed repo-owned skill. `{id}` is URL-encoded, for example `github%3A1073224795%3Askills%2Fsystematic-debugging`. |
+| `/v1/skills/{id}/versions` | Every observed digest, oldest first, with the observations that saw it, whether it is current, and its review. |
+| `/v1/packages/{id}` | A pack's skills with their slice status, manifests, hooks and install targets. |
+| `/v1/sources` | Sources, their observations and each channel's current revision. |
+| `/v1/changes?cursor=&limit=` | Events after `cursor` (a sequence number, default 0), up to `limit` (default 50, max 500). Pass `nextCursor` back to continue. Sequence numbers are stable because the ledger is append-only. |
+
+Event types are `source-added`, `observation-recorded`, `version-observed`, `ancestry-recorded`, `pointer-advanced`, `pointer-held` and `review-recorded`. They are defined in [`src/registry/types.ts`](../src/registry/types.ts).
+
+The catalog page renders upstream text with `textContent` only and is served with a strict Content Security Policy. Upstream Markdown is never turned into HTML.
+
+## Out of scope here
+
+Large-scale crawling, scheduled refresh, Auto activation, the hosted MCP server and the general-purpose installer (`plan`, `apply`, `doctor`, `revert`) are later milestones. See [Implementation milestones](implementation.md).
+
+## Tests
+
+```sh
+npm test            # includes test/registry.test.ts
+npm run test:registry
+npm run typecheck
+```
+
+`test/registry.test.ts` uses a deterministic fixture history on `main` (A → B → C, a truncated D, and a diverged X). It covers ingest → search → version history → change feed, idempotent re-ingestion with no rewritten files, partial scans that cannot remove skills or move the pointer, late and diverged scans that cannot overwrite the current version, a moved tag, a removed skill, the bundled seed, and the HTTP routes.

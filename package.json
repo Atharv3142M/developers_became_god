@@ -6,9 +6,13 @@
   "scripts": {
     "test": "node --test test/*.test.mjs test/*.test.ts",
     "test:scanner": "node --test test/scanner.test.ts",
+    "test:registry": "node --test test/registry.test.ts",
     "test:live": "node --test test/live/*.test.ts",
     "typecheck": "tsc -p .",
     "scan": "node src/cli.ts scan",
+    "demo": "node src/registry/cli.ts demo",
+    "registry": "node src/registry/cli.ts",
+    "seed:refresh": "node scripts/refresh-demo-seed.ts",
     "package": "python scripts/package-plugin.py"
   },
   "engines": {

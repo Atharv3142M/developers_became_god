@@ -3,7 +3,7 @@
 // every blob against its tree id, so bytes are bound to the exact commit.
 
 import { ScanError } from '../scanner/errors.ts';
-import type { RepoCoordinates, RepositoryInfo, ResolvedRef, SourceProvider, TreeEntry, TreeListing } from '../scanner/types.ts';
+import type { CommitComparison, RepoCoordinates, RepositoryInfo, ResolvedRef, SourceProvider, TreeEntry, TreeListing } from '../scanner/types.ts';
 
 type FetchLike = (input: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
 
@@ -125,6 +125,20 @@ export class GitHubProvider implements SourceProvider {
     const url = `${this.rawBase}/${seg(repo.owner)}/${seg(repo.name)}/${commitSha}/${entry.path.split('/').map(seg).join('/')}`;
     const response = await this.request(url, {}, `file ${entry.path}`);
     return readLimited(response, maxBytes + 1, `file ${entry.path}`);
+  }
+
+  /**
+   * Ancestry evidence from the compare API: 'ahead' means head descends from
+   * base. The registry uses this, never commit timestamps, to order commits.
+   */
+  async compareCommits(repo: RepoCoordinates, base: string, head: string): Promise<CommitComparison> {
+    if (!SHA.test(base) || !SHA.test(head)) throw new ScanError('invalid-input', 'Comparisons require full commit SHAs.');
+    const data = await this.api(`/repos/${seg(repo.owner)}/${seg(repo.name)}/compare/${base}...${head}?per_page=1`, 'comparison');
+    const status = str(data.status);
+    if (status !== 'ahead' && status !== 'behind' && status !== 'identical' && status !== 'diverged') {
+      throw new ScanError('provider-error', 'GitHub returned an unexpected comparison status.');
+    }
+    return { base, head, status, aheadBy: num(data.ahead_by), behindBy: num(data.behind_by) };
   }
 
   private async apiOrNull(path: string, what: string): Promise<Record<string, unknown> | null> {
