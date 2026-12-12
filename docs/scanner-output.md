@@ -63,11 +63,11 @@ A module is a folder with a `SKILL.md`. `discovery` says how it was found: `skil
 
 | `basis` | `status` | Meaning |
 | --- | --- | --- |
-| `observed` | `unresolved` | The scanner saw a sibling mention (`namespace:name`, a backticked name, a hyphenated name or a link into another module). It is evidence, not a decision. `targetFound` is `false` for a namespaced name that has no module and `null` when the tree was partial. |
+| `observed` | `unresolved` | The scanner saw a sibling mention (`namespace:name`, a backticked name, a hyphenated name, a link into another module, or a link from a shared file that points into another module, with that shared file's path and line as evidence). It is evidence, not a decision. A plan that leaves such an edge out stays `needs-review`. `targetFound` is `false` for a namespaced name that has no module and `null` when the tree was partial. |
 | `recipe` | `resolved` | A reviewed recipe declares the edge and the target exists at the same commit. |
 | `recipe` | `broken` | A reviewed recipe declares the edge and the target is absent at this commit. |
 
-A recipe (`dbg.recipe/v1`) names its source by `repositoryId` or `alias`, and its edges by module path. It is ignored with a diagnostic when it describes another repository. See [`test/fixtures/recipes/sample-pack.recipe.json`](../test/fixtures/recipes/sample-pack.recipe.json).
+A recipe (`dbg.recipe/v1`) names its source by `repositoryId` or `alias`, and its edges by module path or unique name. Each rule is resolved to module identity before any rule is applied. If one rule says A `requires` B and another says A `conflicts` with B (in either order, and whichever names are used), the scan fails with `invalid-input`. The error names both modules and both rules. It is ignored with a diagnostic when it describes another repository. See [`test/fixtures/recipes/sample-pack.recipe.json`](../test/fixtures/recipes/sample-pack.recipe.json).
 
 ## Selection plans
 

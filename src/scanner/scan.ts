@@ -616,7 +616,15 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
           module.issues.push({ code: 'reference-outside-repository', path: entry.path, message: `Shared file link ${ref.raw} leaves the repository.` });
           continue;
         }
-        if (moduleByDir(resolvedPath)) continue; // inside a module: reported by that module
+        const owner = moduleByDir(resolvedPath);
+        if (owner) {
+          // A shared file that points into another module is an observed dependency of this module.
+          if (owner.id !== module.id) {
+            const line = (text.split(/\r?\n/)[ref.line - 1] ?? '').trim().slice(0, 160);
+            addObserved(module, owner, owner.name, { path: entry.path, line: ref.line, excerpt: line });
+          }
+          continue;
+        }
         const next = blobs.get(resolvedPath);
         if (next) {
           if (depth + 1 > limits.maxLinkDepth) module.closureGaps.push(`link-depth:${entry.path}`);
@@ -657,6 +665,28 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
     } else {
       recipeApplied = { id: recipe.id, reviewedBy: recipe.reviewedBy };
       const findModule = (key: string) => modules.find((module) => module.path === key) ?? moduleNames.get(key) ?? null;
+      // Resolve every rule to module identity before applying any of them, so a contradiction
+      // cannot be hidden by one rule overwriting another.
+      const rulesByPair = new Map<string, Array<{ index: number; type: string; from: ModuleRecord; to: ModuleRecord }>>();
+      recipe.edges.forEach((edge, index) => {
+        const from = findModule(edge.from);
+        const to = findModule(edge.to);
+        if (!from || !to || from.id === to.id) return;
+        const pair = [from.id, to.id].sort(compareStrings).join('|');
+        const rules = rulesByPair.get(pair) ?? [];
+        rules.push({ index, type: edge.type, from, to });
+        rulesByPair.set(pair, rules);
+      });
+      for (const rules of rulesByPair.values()) {
+        const requires = rules.find((rule) => rule.type === 'requires');
+        const conflicts = rules.find((rule) => rule.type === 'conflicts');
+        if (requires && conflicts) {
+          throw new ScanError(
+            'invalid-input',
+            `Recipe ${recipe.id} contradicts itself: rule ${requires.index} says ${requires.from.name} (${requires.from.path}) requires ${requires.to.name} (${requires.to.path}), but rule ${conflicts.index} says ${conflicts.from.name} (${conflicts.from.path}) conflicts with ${conflicts.to.name} (${conflicts.to.path}). Remove one rule.`,
+          );
+        }
+      }
       for (const edge of recipe.edges) {
         const from = findModule(edge.from);
         if (!from) {

@@ -526,6 +526,56 @@ test('a root mcp.json makes a portable plugin an MCP-carrying native target, and
   assert.deepEqual(claude?.components.mcpFiles, ['.mcp.json']);
 });
 
+const GUIDE_DEBUG = '---\nname: debug\ndescription: Use for debugging.\n---\n\nFollow the [guide](../../shared/guide.md) step by step.\n';
+
+async function guideFixture(): Promise<FixtureFiles> {
+  const files = new Map(await samplePack());
+  files.set('skills/debug/SKILL.md', textBytes(GUIDE_DEBUG));
+  files.set('shared/guide.md', textBytes('# Guide\n\nFill in the [template](../skills/verify/template.md).\n'));
+  files.set('skills/verify/template.md', textBytes('# Template\n'));
+  return files;
+}
+
+test('a shared guide that links into verify is an observed dependency, so debug alone needs review', async () => {
+  const { provider } = providerWith(await guideFixture());
+  const result = await scan(provider, { select: ['debug'] });
+  const edge = result.dependencies.find((item) => item.from === DEBUG && item.to === VERIFY);
+  assert.ok(edge, 'the guide link is recorded as a dependency');
+  assert.equal(edge.basis, 'observed');
+  assert.equal(edge.status, 'unresolved');
+  assert.deepEqual(edge.evidence, [{ path: 'shared/guide.md', line: 3, excerpt: 'Fill in the [template](../skills/verify/template.md).' }]);
+  assert.equal(result.selection?.status, 'needs-review');
+  assert.deepEqual(result.selection?.unresolved, [edge.id]);
+  assert.ok(!result.selection?.files.some((file) => file.path === 'skills/verify/template.md'));
+});
+
+test('a shared guide with verify in the closure includes the template and is complete', async () => {
+  const { provider } = providerWith(await guideFixture());
+  const result = await scan(provider, { select: ['debug', 'verify'] });
+  assert.equal(result.selection?.status, 'complete');
+  assert.ok(result.selection?.files.some((file) => file.path === 'skills/verify/template.md'));
+  assert.ok(result.selection?.files.some((file) => file.path === 'shared/guide.md'));
+});
+
+test('contradictory recipe rules fail the scan in either order, naming both modules and rules', async () => {
+  const { provider } = providerWith(await samplePack());
+  const requires = { from: 'debug', to: 'skills/verify', type: 'requires', scope: 'same-commit' };
+  const conflicts = { from: 'skills/debug', to: 'verify', type: 'conflicts', scope: 'same-commit' };
+  for (const edges of [[requires, conflicts], [conflicts, requires]]) {
+    await assert.rejects(
+      scan(provider, { recipe: { ...(await recipe()), edges } as Recipe, select: ['debug'] }),
+      (error) => {
+        assert.ok(error instanceof ScanError);
+        assert.equal(error.code, 'invalid-input');
+        assert.match(error.message, /contradicts itself/);
+        assert.match(error.message, /debug \(skills\/debug\) requires verify \(skills\/verify\)/);
+        assert.match(error.message, /debug \(skills\/debug\) conflicts with verify \(skills\/verify\)/);
+        return true;
+      },
+    );
+  }
+});
+
 // ---------------------------------------------------------------------------
 // GitHub provider (offline) and CLI
 // ---------------------------------------------------------------------------
