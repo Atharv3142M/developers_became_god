@@ -1,2 +1,42 @@
-# developers_became_god
-A living skill registry and portable marketplace plugin for coding agents.
+# Developers Became God
+
+A planned public registry and local project manager for coding-agent skills. The registry will track upstream changes. The project manager will resolve compatible skills and packs into pinned installs.
+
+**Starter status.** This repo ships a skills-only preview called **Plan Project Skills**, plus GitHub-hosted marketplace manifests for Claude and Codex. The preview recommends a short skill list or helps compare an individual skill with a full plugin. The live registry, automated router and installer are implementation milestones.
+
+## Install the preview
+
+Claude Code, from a session:
+
+```text
+/plugin marketplace add Atharv3142M/developers_became_god
+/plugin install developers-became-god@developers-became-god
+/developers-became-god:plan-project-skills
+```
+
+Codex, from a terminal:
+
+```sh
+codex plugin marketplace add Atharv3142M/developers_became_god
+codex plugin add developers-became-god@developers-became-god
+codex plugin list
+```
+
+In a new session ask: “What skills should I use to debug a failing React component test? Give me a plan for this agent.”
+
+For Claude's Plugins UI and an eligible ChatGPT workspace, use the repository URL:
+
+```text
+https://github.com/Atharv3142M/developers_became_god
+```
+
+The UI steps, permissions, official directory submission paths and local validation commands are in [Distribution](docs/distribution.md).
+
+## Develop
+
+- Read the [architecture](docs/architecture.md), [pack resolver fixtures](docs/pack-fixtures.md) and [implementation milestones](docs/implementation.md).
+- Hand the [Claude handoff prompt](CLAUDE_HANDOFF.md) to Claude Code after opening this checkout.
+- Run `npm test` to check marketplace entries, plugin versions and bundled skill references.
+- Run `npm run package` to export the two starter ZIPs. Use Python 3.10+ and Node.js 22+. The project test has no npm dependencies.
+
+The GitHub manifests use kebab-case identifiers. The repository retains the `developers_became_god` slug.

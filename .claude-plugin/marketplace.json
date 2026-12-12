@@ -1,0 +1,14 @@
+{
+  "name": "developers-became-god",
+  "owner": {
+    "name": "Atharv3142M"
+  },
+  "description": "Plan and verify a coding-agent skill setup for your project.",
+  "plugins": [
+    {
+      "name": "developers-became-god",
+      "source": "./plugins/developers-became-god",
+      "description": "Plan and verify a coding-agent skill setup for your project."
+    }
+  ]
+}

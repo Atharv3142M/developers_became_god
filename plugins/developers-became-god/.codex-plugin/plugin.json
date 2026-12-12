@@ -1,0 +1,10 @@
+{
+  "name": "developers-became-god",
+  "version": "0.1.0",
+  "description": "Plan and verify a coding-agent skill setup for your project.",
+  "author": {
+    "name": "Atharv3142M"
+  },
+  "repository": "https://github.com/Atharv3142M/developers_became_god",
+  "skills": "./skills/"
+}

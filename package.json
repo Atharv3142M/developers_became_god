@@ -1,0 +1,13 @@
+{
+  "name": "@atharv3142m/developers-became-god",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "package": "python scripts/package-plugin.py"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

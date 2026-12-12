@@ -1,0 +1,19 @@
+{
+  "name": "developers-became-god",
+  "interface": {
+    "displayName": "Developers Became God"
+  },
+  "plugins": [
+    {
+      "name": "developers-became-god",
+      "source": {
+        "source": "local",
+        "path": "./plugins/developers-became-god"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      }
+    }
+  ]
+}
