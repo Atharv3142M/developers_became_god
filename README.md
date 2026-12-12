@@ -35,7 +35,6 @@ The UI steps, permissions, official directory submission paths and local validat
 ## Develop
 
 - Read the [architecture](docs/architecture.md), [pack resolver fixtures](docs/pack-fixtures.md) and [implementation milestones](docs/implementation.md).
-- Hand the [Claude handoff prompt](CLAUDE_HANDOFF.md) to Claude Code after opening this checkout.
 - Run `npm test` to check marketplace entries, plugin versions and bundled skill references.
 - Run `npm run package` to export the two starter ZIPs. Use Python 3.10+ and Node.js 22+. The project test has no npm dependencies.
 
