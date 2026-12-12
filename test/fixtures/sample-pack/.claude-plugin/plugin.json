@@ -1,0 +1,5 @@
+{
+  "name": "sample-pack",
+  "version": "1.0.0",
+  "description": "Synthetic pack used by the scanner tests. Not a real plugin."
+}

@@ -4,10 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/*.test.mjs test/*.test.ts",
+    "test:scanner": "node --test test/scanner.test.ts",
+    "test:live": "node --test test/live/*.test.ts",
+    "typecheck": "tsc -p .",
+    "scan": "node src/cli.ts scan",
     "package": "python scripts/package-plugin.py"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
   }
 }
