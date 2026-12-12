@@ -36,7 +36,8 @@ The UI steps, permissions, official directory submission paths and local validat
 
 - Read the [architecture](docs/architecture.md), [pack resolver fixtures](docs/pack-fixtures.md) and [implementation milestones](docs/implementation.md).
 - Hand the [Claude handoff prompt](CLAUDE_HANDOFF.md) to Claude Code after opening this checkout.
-- Run `npm test` to check marketplace entries, plugin versions and bundled skill references.
-- Run `npm run package` to export the two starter ZIPs. Use Python 3.10+ and Node.js 22+. The project test has no npm dependencies.
+- Run `npm test` to check marketplace entries, plugin versions and bundled skill references, plus the offline scanner tests.
+- Run `npm run scan -- <owner/name> --ref <ref>` to scan a public GitHub repository at one commit. The output contract is in [Scanner output](docs/scanner-output.md). `npm run test:live` checks the pinned Superpowers release over the network.
+- Run `npm run package` to export the two starter ZIPs. Use Python 3.10+ and Node.js 22.18+. The scanner is TypeScript that Node runs directly, so `npm test` needs no npm dependencies. `npm install` adds TypeScript for `npm run typecheck`.
 
 The GitHub manifests use kebab-case identifiers. The repository retains the `developers_became_god` slug.

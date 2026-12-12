@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "dbg.recipe/v1",
+  "id": "sample-pack-test-recipe",
+  "reviewedBy": "fixture",
+  "source": { "alias": "fixture/sample-pack" },
+  "edges": [
+    {
+      "from": "skills/debug",
+      "to": "skills/verify",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "Test data: debug ends by invoking verify."
+    }
+  ],
+  "capabilities": {
+    "skills/delegated-review": ["subagents"]
+  },
+  "hooks": {
+    "hooks/hooks.json": { "scope": "startup-only" }
+  }
+}
