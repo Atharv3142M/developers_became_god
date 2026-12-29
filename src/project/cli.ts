@@ -10,13 +10,14 @@ import { ScanError, toSafeError } from '../scanner/errors.ts';
 import type { Recipe, SourceProvider } from '../scanner/types.ts';
 import { defaultCache } from './content.ts';
 import { HOST_IDS, HOSTS } from './hosts.ts';
+import { previewImport, type ImportPreview } from './import.ts';
 import { checkHosts, parseJson, readLock, readProjectFile } from './lock.ts';
 import { invocationHelp, parsePlan, planChange, type Change } from './plan.ts';
 import { checkUpstream, detectHosts, doctor, fileStates } from './status.ts';
 import { applyPlan, recover, restore, revert, type ApplyResult } from './transaction.ts';
 import { CONFIG_FILE, CONFIG_SCHEMA_VERSION, type Operation, type ProjectConfig, type ProjectPlan } from './types.ts';
 
-export const PROJECT_COMMANDS = ['init', 'plan', 'apply', 'restore', 'revert', 'recover', 'list', 'check', 'doctor'];
+export const PROJECT_COMMANDS = ['init', 'plan', 'apply', 'restore', 'revert', 'recover', 'list', 'check', 'doctor', 'import'];
 
 export const PROJECT_USAGE = `Project commands (run in the project root, or pass --project <dir>):
   init [--host <ids>]        Write dbg-skills.json. Hosts: ${HOST_IDS.join(', ')}.
@@ -33,6 +34,8 @@ export const PROJECT_USAGE = `Project commands (run in the project root, or pass
   list                       Installed skills and the state of their files.
   check                      Ask GitHub whether locked refs moved.
   doctor                     Check the project's setup.
+  import                     Show skills that other installers put here, and the
+                             plans that would replace them. Changes nothing.
 
 --json prints machine-readable output. Exit codes: 0 done, 1 failed, 2 wrong
 usage, 3 blocked plan, edited files, moved refs or problems found.`;
@@ -136,6 +139,11 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
         output = { code: moved ? 3 : 0, json: { sources }, text: lines.join('\n') || 'Nothing is installed in this project.' };
         break;
       }
+      case 'import': {
+        const preview = await previewImport(root);
+        output = { code: 0, json: preview, text: describeImport(preview) };
+        break;
+      }
       default: {
         const report = await doctor(root);
         const lines = [...report.problems.map((item) => `Problem: ${item.message}`), ...report.notes.map((note) => `Note: ${note}`)];
@@ -202,6 +210,20 @@ async function list(root: string): Promise<Output> {
   ]);
   const bad = files.filter((file) => file.state !== 'ok');
   return { code: bad.length > 0 ? 3 : 0, json: { sources: lock.sources, files }, text: [...lines, ...bad.map((file) => `${file.path}: ${file.state}`)].join('\n') };
+}
+
+function describeImport(preview: ImportPreview): string {
+  if (preview.skills.length === 0) return 'No skills from other installers were found.';
+  // Names come from project files, so they can't be trusted to be plain text.
+  const plain = (value: string) => value.replace(/[^\x20-\x7e]/g, '?');
+  const tools = { skills: 'npm skills', gh: 'GitHub CLI' };
+  const changes = { no: 'no local changes', yes: 'has local changes', unknown: 'local changes unknown' };
+  const lines = preview.skills.flatMap((skill) => [
+    `${plain(skill.name)}${skill.tool ? ` (${tools[skill.tool]})` : ''}: ${skill.repository ? `${skill.repository} ${skill.ref ?? 'at an unknown version'}, ${skill.folders.length > 0 ? changes[skill.localChanges] : 'not on disk'}` : 'no usable source'}`,
+    ...(skill.problem ? [`  ${plain(skill.problem)}`] : []),
+  ]);
+  if (preview.plans.length > 0) lines.push('', 'To move them to dbg-skills, first remove the old folders with the tool that made them or by hand. Then review these plans:', ...preview.plans.map((plan) => `  ${plan.command}`));
+  return [...lines, ...preview.notes.map((note) => `Note: ${note}`), 'Nothing was changed.'].join('\n');
 }
 
 function describeOperation(operation: Operation): string {
