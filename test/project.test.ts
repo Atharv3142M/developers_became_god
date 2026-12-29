@@ -266,16 +266,6 @@ test('skills that do more than instruct need allowPrivileged', async () => {
   assert.ok(!Object.keys(await snapshot(victim)).some((path) => path.includes('skills/')));
 });
 
-test('an update to a version the recipe was not reviewed at is blocked and says why', async () => {
-  const { provider, plan, install } = await setup();
-  const { modules } = await scanRepository({ provider, repository: REPO, ref: 'v1' });
-  const pinned: Recipe = { ...recipe, capabilities: {}, reviewedDigests: { 'skills/debug': modules.find((module) => module.path === 'skills/debug')?.digest as string } };
-  await install({ kind: 'add', repository: REPO, ref: 'v1', skills: ['debug'], recipe: pinned });
-  const update = await plan({ kind: 'update', repository: REPO, ref: 'v2' });
-  assert.equal(update.status, 'blocked');
-  assert.match(update.blockers[0].message, /reviewed for another version of debug/);
-});
-
 test('privileges are found in unusual frontmatter and command syntax', () => {
   const of = (text: string) => privilegesOf('x/SKILL.md', textBytes(text), false);
   assert.deepEqual(of(skill('x')), []);
@@ -296,6 +286,16 @@ test('privileges are found in unusual frontmatter and command syntax', () => {
   assert.notDeepEqual(privilegesOf('x/agents/openai.yaml', textBytes(''), false), []);
   assert.notDeepEqual(privilegesOf('x/tool', textBytes(''), true), []);
   assert.notDeepEqual(privilegesOf('x/scripts/run', textBytes('#!/bin/sh\n'), false), []);
+});
+
+test('an update to a version the recipe was not reviewed at is blocked and says why', async () => {
+  const { provider, plan, install } = await setup();
+  const { modules } = await scanRepository({ provider, repository: REPO, ref: 'v1' });
+  const pinned: Recipe = { ...recipe, capabilities: {}, reviewedDigests: { 'skills/debug': modules.find((module) => module.path === 'skills/debug')?.digest as string } };
+  await install({ kind: 'add', repository: REPO, ref: 'v1', skills: ['debug'], recipe: pinned });
+  const update = await plan({ kind: 'update', repository: REPO, ref: 'v2' });
+  assert.equal(update.status, 'blocked');
+  assert.match(update.blockers[0].message, /reviewed for another version of debug/);
 });
 
 test('shared files keep their place, and unsafe locations are refused', async () => {
