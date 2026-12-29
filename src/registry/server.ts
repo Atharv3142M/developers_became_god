@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ScanError } from '../scanner/errors.ts';
 import { listingDigest, sha256Hex } from '../scanner/hash.ts';
+import { KNOWN_IDS, LICENSE_STATUSES } from '../scanner/license.ts';
 import { CatalogQuery, DEPENDENCY_STATUSES } from './query.ts';
 import type { Registry } from './store.ts';
 import type { ReviewRecord } from './types.ts';
@@ -76,13 +77,15 @@ async function handle(query: CatalogQuery, repoRoot: string, req: IncomingMessag
   if (parts[0] !== 'v1') return send(req, res, 404, notFound('route'));
   const params = url.searchParams;
 
-  // GET /v1/search?q=&kind=&source=&host=&dependency=&limit=&cursor=
+  // GET /v1/search?q=&kind=&source=&host=&dependency=&license=&licenseStatus=&limit=&cursor=
   if (parts.length === 2 && parts[1] === 'search') {
     const q = params.get('q') ?? '';
     if (q.length > 200) throw new ScanError('invalid-input', 'q is limited to 200 characters.');
     return send(req, res, 200, query.search(q, {
       kind: choice(params, 'kind', ['skill', 'pack']),
       dependency: choice(params, 'dependency', DEPENDENCY_STATUSES),
+      license: choice(params, 'license', KNOWN_IDS),
+      licenseStatus: choice(params, 'licenseStatus', [...LICENSE_STATUSES, 'not-recorded']),
       source: params.get('source') || undefined,
       host: params.get('host') || undefined,
       limit: integer(params, 'limit', 1, 200),

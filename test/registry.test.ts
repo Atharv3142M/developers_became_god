@@ -11,6 +11,7 @@ import { CatalogQuery, tokenize } from '../src/registry/query.ts';
 import { startServer, tryItFor } from '../src/registry/server.ts';
 import { Registry } from '../src/registry/store.ts';
 import { ANCESTRY_SCHEMA_VERSION, type AncestryEvidence, type ChangeEvent } from '../src/registry/types.ts';
+import { collectLicenseEvidence, type LicenseReport } from '../src/scanner/license.ts';
 import { scanRepository } from '../src/scanner/scan.ts';
 import type { ScanResult } from '../src/scanner/types.ts';
 
@@ -332,6 +333,96 @@ test('the read API serves search, skill detail, versions, changes and the page',
     const post = await fetch(new URL('v1/search', url), { method: 'POST' });
     assert.equal(post.status, 405);
     await post.body?.cancel();
+  } finally {
+    server.close();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// License evidence.
+
+test('license evidence is kept per commit, filters search and never carries to a later version', async () => {
+  const { provider, commits, scanAt, ancestry } = await history();
+  const registry = await freshRegistry();
+  const licensesAt = (sha: string) => collectLicenseEvidence({ provider, repository: REPO, ref: sha });
+  const report = await licensesAt(commits.a);
+  await assert.rejects(registry.recordLicense(report), /Ingest a scan/);
+  await registry.ingestScan(await scanAt(commits.a));
+  const query = new CatalogQuery(registry);
+  const names = (options: object) => query.search('', options).results.map((hit) => hit.name);
+  assert.equal(query.skill(DEBUG)?.license, null);
+  assert.equal(names({ licenseStatus: 'not-recorded' }).length, report.skills.length, 'only skills, no packs');
+
+  // One skill for each kind of evidence the filter has to tell apart.
+  const cases: Record<string, Partial<LicenseReport['skills'][number]>> = {
+    [DEBUG]: { status: 'declared-only', licenses: ['MIT'] },
+    [VERIFY]: { status: 'multiple', licenses: ['Apache-2.0', 'MIT'] },
+    [STARTUP]: { status: 'incomplete', licenses: ['MIT'] },
+  };
+  const varied: LicenseReport = { ...report, skills: report.skills.map((skill) => ({ ...skill, ...cases[skill.id] })) };
+  assert.equal((await registry.recordLicense(varied))?.type, 'license-recorded');
+  assert.equal(await registry.recordLicense(varied), null, 'recording twice adds nothing');
+  assert.deepEqual(names({ license: 'MIT' }), ['debug'], 'unclear evidence is not a match');
+  assert.deepEqual(names({ license: 'Apache-2.0' }), []);
+  assert.deepEqual(names({ licenseStatus: 'multiple' }), ['verify']);
+  assert.deepEqual(names({ licenseStatus: 'not-recorded' }), []);
+  assert.equal(query.skill(DEBUG)?.license?.status, 'declared-only');
+
+  const reopened = new CatalogQuery(await Registry.open(registry.dir));
+  assert.deepEqual(reopened.skill(VERIFY)?.license, query.skill(VERIFY)?.license, 'replay gives the same answer');
+
+  // verify and startup are byte-identical in B, but a license file above them could have changed.
+  await registry.ingestScan(await scanAt(commits.b), { ancestry: await ancestry(commits.a, commits.b) });
+  assert.equal(query.skill(VERIFY)?.revision.commit, commits.b);
+  assert.equal(query.skill(VERIFY)?.license, null);
+  await registry.recordLicense(await licensesAt(commits.b));
+  const current = query.skill(VERIFY)?.license;
+  assert.ok(current);
+  assert.equal((await registry.recordLicense(report))?.type, 'license-recorded');
+  assert.deepEqual(query.skill(VERIFY)?.license, current, 'later evidence for A does not replace evidence for B');
+  await registry.close();
+});
+
+test('a malformed or mismatched license report is refused and records nothing', async () => {
+  const { provider, commits, scanAt } = await history();
+  const registry = await freshRegistry();
+  await registry.ingestScan(await scanAt(commits.a));
+  const report = await collectLicenseEvidence({ provider, repository: REPO, ref: commits.a });
+  const first = (change: object): LicenseReport => ({ ...report, skills: [{ ...report.skills[0], ...change }] });
+  const generation = registry.generation;
+  for (const bad of [
+    null,
+    { ...report, schemaVersion: 'dbg.license/v2' },
+    { ...report, revision: { ...report.revision, commit: 'main' } },
+    first({ status: 'approved' }),
+    first({ licenses: ['Made-Up-1.0'] }),
+    first({ status: 'consistent', licenses: [] }),
+    first({ status: 'consistent', licenses: ['Apache-2.0', 'MIT'] }),
+    first({ files: ['LICENSE-not-listed'] }),
+    first({ id: 'github:1:skills/debug' }),
+  ]) {
+    await assert.rejects(registry.recordLicense(bad as LicenseReport), /must be a valid dbg\.license\/v1/);
+  }
+  await assert.rejects(registry.recordLicense(first({ digest: `sha256:${'0'.repeat(64)}` })), /no recorded scan/);
+  assert.equal(registry.generation, generation);
+  await registry.close();
+});
+
+test('the seed records evidence for this repository only, and the API filters by it', async () => {
+  const registry = await freshRegistry();
+  await ingestSeed(registry, SEED_MANIFEST);
+  const { server, url } = await startServer(registry, { port: 0 });
+  try {
+    const search = async (params: string): Promise<{ status: number; body: any }> => {
+      const response = await fetch(new URL(`v1/search?${params}`, url));
+      return { status: response.status, body: await response.json() };
+    };
+    const apache = await search('license=Apache-2.0');
+    assert.deepEqual(apache.body.results.map((hit: { name: string }) => hit.name), ['plan-project-skills']);
+    const unknown = await search('licenseStatus=not-recorded&limit=200');
+    assert.ok(unknown.body.total > 20 && unknown.body.results.every((hit: { license: unknown }) => hit.license === null));
+    assert.equal((await search('license=apache')).status, 400);
+    assert.equal((await search('licenseStatus=fine')).status, 400);
   } finally {
     server.close();
   }

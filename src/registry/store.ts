@@ -4,6 +4,7 @@
 //   objects/observations/<h>.json write-once dbg.scan/v1 documents
 //   objects/ancestry/<h>.json     write-once ancestry evidence
 //   objects/reviews/<h>.json      write-once digest reviews
+//   objects/licenses/<h>.json     write-once dbg.license/v1 reports
 //
 // Object names are SHA-256 hashes of their bytes, so re-ingesting the same
 // scan finds the same object and records nothing new. State is rebuilt by
@@ -18,6 +19,7 @@ import { join } from 'node:path';
 import { acquireLock, errno, syncDirectory, writeFileAtomic, type Lock } from '../fs/durable.ts';
 import { ScanError } from '../scanner/errors.ts';
 import { compareStrings, sha256Hex } from '../scanner/hash.ts';
+import { KNOWN_IDS, LICENSE_SCHEMA_VERSION, LICENSE_STATUSES, type LicenseFile, type LicenseReport, type SkillLicense } from '../scanner/license.ts';
 import { serializeScan } from '../scanner/scan.ts';
 import { SCAN_SCHEMA_VERSION, type ModuleRecord, type ScanResult } from '../scanner/types.ts';
 import {
@@ -50,6 +52,15 @@ export interface ModuleVersion {
   observations: string[];
 }
 
+/** License evidence for one skill at one commit, from the last report recorded for it. */
+export interface RecordedLicense {
+  /** Object id of the stored report. */
+  report: string;
+  skill: SkillLicense;
+  /** The report's records for `skill.files`. */
+  files: LicenseFile[];
+}
+
 export interface SourceState {
   id: string;
   alias: string;
@@ -69,6 +80,7 @@ export class Registry {
   /** `source base...head` → evidence. */
   readonly ancestry = new Map<string, AncestryEvidence & { id: string }>();
   readonly reviews = new Map<string, ReviewRecord>();
+  private readonly licenses = new Map<string, RecordedLicense>();
   /** module id → seq of the pointer-advanced event that removed it, while it stays absent. */
   readonly removed = new Map<string, number>();
   /** `source qualifiedRef` for tags → first commit observed. */
@@ -141,6 +153,18 @@ export class Registry {
     const run = this.queue.then(() => this.ingestNow(input, options.ancestry ?? null));
     this.queue = run.catch(() => undefined);
     return run;
+  }
+
+  /** Record a license report for a commit that already has a scan. Null when it was recorded before. */
+  recordLicense(report: LicenseReport): Promise<ChangeEvent | null> {
+    const run = this.queue.then(() => this.recordLicenseNow(report));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  /** Evidence counts only for the commit and digest it was collected at. A later version starts without any. */
+  licenseOf(module: Pick<ModuleRecord, 'id' | 'digest'>, commit: string): RecordedLicense | null {
+    return this.licenses.get(licenseKey(module, commit)) ?? null;
   }
 
   recordReview(review: ReviewRecord): Promise<ChangeEvent | null> {
@@ -293,6 +317,23 @@ export class Registry {
     return event;
   }
 
+  private async recordLicenseNow(input: LicenseReport): Promise<ChangeEvent | null> {
+    this.requireWriter();
+    const report = validateLicense(input);
+    const text = `${JSON.stringify(report, null, 2)}\n`;
+    const id = `lic:${sha256Hex(text)}`;
+    if (this.events.some((event) => event.type === 'license-recorded' && event.report === id)) return null;
+    const { commit } = report.revision;
+    const scanned = [...this.observations.values()].filter((item) => item.scan.source.id === report.source.id && item.scan.revision.commit === commit);
+    if (scanned.length === 0) throw new ScanError('invalid-input', `Ingest a scan of ${commit} first. A license report is kept with the scan of the same commit.`);
+    const known = new Set(scanned.flatMap((item) => item.scan.modules.map((module) => licenseKey(module, commit))));
+    const stranger = report.skills.find((skill) => !known.has(licenseKey(skill, commit)));
+    if (stranger) throw new ScanError('invalid-input', `The license report describes ${stranger.id} with a digest that no recorded scan of this commit has.`);
+    await this.writeObject('licenses', id, text);
+    const [event] = await this.commit([{ type: 'license-recorded', report: id, source: report.source.id, commit, skills: report.skills.length }]);
+    return event;
+  }
+
   /** Append one line of events to the ledger, sync it, then apply them. */
   private async commit(pending: NewChangeEvent[]): Promise<ChangeEvent[]> {
     if (pending.length === 0) return [];
@@ -359,6 +400,14 @@ export class Registry {
       case 'review-recorded':
         this.reviews.set(event.review, validateReview(parseJson(await this.readObject('reviews', event.review), 'stored review') as ReviewRecord));
         break;
+      case 'license-recorded': {
+        const report = validateLicense(parseJson(await this.readObject('licenses', event.report), 'stored license report'));
+        const files = new Map(report.files.map((file) => [file.path, file]));
+        for (const skill of report.skills) {
+          this.licenses.set(licenseKey(skill, report.revision.commit), { report: event.report, skill, files: skill.files.map((path) => files.get(path) as LicenseFile) });
+        }
+        break;
+      }
       case 'version-observed':
         if (!this.versions.get(event.module)?.some((version) => version.digest === event.digest)) {
           throw new ScanError('integrity', `Registry event ${event.seq} names a version that no recorded scan contains.`);
@@ -479,6 +528,38 @@ function validateReview(value: ReviewRecord): ReviewRecord {
 function reviewText(review: ReviewRecord): string {
   const { id: _id, ...rest } = review;
   return `${JSON.stringify(rest, null, 2)}\n`;
+}
+
+function licenseKey(module: Pick<ModuleRecord, 'id' | 'digest'>, commit: string): string {
+  return `${commit} ${module.digest} ${module.id}`;
+}
+
+function validateLicense(value: unknown): LicenseReport {
+  const report = value as LicenseReport;
+  const text = (item: unknown) => typeof item === 'string';
+  const textOrNull = (item: unknown) => item === null || text(item);
+  const spdxOrNull = (item: unknown) => item === null || KNOWN_IDS.includes(item as string);
+  const list = (items: unknown, check: (item: any) => boolean) => Array.isArray(items) && items.every((item) => typeof item === 'object' && item !== null && check(item));
+  const ok =
+    report?.schemaVersion === LICENSE_SCHEMA_VERSION &&
+    text(report.source?.id) &&
+    text(report.revision?.commit) &&
+    SHA.test(report.revision.commit) &&
+    list(report.files, (file: LicenseFile) => text(file.path) && (file.kind === 'license' || file.kind === 'notice') && spdxOrNull(file.spdx) && textOrNull(file.unread)) &&
+    list(report.skills, (skill: SkillLicense) =>
+      text(skill.id) &&
+      skill.id.startsWith(`${report.source.id}:`) &&
+      textOrNull(skill.digest) &&
+      LICENSE_STATUSES.includes(skill.status) &&
+      Array.isArray(skill.licenses) &&
+      skill.licenses.every((id) => KNOWN_IDS.includes(id)) &&
+      // These two statuses claim one license, so the search filter can rely on it.
+      (!['consistent', 'declared-only'].includes(skill.status) || skill.licenses.length === 1) &&
+      list(skill.declarations, (item) => text(item.path) && text(item.value) && (item.line === null || Number.isInteger(item.line)) && spdxOrNull(item.spdx)) &&
+      Array.isArray(skill.files) &&
+      skill.files.every((path) => report.files.some((file) => file.path === path)));
+  if (!ok) throw new ScanError('invalid-input', `License evidence must be a valid ${LICENSE_SCHEMA_VERSION} document.`);
+  return report;
 }
 
 function parseJson(text: string, what: string): unknown {

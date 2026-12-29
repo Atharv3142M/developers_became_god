@@ -70,6 +70,58 @@
             }
           },
           {
+            "name": "license",
+            "in": "query",
+            "required": false,
+            "description": "Only skills whose recorded license evidence names this SPDX license and no other. Unclear or missing evidence never matches.",
+            "schema": {
+              "enum": [
+                "0BSD",
+                "AGPL-3.0-only",
+                "AGPL-3.0-or-later",
+                "Apache-2.0",
+                "BSD-2-Clause",
+                "BSD-3-Clause",
+                "BSL-1.0",
+                "CC-BY-4.0",
+                "CC-BY-SA-4.0",
+                "CC0-1.0",
+                "EPL-2.0",
+                "GPL-2.0-only",
+                "GPL-2.0-or-later",
+                "GPL-3.0-only",
+                "GPL-3.0-or-later",
+                "ISC",
+                "LGPL-2.1-only",
+                "LGPL-2.1-or-later",
+                "LGPL-3.0-only",
+                "LGPL-3.0-or-later",
+                "MIT",
+                "MIT-0",
+                "MPL-2.0",
+                "Unlicense",
+                "Zlib"
+              ]
+            }
+          },
+          {
+            "name": "licenseStatus",
+            "in": "query",
+            "required": false,
+            "description": "Only skills with this license evidence status.",
+            "schema": {
+              "enum": [
+                "consistent",
+                "declared-only",
+                "multiple",
+                "unrecognized",
+                "none-found",
+                "incomplete",
+                "not-recorded"
+              ]
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -214,6 +266,7 @@
                     "digest",
                     "versionState",
                     "dependency",
+                    "license",
                     "supportingFiles",
                     "excluded",
                     "versions"
@@ -246,6 +299,53 @@
                     },
                     "dependency": {
                       "type": "object"
+                    },
+                    "license": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "License evidence recorded for this commit. Null means none was recorded.",
+                      "required": [
+                        "status",
+                        "licenses",
+                        "declarations",
+                        "files",
+                        "report"
+                      ],
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "consistent",
+                            "declared-only",
+                            "multiple",
+                            "unrecognized",
+                            "none-found",
+                            "incomplete"
+                          ]
+                        },
+                        "licenses": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "declarations": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "files": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "report": {
+                          "type": "string"
+                        }
+                      }
                     },
                     "supportingFiles": {
                       "type": "array",

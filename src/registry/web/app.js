@@ -33,6 +33,20 @@ const STATUS_LABEL = {
 };
 const STATE_LABEL = { current: 'Current', 'not-current': 'Not current', 'removed-upstream': 'Removed upstream' };
 
+/** Same words as the license menu in index.html. */
+const LICENSE_LABEL = {
+  multiple: 'Several licenses named',
+  unrecognized: 'License not recognized',
+  'none-found': 'No license found',
+  incomplete: 'License not fully read',
+  'not-recorded': 'License not recorded',
+};
+function licenseText(license) {
+  if (license?.status === 'consistent') return license.licenses[0];
+  if (license?.status === 'declared-only') return `${license.licenses[0]} (declared, no text found)`;
+  return LICENSE_LABEL[license?.status ?? 'not-recorded'];
+}
+
 const hostName = (host) => host ?? 'portable (Agent Plugin)';
 const short = (sha) => (sha ? sha.slice(0, 7) : '—');
 const refName = (ref) => ref.replace(/^refs\/(heads|tags)\//, '');
@@ -49,11 +63,12 @@ function parseHash() {
   const params = new URLSearchParams(location.hash.slice(1));
   if (location.hash === '#changes') return { view: 'changes' };
   if (location.hash === '#sources') return { view: 'sources' };
-  return { view: 'search', q: params.get('q') ?? lastQuery?.q ?? 'debugging', kind: params.get('kind') ?? '', skill: params.get('skill'), pack: params.get('pack') };
+  return { view: 'search', q: params.get('q') ?? lastQuery?.q ?? 'debugging', kind: params.get('kind') ?? '', license: params.get('license') ?? '', skill: params.get('skill'), pack: params.get('pack') };
 }
 
 function setHash(params) {
-  const next = `#${new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString()}`;
+  // An empty q is kept: a link without q would open the default search.
+  const next = `#${new URLSearchParams(Object.entries(params).filter(([key, v]) => v || key === 'q')).toString()}`;
   if (location.hash !== next) location.hash = next;
   else route();
 }
@@ -69,7 +84,8 @@ async function route() {
   if (state.view === 'sources') return loadSources();
   $('q').value = state.q;
   $('kind').value = state.kind;
-  if (!lastQuery || lastQuery.q !== state.q || lastQuery.kind !== state.kind) await runSearch(state.q, state.kind);
+  $('license').value = state.license;
+  if (!lastQuery || ['q', 'kind', 'license'].some((key) => lastQuery[key] !== state[key])) await runSearch(state.q, state.kind, state.license);
   activeId = state.skill ?? state.pack ?? null;
   markActive();
   // On a narrow screen the detail sits below the results.
@@ -81,10 +97,11 @@ async function route() {
 // ---------------------------------------------------------------------------
 // Search
 
-async function runSearch(q, kind) {
-  lastQuery = { q, kind };
+async function runSearch(q, kind, license) {
+  lastQuery = { q, kind, license };
   const params = new URLSearchParams({ q });
   if (kind) params.set('kind', kind);
+  if (license) params.set(license in LICENSE_LABEL ? 'licenseStatus' : 'license', license);
   const results = $('results');
   try {
     const body = await api(`/v1/search?${params}`);
@@ -98,13 +115,14 @@ async function runSearch(q, kind) {
 }
 
 function renderHit(hit) {
-  const open = () => setHash({ q: lastQuery.q, kind: lastQuery.kind, [hit.kind]: hit.id });
+  const open = () => setHash({ ...lastQuery, [hit.kind]: hit.id });
   const facts =
     hit.kind === 'skill'
       ? [
           badge(hit.dependency.status, STATUS_LABEL[hit.dependency.status], hit.dependency.summary),
           hit.review?.decision === 'approved-standalone' ? badge('reviewed', 'Reviewed') : null,
           hit.versionState !== 'current' ? badge(hit.versionState, STATE_LABEL[hit.versionState]) : null,
+          el('span', { class: 'chip', text: licenseText(hit.license) }),
           el('span', { class: 'chip', text: hit.pack ? `Part of pack ${hit.pack.name}` : 'Individual skill' }),
         ]
       : [
@@ -169,7 +187,8 @@ async function showSkill(id) {
     skill.description ? el('p', { class: 'lead', text: skill.description }) : null,
     revisionFacts(skill.source, skill.revision, [
       el('dt', { text: 'Install unit' }),
-      el('dd', {}, skill.pack ? ['Part of pack ', el('a', { href: `#${new URLSearchParams({ q: lastQuery?.q ?? '', pack: skill.pack.id })}`, text: skill.pack.name })] : 'Individual skill'),
+      el('dd', {}, skill.pack ? ['Part of pack ', el('a', { href: `#${new URLSearchParams({ ...lastQuery, pack: skill.pack.id })}`, text: skill.pack.name })] : 'Individual skill'),
+      el('dt', { text: 'License evidence' }), el('dd', { text: licenseText(skill.license) }),
       el('dt', { text: 'Path' }), el('dd', { class: 'mono', text: skill.path }),
       el('dt', { text: 'Digest' }), el('dd', { class: 'mono', text: skill.digest ?? 'none (unverified files)' }),
     ]),
@@ -202,6 +221,8 @@ async function showSkill(id) {
       el('tbody', {}, skill.supportingFiles.map((file) => el('tr', {}, el('td', { class: 'mono', text: file.path }), el('td', { text: file.owner }), el('td', { text: file.size ?? '?' })))),
     ),
   );
+
+  children.push(el('h3', { text: 'License evidence' }), renderLicense(skill));
 
   const excluded = [...skill.excluded.hooks.map((h) => `hook ${h.path}: ${h.reason}`), ...skill.excluded.manifests.map((m) => `manifest ${m.path}: ${m.reason}`)];
   if (excluded.length) children.push(el('h3', { text: 'Left out of the slice' }), el('ul', { class: 'plain' }, excluded.map((text) => el('li', { text }))));
@@ -267,6 +288,19 @@ function explainStatus(skill) {
   }
 }
 
+function renderLicense(skill) {
+  const { license } = skill;
+  if (!license) return el('p', { class: 'meta', text: `None was recorded for commit ${short(skill.revision.commit)}, so its license is unknown here.` });
+  const lines = [
+    ...license.files.map((file) => `${file.path} · ${file.unread ? `not read: ${file.unread}` : file.kind === 'notice' ? 'notice' : file.spdx ? `${file.spdx} text` : 'text not recognized'}`),
+    ...license.declarations.map((item) => `${item.path}${item.line ? `:${item.line}` : ''} · declares “${item.value}”`),
+  ];
+  return el('div', {},
+    lines.length ? el('ul', { class: 'plain' }, lines.map((text) => el('li', { text }))) : null,
+    el('p', { class: 'meta', text: `${license.licenses.length > 1 ? `Names ${license.licenses.join(', ')}. ` : ''}${license.status === 'none-found' ? 'No license file or declaration was found. That is not permission to use the skill. ' : ''}Evidence for you to read, not legal advice.` }),
+  );
+}
+
 function renderTryIt(tryIt) {
   return el(
     'section',
@@ -294,17 +328,18 @@ async function showPack(id) {
   }
   const openSkill = (skillId) => (event) => {
     event.preventDefault();
-    setHash({ q: lastQuery?.q, kind: lastQuery?.kind, skill: skillId });
+    setHash({ ...lastQuery, skill: skillId });
   };
   detail.replaceChildren(
     el('header', {}, el('h2', { text: pack.name }), badge('kind', 'Pack'), pack.version ? badge('kind', `v${pack.version}`) : null),
     revisionFacts(pack.source, pack.revision),
     el('h3', { text: `Skills (${pack.skills.length})` }),
     el('table', {},
-      el('thead', {}, el('tr', {}, el('th', { text: 'Skill' }), el('th', { text: 'As a slice' }))),
+      el('thead', {}, el('tr', {}, el('th', { text: 'Skill' }), el('th', { text: 'As a slice' }), el('th', { text: 'License evidence' }))),
       el('tbody', {}, pack.skills.map((skill) => el('tr', {},
         el('td', {}, el('a', { href: '#', onclick: openSkill(skill.id), text: skill.name })),
         el('td', {}, badge(skill.dependency.status, STATUS_LABEL[skill.dependency.status], skill.dependency.summary)),
+        el('td', { text: licenseText(skill.license) }),
       ))),
     ),
     el('h3', { text: 'Hooks (recorded, never run)' }),
@@ -331,6 +366,7 @@ function describeEvent(event) {
     }
     case 'pointer-held': return `${event.channel}: kept ${event.current ? short(event.current.commit) : 'none'}, not ${short(event.candidate.commit)} · ${event.reason}: ${event.message}`;
     case 'review-recorded': return `${event.module} ${event.digest.slice(0, 19)}… · ${event.decision}`;
+    case 'license-recorded': return `${event.source} at ${short(event.commit)} · ${event.skills} skill${event.skills === 1 ? '' : 's'}`;
     default: return '';
   }
 }
@@ -374,7 +410,7 @@ async function loadSources() {
 
 $('search-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  setHash({ q: $('q').value.trim(), kind: $('kind').value });
+  setHash({ q: $('q').value.trim(), kind: $('kind').value, license: $('license').value });
 });
 $('more-changes').addEventListener('click', () => loadChanges(false));
 window.addEventListener('hashchange', route);

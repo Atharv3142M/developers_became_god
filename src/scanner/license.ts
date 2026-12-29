@@ -21,7 +21,8 @@ import {
 
 export const LICENSE_SCHEMA_VERSION = 'dbg.license/v1';
 
-export type LicenseStatus = 'consistent' | 'declared-only' | 'multiple' | 'unrecognized' | 'none-found' | 'incomplete';
+export const LICENSE_STATUSES = ['consistent', 'declared-only', 'multiple', 'unrecognized', 'none-found', 'incomplete'] as const;
+export type LicenseStatus = (typeof LICENSE_STATUSES)[number];
 
 export interface LicenseFile {
   path: string;
@@ -80,7 +81,7 @@ const NOTICE_NAME = /^(notice|third[-_]?party)([-_.].*)?$/i;
 const LICENSE_FOLDER = /(^|\/)licen[cs]es$/i;
 const CODE_NAME = /\.(js|cjs|mjs|ts|py|sh|rb|go|rs|java|json|ya?ml|html|css|png|svg)$/i;
 
-const KNOWN_IDS = [
+export const KNOWN_IDS = [
   '0BSD', 'AGPL-3.0-only', 'AGPL-3.0-or-later', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'BSL-1.0', 'CC-BY-4.0',
   'CC-BY-SA-4.0', 'CC0-1.0', 'EPL-2.0', 'GPL-2.0-only', 'GPL-2.0-or-later', 'GPL-3.0-only', 'GPL-3.0-or-later', 'ISC',
   'LGPL-2.1-only', 'LGPL-2.1-or-later', 'LGPL-3.0-only', 'LGPL-3.0-or-later', 'MIT', 'MIT-0', 'MPL-2.0', 'Unlicense', 'Zlib',

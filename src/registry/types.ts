@@ -1,5 +1,5 @@
 // Registry contracts. A registry is an append-only ledger of change events
-// plus write-once objects (scans, ancestry evidence, reviews). Nothing that was
+// plus write-once objects (scans, ancestry evidence, reviews, license reports). Nothing that was
 // recorded is rewritten; the current pointer of a channel moves only through a
 // `pointer-advanced` event that names its evidence.
 
@@ -95,6 +95,7 @@ export type ChangeEvent = EventBase &
         evidence: string | null;
       }
     | { type: 'review-recorded'; review: string; module: string; digest: string; decision: ReviewRecord['decision'] }
+    | { type: 'license-recorded'; report: string; source: string; commit: string; skills: number }
   );
 
 export type ChangeEventType = ChangeEvent['type'];
@@ -113,4 +114,6 @@ export interface SeedManifest {
   description: string;
   steps: Array<{ scan: string; ancestry?: string; note?: string }>;
   reviews: string[];
+  /** `dbg.license/v1` files, recorded after the scans they describe. */
+  licenses?: string[];
 }
