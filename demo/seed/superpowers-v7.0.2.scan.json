@@ -1,0 +1,3168 @@
+{
+  "schemaVersion": "dbg.scan/v1",
+  "scanner": {
+    "name": "dbg-skills-scanner",
+    "version": "0.1.0"
+  },
+  "source": {
+    "id": "github:1073224795",
+    "provider": "github",
+    "repositoryId": 1073224795,
+    "alias": "obra/superpowers",
+    "url": "https://github.com/obra/superpowers",
+    "defaultBranch": "main"
+  },
+  "revision": {
+    "requestedRef": "v7.0.2",
+    "refKind": "tag",
+    "qualifiedRef": "refs/tags/v7.0.2",
+    "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+    "tree": "8fddc972a73e9af7501442df0e638d8e29842b6b",
+    "committedAt": "2026-11-03T22:17:07Z"
+  },
+  "coverage": {
+    "state": "complete",
+    "treeEntries": 308,
+    "truncated": false,
+    "filesRead": 93,
+    "bytesRead": 446687,
+    "gaps": [],
+    "limits": {
+      "maxTreeEntries": 50000,
+      "maxFilesRead": 2000,
+      "maxFileBytes": 1048576,
+      "maxTotalBytes": 33554432,
+      "maxPathLength": 400,
+      "maxFallbackDepth": 8,
+      "maxLinkDepth": 8
+    }
+  },
+  "recipe": null,
+  "packages": [
+    {
+      "id": "github:1073224795:package:.",
+      "kind": "pack",
+      "path": "",
+      "name": "superpowers",
+      "version": "7.0.2",
+      "modules": [
+        "github:1073224795:skills/brainstorming",
+        "github:1073224795:skills/diagnosing-superpowers",
+        "github:1073224795:skills/dispatching-parallel-agents",
+        "github:1073224795:skills/executing-plans",
+        "github:1073224795:skills/finishing-a-development-branch",
+        "github:1073224795:skills/receiving-code-review",
+        "github:1073224795:skills/requesting-code-review",
+        "github:1073224795:skills/subagent-driven-development",
+        "github:1073224795:skills/systematic-debugging",
+        "github:1073224795:skills/test-driven-development",
+        "github:1073224795:skills/using-git-worktrees",
+        "github:1073224795:skills/using-superpowers",
+        "github:1073224795:skills/verification-before-completion",
+        "github:1073224795:skills/writing-plans",
+        "github:1073224795:skills/writing-skills"
+      ],
+      "manifests": [
+        ".agents/plugins/marketplace.json",
+        ".antigravity-plugin/plugin.json",
+        ".claude-plugin/marketplace.json",
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+        ".cursor-plugin/plugin.json",
+        ".devin-plugin/plugin.json",
+        ".hermes-plugin/plugin.yaml",
+        ".kimi-plugin/plugin.json",
+        ".muse-plugin/marketplace.json",
+        ".muse-plugin/plugin.json",
+        "gemini-extension.json"
+      ],
+      "hooks": [
+        "hooks/hooks-cursor.json",
+        "hooks/hooks.json"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "github:1073224795:skills/brainstorming",
+      "name": "brainstorming",
+      "path": "skills/brainstorming",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything new, in software or out of it (a talk, a business, a renovation).",
+      "frontmatter": {
+        "name": "brainstorming",
+        "description": "You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything new, in software or out of it (a talk, a business, a renovation).",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:3ee03b632a1911ff17ac38fb4074c99e7911dc7fbcaa3436d655026f9d0b1768",
+      "files": [
+        {
+          "path": "skills/brainstorming/SKILL.md",
+          "blobSha": "9eb0edc7fedf26e1d3e2f3f223e5bcc5058aed6a",
+          "sha256": "2c9ca71f94886f9ca9f4aef055f7cafb3e1a9bdf3aeebf8f4cb547c69405d207",
+          "size": 15190,
+          "executable": false
+        },
+        {
+          "path": "skills/brainstorming/builder-check-prompt.md",
+          "blobSha": "136e9c1d516ee1852abc5e556e76ce1b085d3827",
+          "sha256": "36d51a4723d6f0a3ce5811a0ea3b3a8424f07533947e1355f5d8cb8cce40c55e",
+          "size": 881,
+          "executable": false
+        },
+        {
+          "path": "skills/brainstorming/scripts/frame-template.html",
+          "blobSha": "f540bb8a4f88107e2b37b2871a4c1a55a3b6f720",
+          "sha256": "6a8a4e58bd6a44b904e2e3c57de774481d909204597e1498de53f1b2fecc4c4e",
+          "size": 8094,
+          "executable": false
+        },
+        {
+          "path": "skills/brainstorming/scripts/helper.js",
+          "blobSha": "e11d26489ce248f37af3e4dd01ddec6a4e88287f",
+          "sha256": "43c6d69954a46ec34a2a262bcc62a9a7e83e839c739f199cb72646d397c686e3",
+          "size": 5615,
+          "executable": false
+        },
+        {
+          "path": "skills/brainstorming/scripts/server.cjs",
+          "blobSha": "fdc796122583f5d6687d9582eb265c2fa0cb7781",
+          "sha256": "763abf96510e0b892a1141397b31aa82ef900cf87ed34dde94bc8782baf4a7ca",
+          "size": 25699,
+          "executable": false
+        },
+        {
+          "path": "skills/brainstorming/scripts/start-server.sh",
+          "blobSha": "f6d538a47b14aed925a856e34411ba8258ec54c9",
+          "sha256": "314dd68dc00e8dd94c7491aca8a5f004c7fddffc161e2b07482f29f48d13659a",
+          "size": 7315,
+          "executable": true
+        },
+        {
+          "path": "skills/brainstorming/scripts/stop-server.sh",
+          "blobSha": "7cacfe9440043f7a46eac555cd835fad0769c425",
+          "sha256": "0b5ccbbd57f62d3ed88993f7940b5ee0e5c0fc9b21c550c623da4f6292e47daf",
+          "size": 3263,
+          "executable": true
+        },
+        {
+          "path": "skills/brainstorming/visual-companion.md",
+          "blobSha": "8dca065bd9adb9d4fa82a66acbb4176ea23259c6",
+          "sha256": "6ffcb038b53254bd31debaa15e12dcd4ff24bd63d690e0b644ac6396701cf2e2",
+          "size": 13413,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [
+        {
+          "from": "skills/brainstorming/SKILL.md",
+          "line": 251,
+          "kind": "path-mention",
+          "raw": "builder-check-prompt.md",
+          "target": "skills/brainstorming/builder-check-prompt.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/brainstorming/SKILL.md",
+          "line": 315,
+          "kind": "path-mention",
+          "raw": "visual-companion.md",
+          "target": "skills/brainstorming/visual-companion.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/brainstorming/visual-companion.md",
+          "line": 298,
+          "kind": "path-mention",
+          "raw": "scripts/frame-template.html",
+          "target": "skills/brainstorming/scripts/frame-template.html",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/brainstorming/visual-companion.md",
+          "line": 299,
+          "kind": "path-mention",
+          "raw": "scripts/helper.js",
+          "target": "skills/brainstorming/scripts/helper.js",
+          "status": "internal",
+          "module": null
+        }
+      ],
+      "capabilityHints": [
+        {
+          "capability": "subagents",
+          "evidence": [
+            {
+              "path": "skills/brainstorming/SKILL.md",
+              "line": 250,
+              "excerpt": "**Builder check** (for a project): dispatch a fresh subagent with"
+            }
+          ]
+        }
+      ],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [
+        "skills/brainstorming/scripts/helper.js",
+        "skills/brainstorming/scripts/server.cjs",
+        "skills/brainstorming/scripts/start-server.sh",
+        "skills/brainstorming/scripts/stop-server.sh"
+      ],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/diagnosing-superpowers",
+      "name": "diagnosing-superpowers",
+      "path": "skills/diagnosing-superpowers",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when a superpowers session went wrong and your human partner wants to know why — repeated work, ignored plans, stumbles, poor results, a skill that didn't fire, \"it took too long\", \"why is it so expensive\", \"what is it doing\" — or wants to build a bug report for the superpowers maintainers, for the current session or a past one identified by id or path, on any harness.",
+      "frontmatter": {
+        "name": "diagnosing-superpowers",
+        "description": "Use when a superpowers session went wrong and your human partner wants to know why — repeated work, ignored plans, stumbles, poor results, a skill that didn't fire, \"it took too long\", \"why is it so expensive\", \"what is it doing\" — or wants to build a bug report for the superpowers maintainers, for the current session or a past one identified by id or path, on any harness.",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:70980359fa8a2bc37e4291adfb9903e3f474954646935bc868c849920a607537",
+      "files": [
+        {
+          "path": "skills/diagnosing-superpowers/SKILL.md",
+          "blobSha": "dda2692d528574c410b118a6de545d6afc7eb047",
+          "sha256": "3143de8695c5a2d63e8b1675f33837578076f464deb127c2ebdd0b46fceef886",
+          "size": 6941,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/prompts/analyst-common.md",
+          "blobSha": "d7c4033065f1390b4bb681a5d81968cd2190867d",
+          "sha256": "88801c36070be2a54a8a9a29632b01ab21db053e2e76ee49b5252a9b74ca4090",
+          "size": 1582,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/prompts/cost-and-time.md",
+          "blobSha": "fb9cc0a196e504d7dac46f4a6b5bfe059d34f7db",
+          "sha256": "fe97a66d4db3b436816ef82694bda413b522b3a862dd41978da01e358fffecc4",
+          "size": 1640,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/prompts/plan-adherence.md",
+          "blobSha": "aaaeac740e9fd65f587025d5e29df1f9a7681e34",
+          "sha256": "1dcbab82033598a2e9c9ee42e950d4b1822d2c871c02cef9e102cdd5cbbda113",
+          "size": 1637,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/prompts/quality-evidence.md",
+          "blobSha": "26ca5643dc940d67caaa6dcb1791b0473d3c999e",
+          "sha256": "749d11cf678f379ed77a29274cad456634e0284aa523639a1a214a9f2b986eb1",
+          "size": 1476,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/prompts/repeated-work.md",
+          "blobSha": "da2645a4164c8ac4e6ff894de37a3da3e7da061a",
+          "sha256": "895027f2dfa4b1b8bcdb7ac9aec8d45a80bff212fad6ec6cad5ab38fa68322f5",
+          "size": 1469,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/prompts/request-conflicts.md",
+          "blobSha": "4532236e754ae22e1f9f41a1ed6e6c462f04ac38",
+          "sha256": "e800e38d8b7752c212c76c5c3ed75cd78b749684263ea0c313586f26af6f4b5c",
+          "size": 1011,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/prompts/scrub-audit.md",
+          "blobSha": "12e8e6d39a5a62a3b6f8f0cfbc970ed8a0054a38",
+          "sha256": "5cc48f05a7f81f5f7e05e0c7ceafc0fb8774bcaf75fe88dcb5c7e408026c70ad",
+          "size": 1363,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/prompts/scrub.md",
+          "blobSha": "d4f8dd6429678ea960d9b10f9647d77644dbc121",
+          "sha256": "854cb3320cc5377b493cea2f72519d67983464882db68a0f408a7d0a0f040b8c",
+          "size": 1471,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/prompts/similar-session.md",
+          "blobSha": "d012001d25ead6f885b229edf3cbd2f0f8ca8de9",
+          "sha256": "b190f713b463df2bb5ec3914647e204074d1bd50643a53159db6d13cace916c1",
+          "size": 1711,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/prompts/skill-timeline.md",
+          "blobSha": "ecbe21d113d7d34bf3c9d18720f19d88d31cd070",
+          "sha256": "45d604d583b57a77b9033eced8eb875ef342af70fcd66cf7d15c6dc89964890f",
+          "size": 1646,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/prompts/stumbles.md",
+          "blobSha": "22b3705fc29dbe88c6a9a9639ce348b83b14712e",
+          "sha256": "1f2d1f048aff7b8b400006301f1ce8c232ecc7e9d5f705af27a849b2c03ea2e7",
+          "size": 1330,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/references/context-safety.md",
+          "blobSha": "be09ed84fb5c30b770f3700b723c64adbe4f09ae",
+          "sha256": "e6be2bd3495f454d4bedee9484d728d245d1fa656e11fc4ceec5693c16e4730a",
+          "size": 990,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/references/github-issues.md",
+          "blobSha": "de787f7b7c10566e0cbb0dc9fb060a0f4714b32a",
+          "sha256": "d26ef9197b4a6ae5159ae6d11abd162bcc624d95fc7ccf508e07b68f916a1b19",
+          "size": 1636,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/references/redaction-policy.md",
+          "blobSha": "c80b6232abef32fa1868b70585203b6e623380d6",
+          "sha256": "96b16f47074838fe2d7e609577d6f8b0ad460f8378b281a3f96ee23cb5a08bde",
+          "size": 2243,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/references/session-discovery.md",
+          "blobSha": "d069ff8b975e31997dd3196b53d95d261c6b24af",
+          "sha256": "6d1dced083e5d978448a78df298cf515531b0eb39b2854a4a2afbffeb69a7435",
+          "size": 1859,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/templates/bundle-README.md",
+          "blobSha": "c469b157b511c073abc787b102e5383637cb0cf2",
+          "sha256": "2e6ddc6b106028d5ebd00a50ad93a77111d675c219ee1273cd0857869e8d51ec",
+          "size": 3672,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/templates/case.md",
+          "blobSha": "c1a182beefa64a5f92ff33074aa8b7246d33c205",
+          "sha256": "597892462be83bc478536ec91f7c285f6dd25d119c560734a3a180fe8471301d",
+          "size": 2983,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/templates/issue.md",
+          "blobSha": "dec8cfc25bcdf9d78c012f1459c3d332f79ba4f1",
+          "sha256": "afd21779e5de5bc5adfe2f5a50a04e44ab8d50d9ad0f829243de248d6f023eed",
+          "size": 2680,
+          "executable": false
+        },
+        {
+          "path": "skills/diagnosing-superpowers/templates/report.md",
+          "blobSha": "1ab721204f1d92b27385828b06713dc0605ace7a",
+          "sha256": "38295d0fd785e8608f330815c59ebd7047942002ec7085aecbed54681f56b0c1",
+          "size": 2359,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [
+        {
+          "from": "skills/diagnosing-superpowers/SKILL.md",
+          "line": 30,
+          "kind": "path-mention",
+          "raw": "references/session-discovery.md",
+          "target": "skills/diagnosing-superpowers/references/session-discovery.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/SKILL.md",
+          "line": 34,
+          "kind": "path-mention",
+          "raw": "templates/case.md",
+          "target": "skills/diagnosing-superpowers/templates/case.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/SKILL.md",
+          "line": 38,
+          "kind": "path-mention",
+          "raw": "prompts/analyst-common.md",
+          "target": "skills/diagnosing-superpowers/prompts/analyst-common.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/SKILL.md",
+          "line": 44,
+          "kind": "path-mention",
+          "raw": "templates/report.md",
+          "target": "skills/diagnosing-superpowers/templates/report.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/SKILL.md",
+          "line": 50,
+          "kind": "path-mention",
+          "raw": "references/github-issues.md",
+          "target": "skills/diagnosing-superpowers/references/github-issues.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/SKILL.md",
+          "line": 51,
+          "kind": "path-mention",
+          "raw": "templates/issue.md",
+          "target": "skills/diagnosing-superpowers/templates/issue.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/SKILL.md",
+          "line": 60,
+          "kind": "path-mention",
+          "raw": "prompts/scrub.md",
+          "target": "skills/diagnosing-superpowers/prompts/scrub.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/SKILL.md",
+          "line": 60,
+          "kind": "path-mention",
+          "raw": "templates/bundle-README.md",
+          "target": "skills/diagnosing-superpowers/templates/bundle-README.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/SKILL.md",
+          "line": 61,
+          "kind": "path-mention",
+          "raw": "prompts/scrub-audit.md",
+          "target": "skills/diagnosing-superpowers/prompts/scrub-audit.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/SKILL.md",
+          "line": 69,
+          "kind": "path-mention",
+          "raw": "prompts/similar-session.md",
+          "target": "skills/diagnosing-superpowers/prompts/similar-session.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/SKILL.md",
+          "line": 89,
+          "kind": "path-mention",
+          "raw": "references/context-safety.md",
+          "target": "skills/diagnosing-superpowers/references/context-safety.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/analyst-common.md",
+          "line": 14,
+          "kind": "path-mention",
+          "raw": "references/context-safety.md",
+          "target": "skills/diagnosing-superpowers/references/context-safety.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/cost-and-time.md",
+          "line": 1,
+          "kind": "path-mention",
+          "raw": "prompts/analyst-common.md",
+          "target": "skills/diagnosing-superpowers/prompts/analyst-common.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/plan-adherence.md",
+          "line": 1,
+          "kind": "path-mention",
+          "raw": "prompts/analyst-common.md",
+          "target": "skills/diagnosing-superpowers/prompts/analyst-common.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/quality-evidence.md",
+          "line": 1,
+          "kind": "path-mention",
+          "raw": "prompts/analyst-common.md",
+          "target": "skills/diagnosing-superpowers/prompts/analyst-common.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/repeated-work.md",
+          "line": 1,
+          "kind": "path-mention",
+          "raw": "prompts/analyst-common.md",
+          "target": "skills/diagnosing-superpowers/prompts/analyst-common.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/request-conflicts.md",
+          "line": 1,
+          "kind": "path-mention",
+          "raw": "prompts/analyst-common.md",
+          "target": "skills/diagnosing-superpowers/prompts/analyst-common.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/scrub-audit.md",
+          "line": 1,
+          "kind": "path-mention",
+          "raw": "references/redaction-policy.md",
+          "target": "skills/diagnosing-superpowers/references/redaction-policy.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/scrub.md",
+          "line": 1,
+          "kind": "path-mention",
+          "raw": "references/redaction-policy.md",
+          "target": "skills/diagnosing-superpowers/references/redaction-policy.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/scrub.md",
+          "line": 26,
+          "kind": "path-mention",
+          "raw": "BUNDLE/scrub-log.md",
+          "target": "skills/diagnosing-superpowers/prompts/BUNDLE/scrub-log.md",
+          "status": "missing",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/similar-session.md",
+          "line": 19,
+          "kind": "path-mention",
+          "raw": "references/context-safety.md",
+          "target": "skills/diagnosing-superpowers/references/context-safety.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/skill-timeline.md",
+          "line": 1,
+          "kind": "path-mention",
+          "raw": "prompts/analyst-common.md",
+          "target": "skills/diagnosing-superpowers/prompts/analyst-common.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/skill-timeline.md",
+          "line": 11,
+          "kind": "path-mention",
+          "raw": "SKILL.md",
+          "target": "skills/diagnosing-superpowers/SKILL.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/prompts/stumbles.md",
+          "line": 1,
+          "kind": "path-mention",
+          "raw": "prompts/analyst-common.md",
+          "target": "skills/diagnosing-superpowers/prompts/analyst-common.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/references/github-issues.md",
+          "line": 26,
+          "kind": "path-mention",
+          "raw": "templates/issue.md",
+          "target": "skills/diagnosing-superpowers/templates/issue.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/templates/bundle-README.md",
+          "line": 24,
+          "kind": "path-mention",
+          "raw": "report.md",
+          "target": "skills/diagnosing-superpowers/templates/report.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/templates/bundle-README.md",
+          "line": 26,
+          "kind": "path-mention",
+          "raw": "case.md",
+          "target": "skills/diagnosing-superpowers/templates/case.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/templates/bundle-README.md",
+          "line": 43,
+          "kind": "path-mention",
+          "raw": "report.md",
+          "target": "skills/diagnosing-superpowers/templates/report.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/diagnosing-superpowers/templates/case.md",
+          "line": 48,
+          "kind": "path-mention",
+          "raw": "references/context-safety.md",
+          "target": "skills/diagnosing-superpowers/references/context-safety.md",
+          "status": "internal",
+          "module": null
+        }
+      ],
+      "capabilityHints": [
+        {
+          "capability": "subagents",
+          "evidence": [
+            {
+              "path": "skills/diagnosing-superpowers/SKILL.md",
+              "line": 32,
+              "excerpt": "reason, or \"none\". Enumerate subagent transcripts. Create"
+            }
+          ]
+        }
+      ],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/dispatching-parallel-agents",
+      "name": "dispatching-parallel-agents",
+      "path": "skills/dispatching-parallel-agents",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies",
+      "frontmatter": {
+        "name": "dispatching-parallel-agents",
+        "description": "Use when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:a07f1c35d25cb21d078a48f42073d2da0df25d49ba034879f807ef5e686ff955",
+      "files": [
+        {
+          "path": "skills/dispatching-parallel-agents/SKILL.md",
+          "blobSha": "3fa091b348bbe0a18eaa0e17e9092c97f7005cbe",
+          "sha256": "1968923066f3b707eb01d1992cdf4c42284c3855f70253b9cd5000ff45fca13c",
+          "size": 6078,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [],
+      "capabilityHints": [
+        {
+          "capability": "subagents",
+          "evidence": [
+            {
+              "path": "skills/dispatching-parallel-agents/SKILL.md",
+              "line": 68,
+              "excerpt": "Issue all three subagent dispatches in the same response — they run in parallel:"
+            }
+          ]
+        }
+      ],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/executing-plans",
+      "name": "executing-plans",
+      "path": "skills/executing-plans",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when executing an implementation plan in the current session as the implementer yourself — your human partner chose inline execution, or no subagent tool is available",
+      "frontmatter": {
+        "name": "executing-plans",
+        "description": "Use when executing an implementation plan in the current session as the implementer yourself — your human partner chose inline execution, or no subagent tool is available",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:3fe2980e34b02f51132562886a0dbc8d11507cf940c9f20fad72435d98775f2c",
+      "files": [
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "blobSha": "ea23196d745043eefb0287387112825d2ca99f05",
+          "sha256": "deaf176fa179827e80f2ea3101db3ea90fdf562ebef340eba761e4687940f5f5",
+          "size": 18364,
+          "executable": false
+        },
+        {
+          "path": "skills/executing-plans/scripts/task-done",
+          "blobSha": "d6400b40f4404586ab7557747ae64be83cd02998",
+          "sha256": "ac0b5ebafc7d471507b7e94d88da77a11f187ba277c8d48fefaf8ff3e4fee50e",
+          "size": 1900,
+          "executable": true
+        },
+        {
+          "path": "skills/executing-plans/scripts/task-start",
+          "blobSha": "04f1c6588be8d4fca7e9f83b20d01d0b0a165d97",
+          "sha256": "4ae7ce3b6777c3240af786197836a6b4bbf3b0ee831c25f147c149ea8db54a21",
+          "size": 1185,
+          "executable": true
+        }
+      ],
+      "sharedFiles": [],
+      "references": [
+        {
+          "from": "skills/executing-plans/SKILL.md",
+          "line": 245,
+          "kind": "link",
+          "raw": "../requesting-code-review/code-reviewer.md",
+          "target": "skills/requesting-code-review/code-reviewer.md",
+          "status": "sibling-module",
+          "module": "github:1073224795:skills/requesting-code-review"
+        }
+      ],
+      "capabilityHints": [
+        {
+          "capability": "subagents",
+          "evidence": [
+            {
+              "path": "skills/executing-plans/SKILL.md",
+              "line": 3,
+              "excerpt": "description: Use when executing an implementation plan in the current session as the implementer yourself — your human partner chose inline execution, or no su…"
+            }
+          ]
+        }
+      ],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [
+        "skills/executing-plans/scripts/task-done",
+        "skills/executing-plans/scripts/task-start"
+      ],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/finishing-a-development-branch",
+      "name": "finishing-a-development-branch",
+      "path": "skills/finishing-a-development-branch",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when implementation is complete, all tests pass, and you need to decide how to integrate the work",
+      "frontmatter": {
+        "name": "finishing-a-development-branch",
+        "description": "Use when implementation is complete, all tests pass, and you need to decide how to integrate the work",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:02db5c2ad9d5c3c3345dfbf04dc85b256fca6aa67a5af1dcd615483888cd2ab1",
+      "files": [
+        {
+          "path": "skills/finishing-a-development-branch/SKILL.md",
+          "blobSha": "fa8aecaf8813f1b19d19996f7957d1b0121f2d9c",
+          "sha256": "8db5a922b242dd4e1bf824cb91c13b3e8d8e8a86d6ceaf7f0774eb9cce909d65",
+          "size": 7781,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [],
+      "capabilityHints": [],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/receiving-code-review",
+      "name": "receiving-code-review",
+      "path": "skills/receiving-code-review",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when receiving code review feedback, before implementing suggestions, especially if feedback seems unclear or technically questionable - requires technical rigor and verification, not performative agreement or blind implementation",
+      "frontmatter": {
+        "name": "receiving-code-review",
+        "description": "Use when receiving code review feedback, before implementing suggestions, especially if feedback seems unclear or technically questionable - requires technical rigor and verification, not performative agreement or blind implementation",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:9f9b9bf6d2d5c93c20c0fbda1b43b0c667ee7f628f7aaaa94bbc100bb9dcfd95",
+      "files": [
+        {
+          "path": "skills/receiving-code-review/SKILL.md",
+          "blobSha": "950da7b74bf6dbed6b8726d12ddadd65a9f5fda7",
+          "sha256": "091df1629510af1b92fc4abd6f96732ebedb4cb2c0f3457e8f2740b0504a2438",
+          "size": 6203,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [],
+      "capabilityHints": [],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/requesting-code-review",
+      "name": "requesting-code-review",
+      "path": "skills/requesting-code-review",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when completing tasks, implementing major features, or before merging to verify work meets requirements",
+      "frontmatter": {
+        "name": "requesting-code-review",
+        "description": "Use when completing tasks, implementing major features, or before merging to verify work meets requirements",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:de15fd681bce2e32a9fa39cf99974638291198feb38670b3eb022dce0f6f518d",
+      "files": [
+        {
+          "path": "skills/requesting-code-review/SKILL.md",
+          "blobSha": "68d338a58ecdd8b77bfbb519b781ef223dbbb842",
+          "sha256": "2180e14a448e9410bec88e6646a2d1f0ce7fdd58de27388c1e052e929679d2bc",
+          "size": 2974,
+          "executable": false
+        },
+        {
+          "path": "skills/requesting-code-review/code-reviewer.md",
+          "blobSha": "6d358b5d7d450c83cacbe450b7dbd4e673b694ad",
+          "sha256": "82e370be6b3447523816286195571e4216ba56ba1ad6ad0e87862294c4c78dcb",
+          "size": 6449,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [
+        {
+          "from": "skills/requesting-code-review/SKILL.md",
+          "line": 34,
+          "kind": "link",
+          "raw": "code-reviewer.md",
+          "target": "skills/requesting-code-review/code-reviewer.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/requesting-code-review/SKILL.md",
+          "line": 95,
+          "kind": "link",
+          "raw": "code-reviewer.md",
+          "target": "skills/requesting-code-review/code-reviewer.md",
+          "status": "internal",
+          "module": null
+        }
+      ],
+      "capabilityHints": [
+        {
+          "capability": "subagents",
+          "evidence": [
+            {
+              "path": "skills/requesting-code-review/SKILL.md",
+              "line": 8,
+              "excerpt": "Dispatch a code reviewer subagent to catch issues before they cascade. The reviewer gets precisely crafted context for evaluation — never your session's histor…"
+            }
+          ]
+        }
+      ],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/subagent-driven-development",
+      "name": "subagent-driven-development",
+      "path": "skills/subagent-driven-development",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when executing implementation plans with independent tasks in the current session",
+      "frontmatter": {
+        "name": "subagent-driven-development",
+        "description": "Use when executing implementation plans with independent tasks in the current session",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:f2a5c5b11b738ed243186d69a408753a40b65b6e47be5d01e49e72742ed00d06",
+      "files": [
+        {
+          "path": "skills/subagent-driven-development/SKILL.md",
+          "blobSha": "45195787cb3f5d141af203e2fdc12f158be14522",
+          "sha256": "1baf70e307bde682c462513c86116333f1f066168c6710f45145bf5f0b00828d",
+          "size": 19740,
+          "executable": false
+        },
+        {
+          "path": "skills/subagent-driven-development/implementer-prompt.md",
+          "blobSha": "5c8ecd61fba036263bf88d0af24d47125780efa0",
+          "sha256": "81dd9d5a3fb0b09b96b5829f03b9796842f3199ef7591d1ba1c2db2a515f64d0",
+          "size": 6335,
+          "executable": false
+        },
+        {
+          "path": "skills/subagent-driven-development/re-review-prompt.md",
+          "blobSha": "eb520dfe7fc1b3d027feef4d4bf5e4abc4c1624e",
+          "sha256": "ad54d0a10f1c2c8e656456e0a46e654af5dfe5ee6bcef63428cfd69b8dcd9311",
+          "size": 4833,
+          "executable": false
+        },
+        {
+          "path": "skills/subagent-driven-development/references/batching.md",
+          "blobSha": "6224e4ba255ed8359d608aaa4b8af785b6fdee70",
+          "sha256": "b54dc7e23dbfb90db89bcb2fb3af591aabf6a271a165fbc0da4c6f9439980eac",
+          "size": 583,
+          "executable": false
+        },
+        {
+          "path": "skills/subagent-driven-development/references/cannot-verify.md",
+          "blobSha": "e952f2d40c2646840f33f7856707f08828cbd46a",
+          "sha256": "e698713a15e0eabf1a2ab26ffe1bb04bf70c9d6d2e2060d44a0f9a1bdd4408bf",
+          "size": 513,
+          "executable": false
+        },
+        {
+          "path": "skills/subagent-driven-development/references/final-review.md",
+          "blobSha": "cf035464bd8b585532b2c01b5a78226ac3ba39dd",
+          "sha256": "6c9e12093e46c4ad0a203bc07709c17e3470f855f1b78e55c5e7b722a012a32c",
+          "size": 2576,
+          "executable": false
+        },
+        {
+          "path": "skills/subagent-driven-development/references/fix-loop.md",
+          "blobSha": "34e4a48fe16b69171e09a436857bdd57260fff58",
+          "sha256": "1938ce707915efc44021e563ebc29666329e20ad861b6c50b89f305b8f4e8d8b",
+          "size": 4314,
+          "executable": false
+        },
+        {
+          "path": "skills/subagent-driven-development/references/handling-reports.md",
+          "blobSha": "cf91cdcddde1e051bf2fc51329197af4063b9dbc",
+          "sha256": "8f759cdd4936220c38aab05b6d6c48c6df8ac8f146b0f37a6d2facbf87133c67",
+          "size": 1062,
+          "executable": false
+        },
+        {
+          "path": "skills/subagent-driven-development/references/preflight.md",
+          "blobSha": "170164883949e00aace6297b600b2c5a72bc6d5a",
+          "sha256": "3ea21c5fc1af1a190ac8a9d19ceb0849b47bf2ffe27b87dffcc21b6a0539776c",
+          "size": 1353,
+          "executable": false
+        },
+        {
+          "path": "skills/subagent-driven-development/references/resuming.md",
+          "blobSha": "409b826eb8c875c51dd3799add37fcaab43b69b3",
+          "sha256": "ff6e38bde2276faa2a7e93513086caded0ea10edbf2ec7f349a7e3b0d7c668c4",
+          "size": 614,
+          "executable": false
+        },
+        {
+          "path": "skills/subagent-driven-development/scripts/review-package",
+          "blobSha": "04c2b918c6289b49e716fe1faa0afc98a4e465f9",
+          "sha256": "aed7c6e09fc660417d28898ed975e84651cb9f18f4675141cd475edfb7037f3d",
+          "size": 2444,
+          "executable": true
+        },
+        {
+          "path": "skills/subagent-driven-development/scripts/sdd-repo",
+          "blobSha": "b1756b975cf7df470bd4f8b8a0ed9e24f3d64c5f",
+          "sha256": "6f8256a776968d394bae679572e41ce572fd45c72074b98f9a8eb8b4f160e06f",
+          "size": 2356,
+          "executable": true
+        },
+        {
+          "path": "skills/subagent-driven-development/scripts/sdd-workspace",
+          "blobSha": "ca3ac3b087fed24e460a249b6686910ea4ef5a95",
+          "sha256": "de3af5252fa595fc2000ba05cf69e06187d5c8aae9d283cced4c167ad1813061",
+          "size": 4823,
+          "executable": true
+        },
+        {
+          "path": "skills/subagent-driven-development/scripts/task-brief",
+          "blobSha": "a490211ad85b3236de038df27261395ac107befc",
+          "sha256": "0f244a12e146393c552ba62069d3eedcc85cb3f76de67b01f4e11219e5ebbcd8",
+          "size": 4769,
+          "executable": true
+        },
+        {
+          "path": "skills/subagent-driven-development/task-reviewer-prompt.md",
+          "blobSha": "4cf7860a45d386800fc3eaa6f346210146f3c397",
+          "sha256": "61a04c2fb29907887d8babee1594f5e35ae26d461e7e584f5b7c283215165e08",
+          "size": 9175,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [
+        {
+          "from": "skills/subagent-driven-development/SKILL.md",
+          "line": 120,
+          "kind": "link",
+          "raw": "references/resuming.md",
+          "target": "skills/subagent-driven-development/references/resuming.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/subagent-driven-development/SKILL.md",
+          "line": 136,
+          "kind": "link",
+          "raw": "references/preflight.md",
+          "target": "skills/subagent-driven-development/references/preflight.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/subagent-driven-development/SKILL.md",
+          "line": 180,
+          "kind": "link",
+          "raw": "references/batching.md",
+          "target": "skills/subagent-driven-development/references/batching.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/subagent-driven-development/SKILL.md",
+          "line": 237,
+          "kind": "link",
+          "raw": "implementer-prompt.md",
+          "target": "skills/subagent-driven-development/implementer-prompt.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/subagent-driven-development/SKILL.md",
+          "line": 246,
+          "kind": "link",
+          "raw": "references/handling-reports.md",
+          "target": "skills/subagent-driven-development/references/handling-reports.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/subagent-driven-development/SKILL.md",
+          "line": 292,
+          "kind": "link",
+          "raw": "references/cannot-verify.md",
+          "target": "skills/subagent-driven-development/references/cannot-verify.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/subagent-driven-development/SKILL.md",
+          "line": 295,
+          "kind": "link",
+          "raw": "task-reviewer-prompt.md",
+          "target": "skills/subagent-driven-development/task-reviewer-prompt.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/subagent-driven-development/SKILL.md",
+          "line": 302,
+          "kind": "link",
+          "raw": "references/fix-loop.md",
+          "target": "skills/subagent-driven-development/references/fix-loop.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/subagent-driven-development/SKILL.md",
+          "line": 324,
+          "kind": "link",
+          "raw": "references/final-review.md",
+          "target": "skills/subagent-driven-development/references/final-review.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/subagent-driven-development/references/final-review.md",
+          "line": 14,
+          "kind": "link",
+          "raw": "../../requesting-code-review/code-reviewer.md",
+          "target": "skills/requesting-code-review/code-reviewer.md",
+          "status": "sibling-module",
+          "module": "github:1073224795:skills/requesting-code-review"
+        },
+        {
+          "from": "skills/subagent-driven-development/references/final-review.md",
+          "line": 25,
+          "kind": "link",
+          "raw": "../re-review-prompt.md",
+          "target": "skills/subagent-driven-development/re-review-prompt.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/subagent-driven-development/references/fix-loop.md",
+          "line": 46,
+          "kind": "link",
+          "raw": "../re-review-prompt.md",
+          "target": "skills/subagent-driven-development/re-review-prompt.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/subagent-driven-development/references/resuming.md",
+          "line": 11,
+          "kind": "path-mention",
+          "raw": ".superpowers/sdd/progress.md",
+          "target": "skills/subagent-driven-development/references/.superpowers/sdd/progress.md",
+          "status": "missing",
+          "module": null
+        }
+      ],
+      "capabilityHints": [
+        {
+          "capability": "subagents",
+          "evidence": [
+            {
+              "path": "skills/subagent-driven-development/SKILL.md",
+              "line": 2,
+              "excerpt": "name: subagent-driven-development"
+            }
+          ]
+        }
+      ],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [
+        "skills/subagent-driven-development/scripts/review-package",
+        "skills/subagent-driven-development/scripts/sdd-repo",
+        "skills/subagent-driven-development/scripts/sdd-workspace",
+        "skills/subagent-driven-development/scripts/task-brief"
+      ],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/systematic-debugging",
+      "name": "systematic-debugging",
+      "path": "skills/systematic-debugging",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes",
+      "frontmatter": {
+        "name": "systematic-debugging",
+        "description": "Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:6c632fd9c5189db7f1fb08afb1f5172f932f1c49fca2e8b9477e611632fc8d01",
+      "files": [
+        {
+          "path": "skills/systematic-debugging/SKILL.md",
+          "blobSha": "62fc752aaef59a8bbed5d305f4cadc60f8ae07ed",
+          "sha256": "51c6435d98c83c42c96ba7c35725a0b2c376cd487fb1a4e6bd0ddbe7e33ef202",
+          "size": 9530,
+          "executable": false
+        },
+        {
+          "path": "skills/systematic-debugging/condition-based-waiting-example.ts",
+          "blobSha": "703a06b653160d060bbf46ab5c6e0cd7446bd592",
+          "sha256": "40ae5ebe497fdf310200e43fe986552546d0a22837c0d39e855db1cfd33eb88e",
+          "size": 5054,
+          "executable": false
+        },
+        {
+          "path": "skills/systematic-debugging/condition-based-waiting.md",
+          "blobSha": "70994f777c586f7d4c43033aac34c7cf0da6688b",
+          "sha256": "e89fec8400d6cd50f43407cec9fab50976ba4d55d0ec2eb51c0bd68036b54c26",
+          "size": 3516,
+          "executable": false
+        },
+        {
+          "path": "skills/systematic-debugging/defense-in-depth.md",
+          "blobSha": "e2483354dc2b62478a2624e34ca18bc0efe887b2",
+          "sha256": "1e175fb86fc357e58c6aebf5441e481e1b7868b4380c0456b63a17eefbd18ba7",
+          "size": 3650,
+          "executable": false
+        },
+        {
+          "path": "skills/systematic-debugging/find-polluter.sh",
+          "blobSha": "985f5d08ccf8a3f2d40739cfcaf4413bb24bf1cb",
+          "sha256": "dd7b8f13c4cc2a24b33ff87b18da9248f3e1c80a085c3316224f69ff0fa5c43c",
+          "size": 1986,
+          "executable": true
+        },
+        {
+          "path": "skills/systematic-debugging/root-cause-tracing.md",
+          "blobSha": "0e72e8f9566b7ef85e814633d1feacad9d0c5868",
+          "sha256": "75b933b6a8c40bdb2031b10f21654395b56ec6ab6bc7b018c18d3fe57aeb7fb8",
+          "size": 5321,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [
+        {
+          "from": "skills/systematic-debugging/SKILL.md",
+          "line": 112,
+          "kind": "path-mention",
+          "raw": "root-cause-tracing.md",
+          "target": "skills/systematic-debugging/root-cause-tracing.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/systematic-debugging/SKILL.md",
+          "line": 281,
+          "kind": "path-mention",
+          "raw": "root-cause-tracing.md",
+          "target": "skills/systematic-debugging/root-cause-tracing.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/systematic-debugging/SKILL.md",
+          "line": 282,
+          "kind": "path-mention",
+          "raw": "defense-in-depth.md",
+          "target": "skills/systematic-debugging/defense-in-depth.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/systematic-debugging/SKILL.md",
+          "line": 283,
+          "kind": "path-mention",
+          "raw": "condition-based-waiting.md",
+          "target": "skills/systematic-debugging/condition-based-waiting.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/systematic-debugging/condition-based-waiting.md",
+          "line": 82,
+          "kind": "path-mention",
+          "raw": "condition-based-waiting-example.ts",
+          "target": "skills/systematic-debugging/condition-based-waiting-example.ts",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/systematic-debugging/root-cause-tracing.md",
+          "line": 101,
+          "kind": "path-mention",
+          "raw": "find-polluter.sh",
+          "target": "skills/systematic-debugging/find-polluter.sh",
+          "status": "internal",
+          "module": null
+        }
+      ],
+      "capabilityHints": [],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [
+        "skills/systematic-debugging/condition-based-waiting-example.ts",
+        "skills/systematic-debugging/find-polluter.sh"
+      ],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/test-driven-development",
+      "name": "test-driven-development",
+      "path": "skills/test-driven-development",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when implementing any feature or bugfix, before writing implementation code",
+      "frontmatter": {
+        "name": "test-driven-development",
+        "description": "Use when implementing any feature or bugfix, before writing implementation code",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:acf361b1743f444028ed8123f1ccf2df6e1d4dcca65b3f982aedb42f4f68ec44",
+      "files": [
+        {
+          "path": "skills/test-driven-development/SKILL.md",
+          "blobSha": "46838cc9e893c06259e3bdad0fc2425b36242f15",
+          "sha256": "64b03fce4aee5a97a93160cea8111f3ba13a17b7c001db4bd5836d67fd10705d",
+          "size": 9578,
+          "executable": false
+        },
+        {
+          "path": "skills/test-driven-development/writing-good-tests.md",
+          "blobSha": "d3c4482fd30b4f9084bb61545fe73939a7502c28",
+          "sha256": "51471c853306ff92ca8bb41dcaea05f31c0e46b03651f8f3c99754b7172f4ae1",
+          "size": 8268,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [
+        {
+          "from": "skills/test-driven-development/SKILL.md",
+          "line": 216,
+          "kind": "link",
+          "raw": "writing-good-tests.md",
+          "target": "skills/test-driven-development/writing-good-tests.md",
+          "status": "internal",
+          "module": null
+        }
+      ],
+      "capabilityHints": [],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/using-git-worktrees",
+      "name": "using-git-worktrees",
+      "path": "skills/using-git-worktrees",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when starting feature work that needs isolation from current workspace or before executing implementation plans - ensures an isolated workspace exists via native tools or git worktree fallback",
+      "frontmatter": {
+        "name": "using-git-worktrees",
+        "description": "Use when starting feature work that needs isolation from current workspace or before executing implementation plans - ensures an isolated workspace exists via native tools or git worktree fallback",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:97b924d20b46b90bb1bd3735c405f9228390553693f112caf3cfa055a5bb334b",
+      "files": [
+        {
+          "path": "skills/using-git-worktrees/SKILL.md",
+          "blobSha": "1381dacb3516b94382dd6ec736ede21ee8ede2b3",
+          "sha256": "8cfb86f121269e8f7f12361e6795c4f6738828340e28964c9229d365666c9edd",
+          "size": 6813,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [],
+      "capabilityHints": [],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/using-superpowers",
+      "name": "using-superpowers",
+      "path": "skills/using-superpowers",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when starting any conversation - establishes how to find and use skills, requiring skill invocation before ANY response including clarifying questions",
+      "frontmatter": {
+        "name": "using-superpowers",
+        "description": "Use when starting any conversation - establishes how to find and use skills, requiring skill invocation before ANY response including clarifying questions",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:6675948a7ee7f8603336e18f033f54df319004ed1b348ebd33986f3495d5ad3d",
+      "files": [
+        {
+          "path": "skills/using-superpowers/SKILL.md",
+          "blobSha": "069d578445805a28b8dacbf70cdf045e1673def0",
+          "sha256": "82c5c8866ad7f5dd4440ce66bd7806ba48a2f13771beae5cf112e53f08fe36ba",
+          "size": 3192,
+          "executable": false
+        },
+        {
+          "path": "skills/using-superpowers/references/antigravity-tools.md",
+          "blobSha": "2e1eac90534af6e1f27df4e18410be8a7b442448",
+          "sha256": "4880f6de3da4e32f9659ebe7a72b9e0ebfff04e028c2ed96173f86d0387a04c0",
+          "size": 1495,
+          "executable": false
+        },
+        {
+          "path": "skills/using-superpowers/references/claude-code-tools.md",
+          "blobSha": "550b8e456db58b549bfc2bfc6388dcf01b020a14",
+          "sha256": "21479a3fee27448cab8748a3b5687e53bb257883bda9c070426f9a1ab5cebf1b",
+          "size": 1469,
+          "executable": false
+        },
+        {
+          "path": "skills/using-superpowers/references/codex-tools.md",
+          "blobSha": "e4488fb224bb0fa0a33e9ac7dc961174e9f0c150",
+          "sha256": "1a38ad9b188c393052f58d95657a1c35ea6aafc8b5a27f198f3922912f70bbe7",
+          "size": 4762,
+          "executable": false
+        },
+        {
+          "path": "skills/using-superpowers/references/gemini-tools.md",
+          "blobSha": "b01b65238a50981aeed22ae52ee20f8b55d16b42",
+          "sha256": "62b9157bcb0ee3c6784e3d0da0798ddfa5872f9e0c34bea48f3079dabea71965",
+          "size": 4598,
+          "executable": false
+        },
+        {
+          "path": "skills/using-superpowers/references/hermes-tools.md",
+          "blobSha": "0f1fa57bc1b495462e75c6ce11e798245a34987e",
+          "sha256": "e2185c976a3c87503910e05e2aea58cc89bc8e569bb624b93df9958ac47a9190",
+          "size": 1964,
+          "executable": false
+        },
+        {
+          "path": "skills/using-superpowers/references/muse-tools.md",
+          "blobSha": "a87d6d83878518ba4f748be8dcd1ac9aad4b99e5",
+          "sha256": "5a1da5c575fe18456ca71cd47ebfd8a38c745f8d82a67fe64d5b83080000eeb3",
+          "size": 1908,
+          "executable": false
+        },
+        {
+          "path": "skills/using-superpowers/references/pi-tools.md",
+          "blobSha": "0c1f21713a45255ece4144fd2fee353e4ed4f90e",
+          "sha256": "703dbc83d23ecab9c6f388460c38abc482e9dee2fe6772a8c7a255152ad3a4d5",
+          "size": 1242,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [
+        {
+          "from": "skills/using-superpowers/SKILL.md",
+          "line": 56,
+          "kind": "path-mention",
+          "raw": "references/claude-code-tools.md",
+          "target": "skills/using-superpowers/references/claude-code-tools.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/using-superpowers/SKILL.md",
+          "line": 57,
+          "kind": "path-mention",
+          "raw": "references/codex-tools.md",
+          "target": "skills/using-superpowers/references/codex-tools.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/using-superpowers/SKILL.md",
+          "line": 58,
+          "kind": "path-mention",
+          "raw": "references/pi-tools.md",
+          "target": "skills/using-superpowers/references/pi-tools.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/using-superpowers/SKILL.md",
+          "line": 59,
+          "kind": "path-mention",
+          "raw": "references/antigravity-tools.md",
+          "target": "skills/using-superpowers/references/antigravity-tools.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/using-superpowers/SKILL.md",
+          "line": 60,
+          "kind": "path-mention",
+          "raw": "references/hermes-tools.md",
+          "target": "skills/using-superpowers/references/hermes-tools.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/using-superpowers/SKILL.md",
+          "line": 61,
+          "kind": "path-mention",
+          "raw": "references/muse-tools.md",
+          "target": "skills/using-superpowers/references/muse-tools.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/using-superpowers/references/gemini-tools.md",
+          "line": 24,
+          "kind": "path-mention",
+          "raw": "GEMINI.md",
+          "target": "GEMINI.md",
+          "status": "shared-file",
+          "module": null
+        },
+        {
+          "from": "skills/using-superpowers/references/gemini-tools.md",
+          "line": 28,
+          "kind": "path-mention",
+          "raw": "SKILL.md",
+          "target": "skills/using-superpowers/SKILL.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/using-superpowers/references/gemini-tools.md",
+          "line": 34,
+          "kind": "path-mention",
+          "raw": "./implementer-prompt.md",
+          "target": "skills/using-superpowers/references/implementer-prompt.md",
+          "status": "missing",
+          "module": null
+        },
+        {
+          "from": "skills/using-superpowers/references/gemini-tools.md",
+          "line": 39,
+          "kind": "path-mention",
+          "raw": "./code-reviewer.md",
+          "target": "skills/using-superpowers/references/code-reviewer.md",
+          "status": "missing",
+          "module": null
+        },
+        {
+          "from": "skills/using-superpowers/references/hermes-tools.md",
+          "line": 23,
+          "kind": "path-mention",
+          "raw": "AGENTS.md",
+          "target": "AGENTS.md",
+          "status": "shared-file",
+          "module": null
+        },
+        {
+          "from": "skills/using-superpowers/references/muse-tools.md",
+          "line": 23,
+          "kind": "path-mention",
+          "raw": "AGENTS.md",
+          "target": "AGENTS.md",
+          "status": "shared-file",
+          "module": null
+        },
+        {
+          "from": "skills/using-superpowers/references/muse-tools.md",
+          "line": 27,
+          "kind": "path-mention",
+          "raw": "SKILL.md",
+          "target": "skills/using-superpowers/SKILL.md",
+          "status": "internal",
+          "module": null
+        }
+      ],
+      "capabilityHints": [
+        {
+          "capability": "subagents",
+          "evidence": [
+            {
+              "path": "skills/using-superpowers/SKILL.md",
+              "line": 6,
+              "excerpt": "<SUBAGENT-STOP>"
+            }
+          ]
+        }
+      ],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/verification-before-completion",
+      "name": "verification-before-completion",
+      "path": "skills/verification-before-completion",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always",
+      "frontmatter": {
+        "name": "verification-before-completion",
+        "description": "Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:29d4bd654fdc57679501bf73b2821abf4ce035c536054a3e8e90ed7ed38644c7",
+      "files": [
+        {
+          "path": "skills/verification-before-completion/SKILL.md",
+          "blobSha": "7d45333cc4a49c57a80df6c1fe2fa777a207afbc",
+          "sha256": "2befe7fc55bcadaa3d97dd9e8efeb633d2561c0ebe74c5a8b17c4d9e7e4520b3",
+          "size": 3646,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [],
+      "capabilityHints": [],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/writing-plans",
+      "name": "writing-plans",
+      "path": "skills/writing-plans",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when you have a spec or requirements for a multi-step task, before touching code",
+      "frontmatter": {
+        "name": "writing-plans",
+        "description": "Use when you have a spec or requirements for a multi-step task, before touching code",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:70aa13d73e96a9d810a3ef1c52f820686dfadd7755c9b9c57d6ef3e983328cb6",
+      "files": [
+        {
+          "path": "skills/writing-plans/SKILL.md",
+          "blobSha": "4cf0275d88d67aa4ef09f4bbca9970ed6ff74a00",
+          "sha256": "a6c67c1900064347c2a329990dd3c555657c51c3ec53b259a08aa01a2c26139a",
+          "size": 10335,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [],
+      "capabilityHints": [
+        {
+          "capability": "subagents",
+          "evidence": [
+            {
+              "path": "skills/writing-plans/SKILL.md",
+              "line": 59,
+              "excerpt": "> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan …"
+            }
+          ]
+        }
+      ],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [],
+      "issues": []
+    },
+    {
+      "id": "github:1073224795:skills/writing-skills",
+      "name": "writing-skills",
+      "path": "skills/writing-skills",
+      "package": "github:1073224795:package:.",
+      "discovery": "skills-directory",
+      "description": "Use when creating new skills, editing existing skills, or verifying skills work before deployment",
+      "frontmatter": {
+        "name": "writing-skills",
+        "description": "Use when creating new skills, editing existing skills, or verifying skills work before deployment",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:e95b56cde2b872174372686a482c166e3211751a5101b1b923ce57e459ee68c3",
+      "files": [
+        {
+          "path": "skills/writing-skills/SKILL.md",
+          "blobSha": "09d76b79dd4080fe4dcc9bfb3c54d05dbff8a563",
+          "sha256": "8cb3ac68c6d8c4bb46886b998b09af7989643cab8bd0e46ee86dd62e64546bbe",
+          "size": 16738,
+          "executable": false
+        },
+        {
+          "path": "skills/writing-skills/references/CLAUDE_MD_TESTING.md",
+          "blobSha": "47881fc85bd6c01b32b84d52ed9a0c73c8d6a089",
+          "sha256": "0b379a3415e185d3c434b3ad283d8aa132f3022c2a4f210f168865b5986bcef0",
+          "size": 5423,
+          "executable": false
+        },
+        {
+          "path": "skills/writing-skills/references/anthropic-best-practices.md",
+          "blobSha": "15ea9eae223d9081b602618849791c07a7758f3d",
+          "sha256": "217629b356c09c9bd11017c9788e8fc654ca1b32c92d4a51cd490e16dd65e59a",
+          "size": 46197,
+          "executable": false
+        },
+        {
+          "path": "skills/writing-skills/references/bulletproofing.md",
+          "blobSha": "38e26fb39d6e7f21ad82f82d98800c1317ff741e",
+          "sha256": "9397023e6bc85b556a57f3097371363bf03e28e755c57f403f470bcda90e0a23",
+          "size": 2577,
+          "executable": false
+        },
+        {
+          "path": "skills/writing-skills/references/discovery.md",
+          "blobSha": "fc3009d178f1de3f85de3b5625fa131c7f0bf616",
+          "sha256": "c6bbc74af3be90f693f7cbc986af6fa94e8df75f65109b52e96032587f5b92af",
+          "size": 7616,
+          "executable": false
+        },
+        {
+          "path": "skills/writing-skills/references/flowcharts.md",
+          "blobSha": "63f9bfae675585652e7c0052392c170e2f00c0a1",
+          "sha256": "8b1f542391f274f0d33f3457ac099a3d317d6877eaa3b8d3b1ebef151b55fda7",
+          "size": 1262,
+          "executable": false
+        },
+        {
+          "path": "skills/writing-skills/references/graphviz-conventions.dot",
+          "blobSha": "3509e2f028cacaa8118cbc8c80025efb089ec28e",
+          "sha256": "e2890a593c91370e384b42f2f67b1a6232c9e69dddea7891a0c1c46d7b20b694",
+          "size": 5970,
+          "executable": false
+        },
+        {
+          "path": "skills/writing-skills/references/persuasion-principles.md",
+          "blobSha": "9756416a59600b70ecca4044e0919ee7d4a37b21",
+          "sha256": "a51bc9bf75189ea73a27b3fb504a2fdfdb966fb1f7f1cdf03203230a216ccc03",
+          "size": 5901,
+          "executable": false
+        },
+        {
+          "path": "skills/writing-skills/references/testing-skills-with-subagents.md",
+          "blobSha": "e5bf682cb4099b220d3a2fa65d170f3b9e62af21",
+          "sha256": "ed8a6862c085900135962390530d9dc7637ad6d650b4324ce3b051287a5c3f22",
+          "size": 12557,
+          "executable": false
+        },
+        {
+          "path": "skills/writing-skills/render-graphs.js",
+          "blobSha": "59e74b54e8538ff0a358d05c770479b3eb8484aa",
+          "sha256": "c7f412cc629461c4d10287e668731874c0497707023e3e3f74a5355eb2cee196",
+          "size": 4968,
+          "executable": true
+        }
+      ],
+      "sharedFiles": [],
+      "references": [
+        {
+          "from": "skills/writing-skills/SKILL.md",
+          "line": 12,
+          "kind": "link",
+          "raw": "../using-superpowers/references/codex-tools.md",
+          "target": "skills/using-superpowers/references/codex-tools.md",
+          "status": "sibling-module",
+          "module": "github:1073224795:skills/using-superpowers"
+        },
+        {
+          "from": "skills/writing-skills/SKILL.md",
+          "line": 12,
+          "kind": "link",
+          "raw": "../using-superpowers/references/gemini-tools.md",
+          "target": "skills/using-superpowers/references/gemini-tools.md",
+          "status": "sibling-module",
+          "module": "github:1073224795:skills/using-superpowers"
+        },
+        {
+          "from": "skills/writing-skills/SKILL.md",
+          "line": 101,
+          "kind": "link",
+          "raw": "references/discovery.md",
+          "target": "skills/writing-skills/references/discovery.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/SKILL.md",
+          "line": 108,
+          "kind": "link",
+          "raw": "references/flowcharts.md",
+          "target": "skills/writing-skills/references/flowcharts.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/SKILL.md",
+          "line": 161,
+          "kind": "path-mention",
+          "raw": "scripts/tool.sh",
+          "target": "skills/writing-skills/scripts/tool.sh",
+          "status": "missing",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/SKILL.md",
+          "line": 268,
+          "kind": "link",
+          "raw": "references/bulletproofing.md",
+          "target": "skills/writing-skills/references/bulletproofing.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/SKILL.md",
+          "line": 307,
+          "kind": "link",
+          "raw": "references/testing-skills-with-subagents.md",
+          "target": "skills/writing-skills/references/testing-skills-with-subagents.md",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/references/anthropic-best-practices.md",
+          "line": 829,
+          "kind": "path-mention",
+          "raw": "reference/guide.md",
+          "target": "skills/writing-skills/references/reference/guide.md",
+          "status": "missing",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/references/anthropic-best-practices.md",
+          "line": 829,
+          "kind": "path-mention",
+          "raw": "scripts/helper.py",
+          "target": "skills/writing-skills/references/scripts/helper.py",
+          "status": "missing",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/references/anthropic-best-practices.md",
+          "line": 1026,
+          "kind": "path-mention",
+          "raw": "reference/guide.md",
+          "target": "skills/writing-skills/references/reference/guide.md",
+          "status": "missing",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/references/anthropic-best-practices.md",
+          "line": 1029,
+          "kind": "path-mention",
+          "raw": "reference/finance.md",
+          "target": "skills/writing-skills/references/reference/finance.md",
+          "status": "missing",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/references/anthropic-best-practices.md",
+          "line": 1029,
+          "kind": "path-mention",
+          "raw": "reference/sales.md",
+          "target": "skills/writing-skills/references/reference/sales.md",
+          "status": "missing",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/references/anthropic-best-practices.md",
+          "line": 1030,
+          "kind": "path-mention",
+          "raw": "docs/file1.md",
+          "target": "skills/writing-skills/references/docs/file1.md",
+          "status": "missing",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/references/anthropic-best-practices.md",
+          "line": 1030,
+          "kind": "path-mention",
+          "raw": "docs/file2.md",
+          "target": "skills/writing-skills/references/docs/file2.md",
+          "status": "missing",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/references/anthropic-best-practices.md",
+          "line": 1049,
+          "kind": "path-mention",
+          "raw": "reference/finance.md",
+          "target": "skills/writing-skills/references/reference/finance.md",
+          "status": "missing",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/references/flowcharts.md",
+          "line": 31,
+          "kind": "path-mention",
+          "raw": "graphviz-conventions.dot",
+          "target": "skills/writing-skills/references/graphviz-conventions.dot",
+          "status": "internal",
+          "module": null
+        },
+        {
+          "from": "skills/writing-skills/references/flowcharts.md",
+          "line": 33,
+          "kind": "path-mention",
+          "raw": "render-graphs.js",
+          "target": "skills/writing-skills/render-graphs.js",
+          "status": "internal",
+          "module": null
+        }
+      ],
+      "capabilityHints": [
+        {
+          "capability": "subagents",
+          "evidence": [
+            {
+              "path": "skills/writing-skills/SKILL.md",
+              "line": 14,
+              "excerpt": "You write test cases (pressure scenarios with subagents), watch them fail (baseline behavior), write the skill (documentation), watch tests pass (agents comply…"
+            }
+          ]
+        }
+      ],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [
+        "skills/writing-skills/render-graphs.js"
+      ],
+      "issues": []
+    }
+  ],
+  "manifests": [
+    {
+      "path": ".agents/plugins/marketplace.json",
+      "format": "codex-marketplace",
+      "host": "codex",
+      "package": "github:1073224795:package:.",
+      "parsed": true,
+      "name": "superpowers-dev",
+      "version": null,
+      "declares": {},
+      "plugins": [
+        {
+          "name": "superpowers",
+          "source": null,
+          "resolvedPath": null
+        }
+      ]
+    },
+    {
+      "path": ".antigravity-plugin/plugin.json",
+      "format": "antigravity-plugin",
+      "host": "antigravity",
+      "package": "github:1073224795:package:.",
+      "parsed": true,
+      "name": "superpowers",
+      "version": "7.0.2",
+      "declares": {},
+      "plugins": []
+    },
+    {
+      "path": ".claude-plugin/marketplace.json",
+      "format": "claude-marketplace",
+      "host": "claude-code",
+      "package": "github:1073224795:package:.",
+      "parsed": true,
+      "name": "superpowers-dev",
+      "version": null,
+      "declares": {},
+      "plugins": [
+        {
+          "name": "superpowers",
+          "source": "./",
+          "resolvedPath": ""
+        }
+      ]
+    },
+    {
+      "path": ".claude-plugin/plugin.json",
+      "format": "claude-plugin",
+      "host": "claude-code",
+      "package": "github:1073224795:package:.",
+      "parsed": true,
+      "name": "superpowers",
+      "version": "7.0.2",
+      "declares": {},
+      "plugins": []
+    },
+    {
+      "path": ".codex-plugin/plugin.json",
+      "format": "codex-plugin",
+      "host": "codex",
+      "package": "github:1073224795:package:.",
+      "parsed": true,
+      "name": "superpowers",
+      "version": "7.0.2",
+      "declares": {
+        "skills": {
+          "kind": "string",
+          "paths": [
+            "skills"
+          ]
+        },
+        "hooks": {
+          "kind": "empty",
+          "paths": []
+        }
+      },
+      "plugins": []
+    },
+    {
+      "path": ".cursor-plugin/plugin.json",
+      "format": "cursor-plugin",
+      "host": "cursor",
+      "package": "github:1073224795:package:.",
+      "parsed": true,
+      "name": "superpowers",
+      "version": "7.0.2",
+      "declares": {
+        "skills": {
+          "kind": "string",
+          "paths": [
+            "skills"
+          ]
+        },
+        "hooks": {
+          "kind": "string",
+          "paths": [
+            "hooks/hooks-cursor.json"
+          ]
+        }
+      },
+      "plugins": []
+    },
+    {
+      "path": ".devin-plugin/plugin.json",
+      "format": "devin-plugin",
+      "host": "devin",
+      "package": "github:1073224795:package:.",
+      "parsed": true,
+      "name": "superpowers",
+      "version": "7.0.2",
+      "declares": {},
+      "plugins": []
+    },
+    {
+      "path": ".hermes-plugin/plugin.yaml",
+      "format": "hermes-plugin",
+      "host": "hermes",
+      "package": "github:1073224795:package:.",
+      "parsed": false,
+      "name": null,
+      "version": null,
+      "declares": {},
+      "plugins": []
+    },
+    {
+      "path": ".kimi-plugin/plugin.json",
+      "format": "kimi-plugin",
+      "host": "kimi",
+      "package": "github:1073224795:package:.",
+      "parsed": true,
+      "name": "superpowers",
+      "version": "7.0.2",
+      "declares": {
+        "skills": {
+          "kind": "string",
+          "paths": [
+            "skills"
+          ]
+        }
+      },
+      "plugins": []
+    },
+    {
+      "path": ".muse-plugin/marketplace.json",
+      "format": "muse-marketplace",
+      "host": "muse",
+      "package": "github:1073224795:package:.",
+      "parsed": true,
+      "name": "superpowers-dev",
+      "version": null,
+      "declares": {},
+      "plugins": [
+        {
+          "name": "superpowers",
+          "source": "./",
+          "resolvedPath": ""
+        }
+      ]
+    },
+    {
+      "path": ".muse-plugin/plugin.json",
+      "format": "muse-plugin",
+      "host": "muse",
+      "package": "github:1073224795:package:.",
+      "parsed": true,
+      "name": "superpowers",
+      "version": "7.0.2",
+      "declares": {},
+      "plugins": []
+    },
+    {
+      "path": "gemini-extension.json",
+      "format": "gemini-extension",
+      "host": "gemini-cli",
+      "package": "github:1073224795:package:.",
+      "parsed": true,
+      "name": "superpowers",
+      "version": "7.0.2",
+      "declares": {},
+      "plugins": []
+    }
+  ],
+  "hooks": [
+    {
+      "path": "hooks/hooks-cursor.json",
+      "package": "github:1073224795:package:.",
+      "declaredBy": [
+        ".cursor-plugin/plugin.json",
+        "convention"
+      ],
+      "parsed": true,
+      "events": [
+        "sessionStart"
+      ],
+      "commands": [
+        "./hooks/run-hook.cmd session-start"
+      ],
+      "scope": null,
+      "executed": false
+    },
+    {
+      "path": "hooks/hooks.json",
+      "package": "github:1073224795:package:.",
+      "declaredBy": [
+        "convention"
+      ],
+      "parsed": true,
+      "events": [
+        "SessionStart"
+      ],
+      "commands": [
+        "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" session-start"
+      ],
+      "scope": null,
+      "executed": false
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "github:1073224795:skills/brainstorming->github:1073224795:skills/writing-plans",
+      "from": "github:1073224795:skills/brainstorming",
+      "to": "github:1073224795:skills/writing-plans",
+      "targetName": "writing-plans",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/brainstorming/SKILL.md",
+          "line": 32,
+          "excerpt": "4. Invoke the superpowers:writing-plans skill."
+        },
+        {
+          "path": "skills/brainstorming/SKILL.md",
+          "line": 282,
+          "excerpt": "superpowers:writing-plans and no other skill."
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/executing-plans->github:1073224795:skills/finishing-a-development-branch",
+      "from": "github:1073224795:skills/executing-plans",
+      "to": "github:1073224795:skills/finishing-a-development-branch",
+      "targetName": "finishing-a-development-branch",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 88,
+          "excerpt": "\"Use superpowers:finishing-a-development-branch\" [shape=box style=filled fillcolor=lightgreen];"
+        },
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 104,
+          "excerpt": "\"Final review clean: delete this plan's workspace\" -> \"Use superpowers:finishing-a-development-branch\";"
+        },
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 306,
+          "excerpt": "Use superpowers:finishing-a-development-branch."
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/executing-plans->github:1073224795:skills/requesting-code-review",
+      "from": "github:1073224795:skills/executing-plans",
+      "to": "github:1073224795:skills/requesting-code-review",
+      "targetName": "requesting-code-review",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 244,
+          "excerpt": "superpowers:requesting-code-review's"
+        },
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 245,
+          "excerpt": "[code-reviewer.md](../requesting-code-review/code-reviewer.md), with the"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/executing-plans->github:1073224795:skills/subagent-driven-development",
+      "from": "github:1073224795:skills/executing-plans",
+      "to": "github:1073224795:skills/subagent-driven-development",
+      "targetName": "subagent-driven-development",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 53,
+          "excerpt": "superpowers:subagent-driven-development."
+        },
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 60,
+          "excerpt": "Prefer superpowers:subagent-driven-development when your human partner"
+        },
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 121,
+          "excerpt": "The workspace and ledger are shared with superpowers:subagent-driven-development"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/executing-plans->github:1073224795:skills/systematic-debugging",
+      "from": "github:1073224795:skills/executing-plans",
+      "to": "github:1073224795:skills/systematic-debugging",
+      "targetName": "systematic-debugging",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 77,
+          "excerpt": "\"Plan wrong? Rule and ledger. Code wrong? systematic-debugging\" [shape=box];"
+        },
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 93,
+          "excerpt": "\"Step output matches plan's Expected?\" -> \"Plan wrong? Rule and ledger. Code wrong? systematic-debugging\" [label=\"no\"];"
+        },
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 94,
+          "excerpt": "\"Plan wrong? Rule and ledger. Code wrong? systematic-debugging\" -> \"Work the steps in order: TDD, run every verification, read every output\";"
+        },
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 197,
+          "excerpt": "- **The code is wrong.** Use superpowers:systematic-debugging. Find the"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/executing-plans->github:1073224795:skills/test-driven-development",
+      "from": "github:1073224795:skills/executing-plans",
+      "to": "github:1073224795:skills/test-driven-development",
+      "targetName": "test-driven-development",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 150,
+          "excerpt": "**REQUIRED SUB-SKILL:** load superpowers:test-driven-development now,"
+        },
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 188,
+          "excerpt": "order under superpowers:test-driven-development, loaded at setup. A test"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/executing-plans->github:1073224795:skills/using-git-worktrees",
+      "from": "github:1073224795:skills/executing-plans",
+      "to": "github:1073224795:skills/using-git-worktrees",
+      "targetName": "using-git-worktrees",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 111,
+          "excerpt": "superpowers:using-git-worktrees to create one or verify the existing one."
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/executing-plans->github:1073224795:skills/verification-before-completion",
+      "from": "github:1073224795:skills/executing-plans",
+      "to": "github:1073224795:skills/verification-before-completion",
+      "targetName": "verification-before-completion",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 221,
+          "excerpt": "**REQUIRED SUB-SKILL:** superpowers:verification-before-completion governs"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/executing-plans->github:1073224795:skills/writing-plans",
+      "from": "github:1073224795:skills/executing-plans",
+      "to": "github:1073224795:skills/writing-plans",
+      "targetName": "writing-plans",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/executing-plans/SKILL.md",
+          "line": 47,
+          "excerpt": "- You have a plan from superpowers:writing-plans and your human partner"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/subagent-driven-development->github:1073224795:skills/executing-plans",
+      "from": "github:1073224795:skills/subagent-driven-development",
+      "to": "github:1073224795:skills/executing-plans",
+      "targetName": "executing-plans",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/subagent-driven-development/SKILL.md",
+          "line": 41,
+          "excerpt": "\"executing-plans\" [shape=box];"
+        },
+        {
+          "path": "skills/subagent-driven-development/SKILL.md",
+          "line": 48,
+          "excerpt": "\"Partner chose inline, or no subagent tool?\" -> \"executing-plans\" [label=\"yes\"];"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/subagent-driven-development->github:1073224795:skills/finishing-a-development-branch",
+      "from": "github:1073224795:skills/subagent-driven-development",
+      "to": "github:1073224795:skills/finishing-a-development-branch",
+      "targetName": "finishing-a-development-branch",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/subagent-driven-development/SKILL.md",
+          "line": 81,
+          "excerpt": "\"Use superpowers:finishing-a-development-branch\" [shape=box style=filled fillcolor=lightgreen];"
+        },
+        {
+          "path": "skills/subagent-driven-development/SKILL.md",
+          "line": 97,
+          "excerpt": "\"Final review clean: delete this plan's workspace\" -> \"Use superpowers:finishing-a-development-branch\";"
+        },
+        {
+          "path": "skills/subagent-driven-development/references/final-review.md",
+          "line": 31,
+          "excerpt": "finishing-a-development-branch presents the options."
+        },
+        {
+          "path": "skills/subagent-driven-development/references/final-review.md",
+          "line": 49,
+          "excerpt": "Use superpowers:finishing-a-development-branch."
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/subagent-driven-development->github:1073224795:skills/requesting-code-review",
+      "from": "github:1073224795:skills/subagent-driven-development",
+      "to": "github:1073224795:skills/requesting-code-review",
+      "targetName": "requesting-code-review",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/subagent-driven-development/references/final-review.md",
+          "line": 13,
+          "excerpt": "superpowers:requesting-code-review's"
+        },
+        {
+          "path": "skills/subagent-driven-development/references/final-review.md",
+          "line": 14,
+          "excerpt": "[code-reviewer.md](../../requesting-code-review/code-reviewer.md). Point it at"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/subagent-driven-development->github:1073224795:skills/using-git-worktrees",
+      "from": "github:1073224795:skills/subagent-driven-development",
+      "to": "github:1073224795:skills/using-git-worktrees",
+      "targetName": "using-git-worktrees",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/subagent-driven-development/SKILL.md",
+          "line": 104,
+          "excerpt": "superpowers:using-git-worktrees to create one or verify the existing one."
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/systematic-debugging->github:1073224795:skills/test-driven-development",
+      "from": "github:1073224795:skills/systematic-debugging",
+      "to": "github:1073224795:skills/test-driven-development",
+      "targetName": "test-driven-development",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/systematic-debugging/SKILL.md",
+          "line": 177,
+          "excerpt": "- Use the `superpowers:test-driven-development` skill for writing proper failing tests"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/systematic-debugging->github:1073224795:skills/verification-before-completion",
+      "from": "github:1073224795:skills/systematic-debugging",
+      "to": "github:1073224795:skills/verification-before-completion",
+      "targetName": "verification-before-completion",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/systematic-debugging/SKILL.md",
+          "line": 189,
+          "excerpt": "- Use the `superpowers:verification-before-completion` skill before claiming success"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/test-driven-development->github:1073224795:skills/writing-skills",
+      "from": "github:1073224795:skills/test-driven-development",
+      "to": "github:1073224795:skills/writing-skills",
+      "targetName": "writing-skills",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/test-driven-development/writing-good-tests.md",
+          "line": 51,
+          "excerpt": "agent's behavior (superpowers:writing-skills); prose for humans earns no"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/using-superpowers->github:1073224795:skills/brainstorming",
+      "from": "github:1073224795:skills/using-superpowers",
+      "to": "github:1073224795:skills/brainstorming",
+      "targetName": "brainstorming",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/using-superpowers/SKILL.md",
+          "line": 30,
+          "excerpt": "- \"Let's build X\" → superpowers:brainstorming first, then implementation skills."
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/using-superpowers->github:1073224795:skills/dispatching-parallel-agents",
+      "from": "github:1073224795:skills/using-superpowers",
+      "to": "github:1073224795:skills/dispatching-parallel-agents",
+      "targetName": "dispatching-parallel-agents",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/using-superpowers/references/codex-tools.md",
+          "line": 11,
+          "excerpt": "`dispatching-parallel-agents` and `subagent-driven-development` use."
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/using-superpowers->github:1073224795:skills/finishing-a-development-branch",
+      "from": "github:1073224795:skills/using-superpowers",
+      "to": "github:1073224795:skills/finishing-a-development-branch",
+      "targetName": "finishing-a-development-branch",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/using-superpowers/references/codex-tools.md",
+          "line": 95,
+          "excerpt": "See `using-git-worktrees` Step 0 and `finishing-a-development-branch`"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/using-superpowers->github:1073224795:skills/requesting-code-review",
+      "from": "github:1073224795:skills/using-superpowers",
+      "to": "github:1073224795:skills/requesting-code-review",
+      "targetName": "requesting-code-review",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/using-superpowers/references/gemini-tools.md",
+          "line": 39,
+          "excerpt": "| References `superpowers:requesting-code-review`'s `./code-reviewer.md` | `invoke_agent` with `agent_name: \"generalist\"` and the filled review template |"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/using-superpowers->github:1073224795:skills/subagent-driven-development",
+      "from": "github:1073224795:skills/using-superpowers",
+      "to": "github:1073224795:skills/subagent-driven-development",
+      "targetName": "subagent-driven-development",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/using-superpowers/references/claude-code-tools.md",
+          "line": 12,
+          "excerpt": "superpowers:subagent-driven-development run: it reads every dispatch"
+        },
+        {
+          "path": "skills/using-superpowers/references/claude-code-tools.md",
+          "line": 21,
+          "excerpt": "use superpowers:subagent-driven-development end to end. The orchestrator"
+        },
+        {
+          "path": "skills/using-superpowers/references/codex-tools.md",
+          "line": 11,
+          "excerpt": "`dispatching-parallel-agents` and `subagent-driven-development` use."
+        },
+        {
+          "path": "skills/using-superpowers/references/gemini-tools.md",
+          "line": 34,
+          "excerpt": "Skills dispatch with `Subagent (general-purpose):` and either reference a prompt-template file (e.g., `superpowers:subagent-driven-development`'s `./implemente…"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/using-superpowers->github:1073224795:skills/systematic-debugging",
+      "from": "github:1073224795:skills/using-superpowers",
+      "to": "github:1073224795:skills/systematic-debugging",
+      "targetName": "systematic-debugging",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/using-superpowers/SKILL.md",
+          "line": 28,
+          "excerpt": "When multiple skills apply, process skills come first — they set the approach, then implementation skills (frontend-design, etc.) carry it out. Brainstorming a…"
+        },
+        {
+          "path": "skills/using-superpowers/SKILL.md",
+          "line": 31,
+          "excerpt": "- \"Fix this bug\" → superpowers:systematic-debugging first, then domain skills."
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/using-superpowers->github:1073224795:skills/test-driven-development",
+      "from": "github:1073224795:skills/using-superpowers",
+      "to": "github:1073224795:skills/test-driven-development",
+      "targetName": "test-driven-development",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/using-superpowers/references/hermes-tools.md",
+          "line": 32,
+          "excerpt": "skill_view(\"test-driven-development\")"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/using-superpowers->github:1073224795:skills/using-git-worktrees",
+      "from": "github:1073224795:skills/using-superpowers",
+      "to": "github:1073224795:skills/using-git-worktrees",
+      "targetName": "using-git-worktrees",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/using-superpowers/references/codex-tools.md",
+          "line": 95,
+          "excerpt": "See `using-git-worktrees` Step 0 and `finishing-a-development-branch`"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/writing-plans->github:1073224795:skills/executing-plans",
+      "from": "github:1073224795:skills/writing-plans",
+      "to": "github:1073224795:skills/executing-plans",
+      "targetName": "executing-plans",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/writing-plans/SKILL.md",
+          "line": 59,
+          "excerpt": "> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan …"
+        },
+        {
+          "path": "skills/writing-plans/SKILL.md",
+          "line": 204,
+          "excerpt": "- **REQUIRED SUB-SKILL:** Use superpowers:executing-plans"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/writing-plans->github:1073224795:skills/subagent-driven-development",
+      "from": "github:1073224795:skills/writing-plans",
+      "to": "github:1073224795:skills/subagent-driven-development",
+      "targetName": "subagent-driven-development",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/writing-plans/SKILL.md",
+          "line": 59,
+          "excerpt": "> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan …"
+        },
+        {
+          "path": "skills/writing-plans/SKILL.md",
+          "line": 201,
+          "excerpt": "- **REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/writing-plans->github:1073224795:skills/using-git-worktrees",
+      "from": "github:1073224795:skills/writing-plans",
+      "to": "github:1073224795:skills/using-git-worktrees",
+      "targetName": "using-git-worktrees",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/writing-plans/SKILL.md",
+          "line": 14,
+          "excerpt": "**Context:** If working in an isolated worktree, it should have been created via the `superpowers:using-git-worktrees` skill at execution time."
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/writing-skills->github:1073224795:skills/systematic-debugging",
+      "from": "github:1073224795:skills/writing-skills",
+      "to": "github:1073224795:skills/systematic-debugging",
+      "targetName": "systematic-debugging",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/writing-skills/references/discovery.md",
+          "line": 197,
+          "excerpt": "- ✅ Good: `**REQUIRED BACKGROUND:** You MUST understand superpowers:systematic-debugging`"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/writing-skills->github:1073224795:skills/test-driven-development",
+      "from": "github:1073224795:skills/writing-skills",
+      "to": "github:1073224795:skills/test-driven-development",
+      "targetName": "test-driven-development",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/writing-skills/SKILL.md",
+          "line": 18,
+          "excerpt": "**REQUIRED BACKGROUND:** You MUST understand superpowers:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR…"
+        },
+        {
+          "path": "skills/writing-skills/SKILL.md",
+          "line": 182,
+          "excerpt": "**REQUIRED BACKGROUND:** The superpowers:test-driven-development skill explains why this matters. Same principles apply to documentation."
+        },
+        {
+          "path": "skills/writing-skills/references/discovery.md",
+          "line": 196,
+          "excerpt": "- ✅ Good: `**REQUIRED SUB-SKILL:** Use superpowers:test-driven-development`"
+        },
+        {
+          "path": "skills/writing-skills/references/testing-skills-with-subagents.md",
+          "line": 13,
+          "excerpt": "**REQUIRED BACKGROUND:** You MUST understand superpowers:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR…"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/writing-skills->github:1073224795:skills/using-superpowers",
+      "from": "github:1073224795:skills/writing-skills",
+      "to": "github:1073224795:skills/using-superpowers",
+      "targetName": "using-superpowers",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/writing-skills/SKILL.md",
+          "line": 12,
+          "excerpt": "**Personal skills live in your runtime's skills directory** (`~/.claude/skills/` on Claude Code) — see [codex-tools.md](../using-superpowers/references/codex-to"
+        }
+      ],
+      "recipe": null
+    },
+    {
+      "id": "github:1073224795:skills/writing-skills->github:1073224795:skills/verification-before-completion",
+      "from": "github:1073224795:skills/writing-skills",
+      "to": "github:1073224795:skills/verification-before-completion",
+      "targetName": "verification-before-completion",
+      "relation": "references",
+      "status": "unresolved",
+      "basis": "observed",
+      "sameCommit": true,
+      "targetFound": true,
+      "evidence": [
+        {
+          "path": "skills/writing-skills/SKILL.md",
+          "line": 190,
+          "excerpt": "**Examples:** TDD, verification-before-completion, designing-before-coding"
+        }
+      ],
+      "recipe": null
+    }
+  ],
+  "ignoredCopies": [],
+  "distribution": [
+    {
+      "target": "module",
+      "package": "github:1073224795:package:.",
+      "host": null,
+      "manifest": null,
+      "modules": [
+        "github:1073224795:skills/brainstorming",
+        "github:1073224795:skills/diagnosing-superpowers",
+        "github:1073224795:skills/dispatching-parallel-agents",
+        "github:1073224795:skills/executing-plans",
+        "github:1073224795:skills/finishing-a-development-branch",
+        "github:1073224795:skills/receiving-code-review",
+        "github:1073224795:skills/requesting-code-review",
+        "github:1073224795:skills/subagent-driven-development",
+        "github:1073224795:skills/systematic-debugging",
+        "github:1073224795:skills/test-driven-development",
+        "github:1073224795:skills/using-git-worktrees",
+        "github:1073224795:skills/using-superpowers",
+        "github:1073224795:skills/verification-before-completion",
+        "github:1073224795:skills/writing-plans",
+        "github:1073224795:skills/writing-skills"
+      ],
+      "components": {
+        "hooks": [],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "registry-lock"
+    },
+    {
+      "target": "native-plugin",
+      "package": "github:1073224795:package:.",
+      "host": "antigravity",
+      "manifest": ".antigravity-plugin/plugin.json",
+      "modules": [
+        "github:1073224795:skills/brainstorming",
+        "github:1073224795:skills/diagnosing-superpowers",
+        "github:1073224795:skills/dispatching-parallel-agents",
+        "github:1073224795:skills/executing-plans",
+        "github:1073224795:skills/finishing-a-development-branch",
+        "github:1073224795:skills/receiving-code-review",
+        "github:1073224795:skills/requesting-code-review",
+        "github:1073224795:skills/subagent-driven-development",
+        "github:1073224795:skills/systematic-debugging",
+        "github:1073224795:skills/test-driven-development",
+        "github:1073224795:skills/using-git-worktrees",
+        "github:1073224795:skills/using-superpowers",
+        "github:1073224795:skills/verification-before-completion",
+        "github:1073224795:skills/writing-plans",
+        "github:1073224795:skills/writing-skills"
+      ],
+      "components": {
+        "hooks": [
+          "hooks/hooks.json"
+        ],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "host"
+    },
+    {
+      "target": "native-plugin",
+      "package": "github:1073224795:package:.",
+      "host": "claude-code",
+      "manifest": ".claude-plugin/plugin.json",
+      "modules": [
+        "github:1073224795:skills/brainstorming",
+        "github:1073224795:skills/diagnosing-superpowers",
+        "github:1073224795:skills/dispatching-parallel-agents",
+        "github:1073224795:skills/executing-plans",
+        "github:1073224795:skills/finishing-a-development-branch",
+        "github:1073224795:skills/receiving-code-review",
+        "github:1073224795:skills/requesting-code-review",
+        "github:1073224795:skills/subagent-driven-development",
+        "github:1073224795:skills/systematic-debugging",
+        "github:1073224795:skills/test-driven-development",
+        "github:1073224795:skills/using-git-worktrees",
+        "github:1073224795:skills/using-superpowers",
+        "github:1073224795:skills/verification-before-completion",
+        "github:1073224795:skills/writing-plans",
+        "github:1073224795:skills/writing-skills"
+      ],
+      "components": {
+        "hooks": [
+          "hooks/hooks.json"
+        ],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "host"
+    },
+    {
+      "target": "native-plugin",
+      "package": "github:1073224795:package:.",
+      "host": "codex",
+      "manifest": ".codex-plugin/plugin.json",
+      "modules": [
+        "github:1073224795:skills/brainstorming",
+        "github:1073224795:skills/diagnosing-superpowers",
+        "github:1073224795:skills/dispatching-parallel-agents",
+        "github:1073224795:skills/executing-plans",
+        "github:1073224795:skills/finishing-a-development-branch",
+        "github:1073224795:skills/receiving-code-review",
+        "github:1073224795:skills/requesting-code-review",
+        "github:1073224795:skills/subagent-driven-development",
+        "github:1073224795:skills/systematic-debugging",
+        "github:1073224795:skills/test-driven-development",
+        "github:1073224795:skills/using-git-worktrees",
+        "github:1073224795:skills/using-superpowers",
+        "github:1073224795:skills/verification-before-completion",
+        "github:1073224795:skills/writing-plans",
+        "github:1073224795:skills/writing-skills"
+      ],
+      "components": {
+        "hooks": [],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "host"
+    },
+    {
+      "target": "native-plugin",
+      "package": "github:1073224795:package:.",
+      "host": "cursor",
+      "manifest": ".cursor-plugin/plugin.json",
+      "modules": [
+        "github:1073224795:skills/brainstorming",
+        "github:1073224795:skills/diagnosing-superpowers",
+        "github:1073224795:skills/dispatching-parallel-agents",
+        "github:1073224795:skills/executing-plans",
+        "github:1073224795:skills/finishing-a-development-branch",
+        "github:1073224795:skills/receiving-code-review",
+        "github:1073224795:skills/requesting-code-review",
+        "github:1073224795:skills/subagent-driven-development",
+        "github:1073224795:skills/systematic-debugging",
+        "github:1073224795:skills/test-driven-development",
+        "github:1073224795:skills/using-git-worktrees",
+        "github:1073224795:skills/using-superpowers",
+        "github:1073224795:skills/verification-before-completion",
+        "github:1073224795:skills/writing-plans",
+        "github:1073224795:skills/writing-skills"
+      ],
+      "components": {
+        "hooks": [
+          "hooks/hooks-cursor.json"
+        ],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "host"
+    },
+    {
+      "target": "native-plugin",
+      "package": "github:1073224795:package:.",
+      "host": "devin",
+      "manifest": ".devin-plugin/plugin.json",
+      "modules": [
+        "github:1073224795:skills/brainstorming",
+        "github:1073224795:skills/diagnosing-superpowers",
+        "github:1073224795:skills/dispatching-parallel-agents",
+        "github:1073224795:skills/executing-plans",
+        "github:1073224795:skills/finishing-a-development-branch",
+        "github:1073224795:skills/receiving-code-review",
+        "github:1073224795:skills/requesting-code-review",
+        "github:1073224795:skills/subagent-driven-development",
+        "github:1073224795:skills/systematic-debugging",
+        "github:1073224795:skills/test-driven-development",
+        "github:1073224795:skills/using-git-worktrees",
+        "github:1073224795:skills/using-superpowers",
+        "github:1073224795:skills/verification-before-completion",
+        "github:1073224795:skills/writing-plans",
+        "github:1073224795:skills/writing-skills"
+      ],
+      "components": {
+        "hooks": [
+          "hooks/hooks.json"
+        ],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "host"
+    },
+    {
+      "target": "native-plugin",
+      "package": "github:1073224795:package:.",
+      "host": "hermes",
+      "manifest": ".hermes-plugin/plugin.yaml",
+      "modules": [
+        "github:1073224795:skills/brainstorming",
+        "github:1073224795:skills/diagnosing-superpowers",
+        "github:1073224795:skills/dispatching-parallel-agents",
+        "github:1073224795:skills/executing-plans",
+        "github:1073224795:skills/finishing-a-development-branch",
+        "github:1073224795:skills/receiving-code-review",
+        "github:1073224795:skills/requesting-code-review",
+        "github:1073224795:skills/subagent-driven-development",
+        "github:1073224795:skills/systematic-debugging",
+        "github:1073224795:skills/test-driven-development",
+        "github:1073224795:skills/using-git-worktrees",
+        "github:1073224795:skills/using-superpowers",
+        "github:1073224795:skills/verification-before-completion",
+        "github:1073224795:skills/writing-plans",
+        "github:1073224795:skills/writing-skills"
+      ],
+      "components": {
+        "hooks": [
+          "hooks/hooks.json"
+        ],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "host"
+    },
+    {
+      "target": "native-plugin",
+      "package": "github:1073224795:package:.",
+      "host": "kimi",
+      "manifest": ".kimi-plugin/plugin.json",
+      "modules": [
+        "github:1073224795:skills/brainstorming",
+        "github:1073224795:skills/diagnosing-superpowers",
+        "github:1073224795:skills/dispatching-parallel-agents",
+        "github:1073224795:skills/executing-plans",
+        "github:1073224795:skills/finishing-a-development-branch",
+        "github:1073224795:skills/receiving-code-review",
+        "github:1073224795:skills/requesting-code-review",
+        "github:1073224795:skills/subagent-driven-development",
+        "github:1073224795:skills/systematic-debugging",
+        "github:1073224795:skills/test-driven-development",
+        "github:1073224795:skills/using-git-worktrees",
+        "github:1073224795:skills/using-superpowers",
+        "github:1073224795:skills/verification-before-completion",
+        "github:1073224795:skills/writing-plans",
+        "github:1073224795:skills/writing-skills"
+      ],
+      "components": {
+        "hooks": [
+          "hooks/hooks.json"
+        ],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "host"
+    },
+    {
+      "target": "native-plugin",
+      "package": "github:1073224795:package:.",
+      "host": "muse",
+      "manifest": ".muse-plugin/plugin.json",
+      "modules": [
+        "github:1073224795:skills/brainstorming",
+        "github:1073224795:skills/diagnosing-superpowers",
+        "github:1073224795:skills/dispatching-parallel-agents",
+        "github:1073224795:skills/executing-plans",
+        "github:1073224795:skills/finishing-a-development-branch",
+        "github:1073224795:skills/receiving-code-review",
+        "github:1073224795:skills/requesting-code-review",
+        "github:1073224795:skills/subagent-driven-development",
+        "github:1073224795:skills/systematic-debugging",
+        "github:1073224795:skills/test-driven-development",
+        "github:1073224795:skills/using-git-worktrees",
+        "github:1073224795:skills/using-superpowers",
+        "github:1073224795:skills/verification-before-completion",
+        "github:1073224795:skills/writing-plans",
+        "github:1073224795:skills/writing-skills"
+      ],
+      "components": {
+        "hooks": [
+          "hooks/hooks.json"
+        ],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "host"
+    },
+    {
+      "target": "native-plugin",
+      "package": "github:1073224795:package:.",
+      "host": "gemini-cli",
+      "manifest": "gemini-extension.json",
+      "modules": [
+        "github:1073224795:skills/brainstorming",
+        "github:1073224795:skills/diagnosing-superpowers",
+        "github:1073224795:skills/dispatching-parallel-agents",
+        "github:1073224795:skills/executing-plans",
+        "github:1073224795:skills/finishing-a-development-branch",
+        "github:1073224795:skills/receiving-code-review",
+        "github:1073224795:skills/requesting-code-review",
+        "github:1073224795:skills/subagent-driven-development",
+        "github:1073224795:skills/systematic-debugging",
+        "github:1073224795:skills/test-driven-development",
+        "github:1073224795:skills/using-git-worktrees",
+        "github:1073224795:skills/using-superpowers",
+        "github:1073224795:skills/verification-before-completion",
+        "github:1073224795:skills/writing-plans",
+        "github:1073224795:skills/writing-skills"
+      ],
+      "components": {
+        "hooks": [
+          "hooks/hooks.json"
+        ],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "host"
+    }
+  ],
+  "diagnostics": [],
+  "selection": null,
+  "comparison": null
+}

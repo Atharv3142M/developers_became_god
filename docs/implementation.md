@@ -8,6 +8,8 @@ Acceptance covers a root skill, nested pack, generated duplicate, plugin with a 
 
 ## PR 2 · Read API and change feed
 
+**First slice, done:** a local file-backed registry with immutable observations and versions, idempotent ingestion, evidence-based current pointers, search, version history, a change feed and a catalog page seeded with real sources. See [Local registry](registry.md). Still open in this milestone: host and evidence filters, fresh/stale metadata from scheduled refreshes, a rotating source and the public read model.
+
 Persist observations and versioned package artifacts. Add search and filters for host, source, evidence and kind. Publish stable cursor-based history and fresh/stale metadata. Assignment includes one rotating source, a changed skill bundle and a public read model. Validate permitted metadata and attribution before mirroring.
 
 ## PR 3 · Project installer and agent adapters

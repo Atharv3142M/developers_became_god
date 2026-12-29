@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "dbg.review/v1",
+  "id": "",
+  "module": "github:1493740197:plugins/developers-became-god/skills/plan-project-skills",
+  "digest": "sha256:e1fc386e7114ade036d04375ae23bcf527553c1dad1a9ee209cd1c37e738bcc9",
+  "decision": "approved-standalone",
+  "reviewedBy": "Atharv3142M (repository owner)",
+  "distribution": "repo-owned",
+  "notes": "Instruction-only skill with one local reference file. No hooks, scripts, MCP servers or sibling dependencies. Owned by this repository, so it can be loaded directly.",
+  "tryIt": {
+    "host": "claude-code",
+    "pluginDir": "plugins/developers-became-god",
+    "skillPath": "plugins/developers-became-god/skills/plan-project-skills",
+    "invoke": "/developers-became-god:plan-project-skills",
+    "prompt": "What skills should I use to debug a failing React component test? Give me a plan for this agent."
+  }
+}
