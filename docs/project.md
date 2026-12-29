@@ -48,7 +48,7 @@ Every command takes `--project <dir>` and `--json`. `--output` saves a plan so t
 
 ## What blocks a plan
 
-- **An unreviewed dependency.** The skill mentions a sibling, and no [recipe](scanner-output.md#dependencies) says whether it is required. Pass one with `--recipe`. The lock keeps it for later updates.
+- **An unreviewed dependency.** The skill mentions a sibling, and no [recipe](scanner-output.md#dependencies) says whether it is required. Pass one with `--recipe`. The lock keeps it for later updates. The repository has one for [Superpowers](#superpowers-recipe).
 - **A missing or conflicting dependency, or a cycle.**
 - **More than instructions.** The skill carries a script, pre-approved tools, hooks, a command that runs on load, or settings this version does not recognize. Read the files it names. If you accept skills like that in this project, set `"allowPrivileged": true` in `dbg-skills.json`.
 - **A plugin in disguise, or files outside the skills folder.** Claude Code loads a skill folder that contains `.claude-plugin/` as a plugin. Hidden files, embedded manifests and shared files that would land outside the skills folder are refused. Use the publisher's native plugin.
@@ -56,6 +56,32 @@ Every command takes `--project <dir>` and `--json`. `--output` saves a plan so t
 - **Your own files.** An edited file that would be replaced, a folder that is already there, or a linked folder on the path.
 
 Plugin hooks and MCP servers are never installed. The plan names the ones it leaves out.
+
+## Superpowers recipe
+
+[`recipes/superpowers-7.1.0.recipe.json`](../recipes/superpowers-7.1.0.recipe.json) lets you install a Superpowers skill with only the siblings it needs:
+
+```sh
+dbg-skills plan obra/superpowers --ref v7.1.0 --skill systematic-debugging --recipe recipes/superpowers-7.1.0.recipe.json
+```
+
+| Skill | Installed with |
+| --- | --- |
+| `systematic-debugging` | `test-driven-development`, `verification-before-completion` |
+| `test-driven-development`, `requesting-code-review`, `dispatching-parallel-agents` | nothing else |
+| `writing-skills` | `test-driven-development` |
+| `subagent-driven-development` | `finishing-a-development-branch`, `requesting-code-review`, `using-git-worktrees` |
+| `executing-plans` | those four, `systematic-debugging` and its two siblings |
+| `writing-plans` | `executing-plans` and everything it needs |
+| `brainstorming` | `writing-plans` and everything it needs |
+
+A sibling is **required** when the skill tells the agent to use it as a step, or runs one of its files. It is only **recommended** when it is an alternative, background or an example. Recommended skills are not installed.
+
+- **An AI agent wrote this recipe after reading the full text of the skills. No person has confirmed it.** The plan says so. Read it before you rely on it.
+- It covers v7.1.0 only. If an update changes a skill, that skill needs a new review.
+- `writing-plans` offers two ways to run a plan. A recipe can't say "one of these", so both are installed.
+- `using-superpowers` is left out. It introduces the whole pack and is loaded by the plugin's startup hook, so use the native plugin for it.
+- Several of these skills contain scripts, so the plan is blocked until you read them and set `allowPrivileged`.
 
 ## Your edits
 

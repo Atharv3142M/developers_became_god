@@ -21,5 +21,19 @@ export function validateRecipe(value: unknown): Recipe {
     if (!EDGE_TYPES.has(edge.type)) fail(`edge type ${String(edge.type)} is not supported.`);
     if (edge.scope !== 'same-commit') fail('only same-commit edges are supported.');
   }
+  const digests = recipe.reviewedDigests;
+  if (digests !== undefined) {
+    if (typeof digests !== 'object' || digests === null || Array.isArray(digests)) fail('reviewedDigests must map module paths to digests.');
+    for (const [path, digest] of Object.entries(digests)) if (!/^sha256:[0-9a-f]{64}$/.test(digest)) fail(`the reviewed digest of ${path} must be sha256:<64 hex digits>.`);
+    for (const path of [...recipe.edges.map((edge) => edge.from), ...Object.keys(recipe.capabilities ?? {})]) {
+      if (!Object.hasOwn(digests, path)) fail(`reviewedDigests has no entry for ${path}. Use module paths.`);
+    }
+  }
   return recipe;
+}
+
+/** True when the recipe was reviewed for a different version of this module, so its rules prove nothing here. */
+export function isOutdated(recipe: Recipe, module: { path: string; digest: string | null }): boolean {
+  const reviewed = recipe.reviewedDigests;
+  return reviewed !== undefined && Object.hasOwn(reviewed, module.path) && reviewed[module.path] !== module.digest;
 }

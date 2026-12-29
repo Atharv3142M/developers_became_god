@@ -5,6 +5,7 @@ import { ScanError } from '../scanner/errors.ts';
 import { compareStrings, sha256Hex } from '../scanner/hash.ts';
 import { basename, dirname, relativeTo, resolveRelative } from '../scanner/paths.ts';
 import { planSelection } from '../scanner/plan.ts';
+import { isOutdated } from '../scanner/recipe.ts';
 import { scanRepository } from '../scanner/scan.ts';
 import type { ModuleRecord, Recipe, ScanResult, SourceProvider, TreeEntry } from '../scanner/types.ts';
 import { declaredLicense, installPathReason, privilegesOf, type ContentStore } from './content.ts';
@@ -162,6 +163,7 @@ async function resolveSource(
   }
   if (previous && previous.commit !== scan.revision.commit) notes.push(`${scan.source.alias} moves from ${previous.commit} to ${scan.revision.commit}.`);
   const applied = scan.recipe ? (recipe ?? null) : null;
+  if (applied) notes.push(`The recipe ${applied.id} decided which sibling skills are required. Reviewed by: ${applied.reviewedBy}.`);
   if (recipe && !applied) notes.push(`The recipe describes another repository, so it was not used for ${scan.source.alias}.`);
 
   const wanted = new Set(previous?.skills.filter((skill) => skill.requested).map((skill) => skill.id));
@@ -180,7 +182,9 @@ async function resolveSource(
     const at = edge?.evidence[0];
     blockers.push({
       code: 'unresolved-dependency',
-      message: edge
+      message: edge && recipe && isOutdated(recipe, scan.modules.find((module) => module.id === edge.from) as ModuleRecord)
+        ? `The recipe was reviewed for another version of ${nameOf(scan, edge.from)}, so its link to ${edge.targetName} needs a new review.`
+        : edge
         ? `${nameOf(scan, edge.from)} mentions ${edge.targetName}${at ? ` (${at.path}:${at.line})` : ''}, and nobody has reviewed whether it is required. Pass a reviewed recipe with --recipe.`
         : `Part of the skill could not be checked (${key}).`,
     });
