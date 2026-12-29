@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dbg-skills registry commands: demo, ingest, ancestry, serve.
+// dbg-skills registry commands: demo, ingest, license, ancestry, serve.
 
 import { realpathSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import { GitHubProvider } from '../providers/github.ts';
 import { toSafeError, ScanError } from '../scanner/errors.ts';
 import { parseRepository } from '../scanner/input.ts';
+import type { LicenseReport } from '../scanner/license.ts';
 import type { ScanResult } from '../scanner/types.ts';
 import { REPO_ROOT, startServer } from './server.ts';
 import { channelOf, Registry } from './store.ts';
@@ -22,6 +23,7 @@ const USAGE = `Usage: dbg-skills registry <command> [options]
 Commands:
   demo                       Ingest the bundled seed (idempotent) and serve the catalog.
   ingest <scan.json>...      Record scans as immutable observations.
+  license <license.json>...  Record license evidence for commits that were ingested.
   ancestry <owner/name> --base <sha> --head <sha> [--output <file>]
                              Fetch upstream ancestry evidence from GitHub's compare API.
   serve                      Serve the read API and catalog page.
@@ -95,6 +97,19 @@ export async function main(argv: string[]): Promise<number> {
         }
         return 0;
       }
+      case 'license': {
+        if (rest.length === 0) throw new ScanError('invalid-input', 'Name at least one license report from `dbg-skills license`.');
+        const registry = await Registry.open(dataDir, { write: true });
+        try {
+          for (const file of rest) {
+            const event = await registry.recordLicense((await readJson(file, 'license report')) as LicenseReport);
+            process.stdout.write(`${JSON.stringify({ file, duplicate: event === null, events: event ? [event] : [] })}\n`);
+          }
+        } finally {
+          await registry.close();
+        }
+        return 0;
+      }
       case 'ancestry': {
         const [repository] = rest;
         if (!repository || !values.base || !values.head) throw new ScanError('invalid-input', 'ancestry needs <owner/name>, --base and --head.');
@@ -118,7 +133,7 @@ export async function main(argv: string[]): Promise<number> {
   }
 }
 
-/** Ingest every seed step in order, then the reviews. Safe to repeat. */
+/** Ingest every seed step in order, then the reviews and license reports. Safe to repeat. */
 export async function ingestSeed(registry: Registry, manifestPath: string): Promise<string> {
   const manifest = (await readJson(manifestPath, 'seed manifest')) as SeedManifest;
   if (manifest.schemaVersion !== SEED_SCHEMA_VERSION) throw new ScanError('invalid-input', `Seed manifest must use ${SEED_SCHEMA_VERSION}.`);
@@ -135,6 +150,7 @@ export async function ingestSeed(registry: Registry, manifestPath: string): Prom
     lines.push(`  ${scan.source.alias} @ ${scan.revision.requestedRef} (${scan.revision.commit.slice(0, 7)}): ${outcome}`);
   }
   for (const file of manifest.reviews) await registry.recordReview((await readJson(join(base, file), 'seed review')) as ReviewRecord);
+  for (const file of manifest.licenses ?? []) await registry.recordLicense((await readJson(join(base, file), 'seed license report')) as LicenseReport);
   const added = registry.generation - before;
   return [
     `Registry: ${registry.dir}`,

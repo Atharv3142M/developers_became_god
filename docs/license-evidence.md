@@ -9,7 +9,7 @@ dbg-skills license <owner/name> --ref <ref> --output license.json
 
 It is evidence for a person to read. It is not legal advice, and no status means that you may use, change or share a skill. The command reads the repository the same way as [`scan`](scanner-output.md), at one commit, and runs nothing.
 
-It is a separate document because `dbg.scan/v1` is a published contract that cannot gain fields. The registry does not use it yet.
+It is a separate document because `dbg.scan/v1` is a published contract that cannot gain fields. The [registry](registry.md#license-evidence) can store it and filter by it.
 
 `dbg-skills plan` collects the same evidence for the skills it would install. It shows a summary, and the lock keeps the status, the license names and the file paths. A missing or unclear license adds a note but never blocks a plan, because `dbg-skills` cannot know how you will use the skill. The license files themselves are installed only when they sit in the skill folder.
 

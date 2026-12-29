@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GitHubProvider } from '../src/providers/github.ts';
 import { parseRepository } from '../src/scanner/input.ts';
+import { collectLicenseEvidence } from '../src/scanner/license.ts';
 import { scanRepository, serializeScan } from '../src/scanner/scan.ts';
 import { ANCESTRY_SCHEMA_VERSION, SEED_SCHEMA_VERSION, type AncestryEvidence, type SeedManifest } from '../src/registry/types.ts';
 
@@ -38,6 +39,7 @@ const manifest: SeedManifest = {
   description: 'Two public sources and this repository, with one changed Superpowers release.',
   steps: [],
   reviews: ['reviews/plan-project-skills.review.json'],
+  licenses: [],
 };
 for (const step of STEPS) {
   const scan = await scanRepository({ provider, repository: step.repository, ref: step.ref });
@@ -53,6 +55,10 @@ for (const step of STEPS) {
     entry.ancestry = name;
   }
   manifest.steps.push(entry);
+  // Pinned to the scanned commit, in case the ref moves between the two reads.
+  const license = await collectLicenseEvidence({ provider, repository: step.repository, ref: scan.revision.commit });
+  await writeFile(join(SEED_DIR, `${step.file}.license.json`), `${JSON.stringify(license, null, 2)}\n`, 'utf8');
+  manifest.licenses?.push(`${step.file}.license.json`);
   process.stdout.write(`${step.repository}@${step.ref} → ${scan.revision.commit} (${scan.modules.length} skills, ${scan.coverage.state})\n`);
 }
 await writeFile(join(SEED_DIR, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');

@@ -22,5 +22,8 @@
   ],
   "reviews": [
     "reviews/plan-project-skills.review.json"
+  ],
+  "licenses": [
+    "developers-became-god-main.license.json"
   ]
 }

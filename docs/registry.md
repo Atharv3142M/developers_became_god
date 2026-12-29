@@ -48,9 +48,9 @@ To confirm it loaded:
 | 1 | `obra/superpowers` at `v7.0.2` | The initial observation. |
 | 2 | `obra/superpowers` at `v7.1.0` with GitHub compare evidence | The changed scan. Eleven skills have new digests, and the releases pointer advances. |
 | 3 | `addyosmani/agent-skills` at `0.6.19` | A second composable collection with its own debugging skill. |
-| 4 | This repository at `main` (`85471c3`) | The repo-owned `plan-project-skills` skill with a digest review in `demo/seed/reviews/`. |
+| 4 | This repository at `main` (`70a00bf`) | The repo-owned `plan-project-skills` skill with a digest review in `demo/seed/reviews/` and a license report. |
 
-The seed scans hold metadata only: paths, hashes, frontmatter descriptions, short evidence excerpts and links. They copy no skill bodies. Both upstreams are MIT licensed. `npm run seed:refresh` rescans them over the network. A review applies to one digest, so re-check `demo/seed/reviews/` after a refresh.
+The seed scans hold metadata only: paths, hashes, frontmatter descriptions, short evidence excerpts and links. They copy no skill bodies. Both upstreams are MIT licensed. The seed has no license report for them yet, so the catalog shows their license evidence as not recorded. `npm run seed:refresh` rescans every source over the network and writes a license report for each scan. A review applies to one digest, so re-check `demo/seed/reviews/` after a refresh.
 
 ## Storage
 
@@ -61,6 +61,7 @@ The seed scans hold metadata only: paths, hashes, frontmatter descriptions, shor
   objects/observations/<h>.json   write-once scans, named by SHA-256 of their bytes
   objects/ancestry/<h>.json       write-once ancestry evidence
   objects/reviews/<h>.json        write-once digest reviews
+  objects/licenses/<h>.json       write-once license reports
 ```
 
 - An observation is one scan. Its id is `obs:` plus the SHA-256 of the stored scan, with the per-request `selection` and `comparison` fields cleared. The same commit, scanner version and recipe give the same id, so re-ingesting records nothing.
@@ -107,6 +108,22 @@ Re-ingesting a held scan with new ancestry evidence re-evaluates it. `npm run re
 
 A skill is **removed upstream** only when the pointer advances between two complete scans and the newer one lacks it. Its last version stays browsable. Evidence and reviews attach to exact digests. A changed digest starts unreviewed.
 
+## License evidence
+
+The registry keeps [`dbg.license/v1`](license-evidence.md) reports next to the scans of the same commit:
+
+```sh
+dbg-skills scan <owner/name> --ref <ref> --output scan.json
+dbg-skills license <owner/name> --ref <commit from the scan> --output license.json
+dbg-skills registry ingest scan.json
+dbg-skills registry license license.json
+```
+
+- A report is refused unless a scan of its commit was ingested and has the same skills and digests.
+- Evidence counts for one commit. A newer version starts with none, even if the skill's own files are unchanged, because a license file above its folder may have changed.
+- Recording the same report again adds nothing. If a commit has several reports, the last one recorded is shown.
+- A skill without a report has `license: null`, which means unknown. It never matches a license filter.
+
 ## Read API
 
 All routes are `GET` and return JSON. [`openapi.json`](openapi.json) is the machine-readable contract, and a test checks it against the server.
@@ -115,21 +132,21 @@ The server has no TLS, accounts or rate limits, so it only binds to a loopback a
 
 | Route | Returns |
 | --- | --- |
-| `/v1/search?q=&kind=skill\|pack&source=&host=&dependency=&limit=&cursor=` | Ranked skills and packs, with `source`, `revision` (ref, commit, coverage), `installUnit`, `pack`, `dependency.status` (`standalone`, `needs-siblings`, `needs-review`, `blocked`), `versionState` and `review`. Matching is lexical over names, descriptions, pack and source names. Common suffixes are stripped, so `debugging` matches `debug`. Every term must match. `host` keeps packages with a native plugin manifest for that host. `dependency` keeps skills with that status. `generation` is the ledger length the answer was computed at. `nextCursor` works only for that generation; after a change, search again (`409`). |
-| `/v1/skills/{id}` | One skill with its slice plan: required siblings, supporting files with hashes, unresolved references with evidence, blockers, excluded hooks and manifests, install targets, version history, and `tryIt` for a reviewed repo-owned skill. `{id}` is URL-encoded, for example `github%3A1073224795%3Askills%2Fsystematic-debugging`. |
+| `/v1/search?q=&kind=skill\|pack&source=&host=&dependency=&license=&licenseStatus=&limit=&cursor=` | Ranked skills and packs, with `source`, `revision` (ref, commit, coverage), `installUnit`, `pack`, `dependency.status` (`standalone`, `needs-siblings`, `needs-review`, `blocked`), `versionState`, `license` and `review`. Matching is lexical over names, descriptions, pack and source names. Common suffixes are stripped, so `debugging` matches `debug`. Every term must match. `host` keeps packages with a native plugin manifest for that host. `dependency` keeps skills with that status. `license` takes an SPDX id and keeps skills whose evidence names that license and no other, with status `consistent` or `declared-only`. `licenseStatus` takes a status, or `not-recorded`. These three filters leave packs out. `generation` is the ledger length the answer was computed at. `nextCursor` works only for that generation; after a change, search again (`409`). |
+| `/v1/skills/{id}` | One skill with its slice plan: required siblings, supporting files with hashes, unresolved references with evidence, blockers, excluded hooks and manifests, install targets, license evidence, version history, and `tryIt` for a reviewed repo-owned skill. `{id}` is URL-encoded, for example `github%3A1073224795%3Askills%2Fsystematic-debugging`. |
 | `/v1/skills/{id}/versions` | Every observed digest, oldest first, with the observations that saw it, whether it is current, and its review. |
 | `/v1/skills/{id}/diff?from=&to=` | Files, dependency mentions, capability hints and executables that differ between two observed digests. File contents are not stored. |
 | `/v1/packages/{id}` | A pack's skills with their slice status, manifests, hooks and install targets. |
 | `/v1/sources` | Sources, their observations and each channel's current revision. |
 | `/v1/changes?cursor=&limit=` | Events after `cursor` (a sequence number, default 0), up to `limit` (default 50, max 500). Pass `nextCursor` back to continue. Sequence numbers are stable because the ledger is append-only. |
 
-Event types are `source-added`, `observation-recorded`, `version-observed`, `ancestry-recorded`, `pointer-advanced`, `pointer-held` and `review-recorded`. They are defined in [`src/registry/types.ts`](../src/registry/types.ts).
+Event types are `source-added`, `observation-recorded`, `version-observed`, `ancestry-recorded`, `pointer-advanced`, `pointer-held`, `review-recorded` and `license-recorded`. An older `dbg-skills` refuses a ledger with an event type it does not know. They are defined in [`src/registry/types.ts`](../src/registry/types.ts).
 
 The catalog page renders upstream text with `textContent` only and is served with a strict Content Security Policy. Upstream Markdown is never turned into HTML.
 
 ## Out of scope here
 
-There is no license filter yet. [License evidence](license-evidence.md) is a separate command that the registry does not read. Large-scale crawling, scheduled refresh, Auto activation, the hosted MCP server and the general-purpose installer (`plan`, `apply`, `doctor`, `revert`) are later milestones. See [Implementation milestones](implementation.md).
+Large-scale crawling, scheduled refresh, Auto activation, the hosted MCP server and the general-purpose installer (`plan`, `apply`, `doctor`, `revert`) are later milestones. See [Implementation milestones](implementation.md).
 
 ## Tests
 
@@ -139,4 +156,4 @@ npm run test:registry
 npm run typecheck
 ```
 
-`test/registry.test.ts` uses a deterministic fixture history on `main` (A → B → C, a truncated D, and a diverged X). It covers ingest → search → version history → change feed, idempotent re-ingestion with no rewritten files, partial scans that cannot remove skills or move the pointer, late and diverged scans that cannot overwrite the current version, a moved tag, a removed skill, the bundled seed, and the HTTP routes. It also covers interrupted appends, damaged files, competing writers, paging, version diffs and bad requests.
+`test/registry.test.ts` uses a deterministic fixture history on `main` (A → B → C, a truncated D, and a diverged X). It covers ingest → search → version history → change feed, idempotent re-ingestion with no rewritten files, partial scans that cannot remove skills or move the pointer, late and diverged scans that cannot overwrite the current version, a moved tag, a removed skill, the bundled seed, and the HTTP routes. It also covers interrupted appends, damaged files, competing writers, paging, version diffs, bad requests and license evidence.
