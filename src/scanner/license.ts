@@ -238,7 +238,7 @@ function declaration(path: string, line: number | null, value: string): LicenseD
 }
 
 /** Keeps the tree and blobs of one scan, so nothing is downloaded twice. */
-function remembering(provider: SourceProvider): SourceProvider & { tree(): TreeListing } {
+export function remembering(provider: SourceProvider): SourceProvider & { tree(): TreeListing } {
   let listing: TreeListing | null = null;
   const blobs = new Map<string, Uint8Array>();
   return {
