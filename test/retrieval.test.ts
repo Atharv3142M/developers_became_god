@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { evaluate, interval, loadTasks, measure, withDemoCatalog, type Task } from '../scripts/eval-retrieval.ts';
+import { rank } from '../src/routing/rank.ts';
+
+const skills = [
+  { id: 'debug', name: 'systematic-debugging', description: 'Use when a test fails.' },
+  { id: 'docs', name: 'documentation', description: 'Write and update documents.' },
+  { id: 'none', name: 'quiet', description: null },
+];
+
+test('ranking explains its matches, ignores filler words and is stable', () => {
+  assert.deepEqual(rank('Please help me debug this failing test', skills).map((item) => [item.id, item.matched]), [['debug', ['debug', 'fail', 'test']]]);
+  assert.deepEqual(rank('use it when you want', skills), []);
+  assert.deepEqual(rank('', skills), []);
+  assert.deepEqual(rank('x', []), []);
+  const same = [{ id: 'b', name: 'test', description: null }, { id: 'a', name: 'test', description: null }];
+  assert.deepEqual(rank('test', same).map((item) => item.id), ['a', 'b']);
+});
+
+test('the metrics match values worked out by hand', () => {
+  const task = (id: string, relevant: string[]): Task => ({ id, area: 'x', split: 'test', query: id, relevant });
+  const answers: Record<string, string[]> = { first: ['a', 'x'], third: ['x', 'y', 'a'], missed: [], none: [], wrong: ['x'] };
+  const tasks = [task('first', ['a', 'b']), task('third', ['a']), task('missed', ['a']), task('none', []), task('wrong', [])];
+  assert.deepEqual(measure(tasks, (query) => answers[query]), {
+    answerable: 3, hit1: 1, hit3: 2,
+    recall5: 0.5, // (1/2 + 1 + 0) / 3
+    mrr: 0.444, // (1 + 1/3 + 0) / 3
+    ndcg5: 0.371, // (1 / 1.6309 + 0.5 + 0) / 3
+    missed: 1, unanswerable: 2, wrongAnswers: 1,
+  });
+  assert.deepEqual(interval(12, 20), [39, 78]);
+});
+
+test('the task set is balanced, and every expected skill is in the demo catalog', async () => {
+  const tasks = await loadTasks();
+  assert.equal(tasks.length, 48);
+  assert.equal(new Set(tasks.map((item) => item.id)).size, 48);
+  assert.equal(new Set(tasks.map((item) => item.query)).size, 48);
+  for (const area of ['debugging', 'testing', 'typescript', 'api', 'security', 'docs']) {
+    for (const split of ['tune', 'test']) assert.equal(tasks.filter((item) => item.area === area && item.split === split).length, 4, `${area} ${split}`);
+  }
+  await withDemoCatalog((_query, catalog) => {
+    const ids = new Set(catalog.map((item) => item.id));
+    for (const task of tasks) for (const id of task.relevant) assert.ok(ids.has(id), `${task.id}: ${id}`);
+  });
+});
+
+test('the numbers in the docs are the numbers the benchmark gives', async () => {
+  const docs = await readFile(new URL('../docs/evaluation.md', import.meta.url), 'utf8');
+  for (const row of (await evaluate()).results) {
+    const line = `| ${row.ranker} | ${row.split} | ${row.hit1} of ${row.answerable} | ${row.hit3} of ${row.answerable} | ${row.recall5} | ${row.mrr} | ${row.ndcg5} | ${row.wrongAnswers} of ${row.unanswerable} |`;
+    assert.ok(docs.includes(line), `docs/evaluation.md should have: ${line}`);
+  }
+});
