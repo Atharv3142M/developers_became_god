@@ -1,4 +1,4 @@
-# Local registry demo · PR 2
+# Local registry
 
 The registry turns `dbg.scan/v1` documents from the [scanner](scanner-output.md) into immutable versions and serves them through a small read API and catalog page. It runs locally with Node.js 22.18 or later. It needs no accounts and no network.
 
@@ -56,7 +56,8 @@ The seed scans hold metadata only: paths, hashes, frontmatter descriptions, shor
 
 ```text
 .dbg-registry/
-  ledger.jsonl                    append-only change events (the change feed)
+  ledger.jsonl                    append-only change events, one line per ingest
+  writer.lock                     present only while a process is writing
   objects/observations/<h>.json   write-once scans, named by SHA-256 of their bytes
   objects/ancestry/<h>.json       write-once ancestry evidence
   objects/reviews/<h>.json        write-once digest reviews
@@ -64,8 +65,19 @@ The seed scans hold metadata only: paths, hashes, frontmatter descriptions, shor
 
 - An observation is one scan. Its id is `obs:` plus the SHA-256 of the stored scan, with the per-request `selection` and `comparison` fields cleared. The same commit, scanner version and recipe give the same id, so re-ingesting records nothing.
 - A version is one `(skill id, digest)` pair. The first observation that shows a new digest emits `version-observed`. Later observations append to that version's history.
-- Objects are written with exclusive create. The registry rebuilds its state by replaying the ledger, and it checks each object against its name when it loads.
-- The ledger has one writer per process. Concurrent processes on one directory are not supported in this milestone.
+- Objects are named by their content and synced to disk before the ledger mentions them. The registry rebuilds its state by replaying the ledger. It checks each object against its name, and each pointer move against the state before it.
+- An ingest is one ledger line, so it is recorded completely or not at all.
+- One process writes at a time. Readers take no lock and can run alongside it. They see the ledger as it was when they opened it.
+
+### Recovery
+
+| What happened | What to do |
+| --- | --- |
+| The process or machine stopped during an ingest | Run the ingest again. The unfinished line is ignored and then removed. |
+| `Another process is using this registry` | Wait for it to finish. A lock left by a dead process on the same machine is replaced automatically. If the message stays and nothing is running, delete the file it names. |
+| `Stored object … does not match its name` or `… is missing` | Restore the directory from a backup, or delete it and ingest your scans again. The registry does not guess at damaged history. |
+
+To back up, copy the directory while nothing is writing. To restore, copy it back. Each open checks every file.
 
 ## Channels and the current pointer
 
@@ -97,13 +109,16 @@ A skill is **removed upstream** only when the pointer advances between two compl
 
 ## Read API
 
-All routes are `GET` and return JSON. The server binds to `127.0.0.1`. Other methods get `405`.
+All routes are `GET` and return JSON. [`openapi.json`](openapi.json) is the machine-readable contract, and a test checks it against the server.
+
+The server has no TLS, accounts or rate limits, so it only binds to a loopback address and only answers requests addressed to one. Bad parameters get `400`, and an error body is `{"error":{"code","message"}}`. Successful answers carry an `ETag`; send it back in `If-None-Match` to get `304` when nothing changed.
 
 | Route | Returns |
 | --- | --- |
-| `/v1/search?q=&kind=skill\|pack&source=&limit=` | Ranked skills and packs, with `source`, `revision` (ref, commit, coverage), `installUnit`, `pack`, `dependency.status` (`standalone`, `needs-siblings`, `needs-review`, `blocked`), `versionState` and `review`. Matching is lexical over names, descriptions, pack and source names. Common suffixes are stripped, so `debugging` matches `debug`. Every term must match. `generation` is the ledger length the answer was computed at. |
+| `/v1/search?q=&kind=skill\|pack&source=&host=&dependency=&limit=&cursor=` | Ranked skills and packs, with `source`, `revision` (ref, commit, coverage), `installUnit`, `pack`, `dependency.status` (`standalone`, `needs-siblings`, `needs-review`, `blocked`), `versionState` and `review`. Matching is lexical over names, descriptions, pack and source names. Common suffixes are stripped, so `debugging` matches `debug`. Every term must match. `host` keeps packages with a native plugin manifest for that host. `dependency` keeps skills with that status. `generation` is the ledger length the answer was computed at. `nextCursor` works only for that generation; after a change, search again (`409`). |
 | `/v1/skills/{id}` | One skill with its slice plan: required siblings, supporting files with hashes, unresolved references with evidence, blockers, excluded hooks and manifests, install targets, version history, and `tryIt` for a reviewed repo-owned skill. `{id}` is URL-encoded, for example `github%3A1073224795%3Askills%2Fsystematic-debugging`. |
 | `/v1/skills/{id}/versions` | Every observed digest, oldest first, with the observations that saw it, whether it is current, and its review. |
+| `/v1/skills/{id}/diff?from=&to=` | Files, dependency mentions, capability hints and executables that differ between two observed digests. File contents are not stored. |
 | `/v1/packages/{id}` | A pack's skills with their slice status, manifests, hooks and install targets. |
 | `/v1/sources` | Sources, their observations and each channel's current revision. |
 | `/v1/changes?cursor=&limit=` | Events after `cursor` (a sequence number, default 0), up to `limit` (default 50, max 500). Pass `nextCursor` back to continue. Sequence numbers are stable because the ledger is append-only. |
@@ -114,7 +129,7 @@ The catalog page renders upstream text with `textContent` only and is served wit
 
 ## Out of scope here
 
-Large-scale crawling, scheduled refresh, Auto activation, the hosted MCP server and the general-purpose installer (`plan`, `apply`, `doctor`, `revert`) are later milestones. See [Implementation milestones](implementation.md).
+There is no license filter, because scans do not collect license evidence yet. Large-scale crawling, scheduled refresh, Auto activation, the hosted MCP server and the general-purpose installer (`plan`, `apply`, `doctor`, `revert`) are later milestones. See [Implementation milestones](implementation.md).
 
 ## Tests
 
@@ -124,4 +139,4 @@ npm run test:registry
 npm run typecheck
 ```
 
-`test/registry.test.ts` uses a deterministic fixture history on `main` (A → B → C, a truncated D, and a diverged X). It covers ingest → search → version history → change feed, idempotent re-ingestion with no rewritten files, partial scans that cannot remove skills or move the pointer, late and diverged scans that cannot overwrite the current version, a moved tag, a removed skill, the bundled seed, and the HTTP routes.
+`test/registry.test.ts` uses a deterministic fixture history on `main` (A → B → C, a truncated D, and a diverged X). It covers ingest → search → version history → change feed, idempotent re-ingestion with no rewritten files, partial scans that cannot remove skills or move the pointer, late and diverged scans that cannot overwrite the current version, a moved tag, a removed skill, the bundled seed, and the HTTP routes. It also covers interrupted appends, damaged files, competing writers, paging, version diffs and bad requests.

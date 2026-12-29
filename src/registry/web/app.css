@@ -49,6 +49,8 @@ h1, h2, h3 { line-height: 1.2; margin: 0; }
 h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
 h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 1.4rem 0 0.5rem; }
 
+@media (max-width: 480px) { #search-form { flex-wrap: wrap; } #search-form input { flex-basis: 100%; } #search-form select { flex: 1; } }
+
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .top {
@@ -132,4 +134,4 @@ blockquote { margin: 0.3rem 0 0; padding-left: 0.7rem; border-left: 3px solid va
 .feed .type { font-weight: 600; }
 @media (max-width: 700px) { .feed li { grid-template-columns: 1fr; gap: 0.2rem; } }
 
-.source { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 0.75rem; }
+.source { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 0.75rem; overflow-x: auto; }

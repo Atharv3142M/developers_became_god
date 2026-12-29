@@ -72,6 +72,8 @@ async function route() {
   if (!lastQuery || lastQuery.q !== state.q || lastQuery.kind !== state.kind) await runSearch(state.q, state.kind);
   activeId = state.skill ?? state.pack ?? null;
   markActive();
+  // On a narrow screen the detail sits below the results.
+  if (activeId && matchMedia('(max-width: 860px)').matches) $('detail').scrollIntoView();
   if (state.skill) await showSkill(state.skill);
   else if (state.pack) await showPack(state.pack);
 }
@@ -87,7 +89,7 @@ async function runSearch(q, kind) {
   try {
     const body = await api(`/v1/search?${params}`);
     const skills = body.results.filter((hit) => hit.kind === 'skill').length;
-    $('search-meta').textContent = `${body.results.length} results for “${q}” · ${skills} skills, ${body.results.length - skills} packs · catalog generation ${body.generation}`;
+    $('search-meta').textContent = `${body.total} results for “${q}”${body.nextCursor ? `, showing the first ${body.results.length}` : ''} · ${skills} skills, ${body.results.length - skills} packs · catalog generation ${body.generation}`;
     results.replaceChildren(...body.results.map(renderHit));
     if (body.results.length === 0) results.append(el('li', { class: 'meta', text: 'Nothing matched. Try “debug”, “test” or “review”.' }));
   } catch (error) {
@@ -149,8 +151,9 @@ async function showSkill(id) {
   let skill;
   try {
     skill = await api(`/v1/skills/${encodeURIComponent(id)}`);
+    if (activeId !== id) return; // another result was opened while this one loaded
   } catch (error) {
-    detail.replaceChildren(el('p', { class: 'empty', text: error.message }));
+    if (activeId === id) detail.replaceChildren(el('p', { class: 'empty', text: error.message }));
     return;
   }
   const dep = skill.dependency;
@@ -170,7 +173,7 @@ async function showSkill(id) {
       el('dt', { text: 'Path' }), el('dd', { class: 'mono', text: skill.path }),
       el('dt', { text: 'Digest' }), el('dd', { class: 'mono', text: skill.digest ?? 'none (unverified files)' }),
     ]),
-    el('div', { class: `callout ${dep.status}` }, el('p', {}, el('strong', { text: STATUS_LABEL[dep.status] }), ` · ${dep.summary}`), explainStatus(skill)),
+    el('div', { class: `callout ${dep.status}` }, el('p', { text: dep.summary }), explainStatus(skill)),
   ];
 
   if (skill.tryIt) children.push(renderTryIt(skill.tryIt));
@@ -208,7 +211,7 @@ async function showSkill(id) {
   }
 
   children.push(el('h3', { text: 'Install targets' }));
-  children.push(el('ul', { class: 'plain' }, skill.installTargets.map((target) => el('li', { text: target.target === 'module' ? 'Skill slice, version owned by a registry lock (installer arrives in PR 3)' : `Native ${hostName(target.host)} plugin, version owned by the host${target.hooks.length ? `, brings hooks ${target.hooks.join(', ')}` : ''}` }))));
+  children.push(el('ul', { class: 'plain' }, skill.installTargets.map((target) => el('li', { text: target.target === 'module' ? 'Skill slice, version pinned by a project lock' : `Native ${hostName(target.host)} plugin, version owned by the host${target.hooks.length ? `, brings hooks ${target.hooks.join(', ')}` : ''}` }))));
 
   children.push(el('h3', { text: `Version history (${skill.versions.length})` }));
   children.push(
@@ -222,7 +225,33 @@ async function showSkill(id) {
         ))),
     ),
   );
+  const changes = el('div', {});
+  children.push(changes);
   detail.replaceChildren(...children);
+  if (skill.versions.length > 1) await renderDiff(changes, skill.id, skill.versions.at(-2), skill.versions.at(-1));
+}
+
+async function renderDiff(target, id, before, after) {
+  const params = new URLSearchParams({ from: before.digest, to: after.digest });
+  let diff;
+  try {
+    diff = await api(`/v1/skills/${encodeURIComponent(id)}/diff?${params}`);
+  } catch (error) {
+    target.append(el('p', { class: 'meta', text: `Could not load the changes: ${error.message}` }));
+    return;
+  }
+  const lines = [];
+  const add = (label, group) => {
+    for (const kind of ['added', 'removed', 'changed']) for (const item of group[kind] ?? []) lines.push(`${label} ${kind}: ${item}`);
+  };
+  add('File', diff.files);
+  add('Dependency', diff.dependencies);
+  add('Capability hint', diff.capabilityHints);
+  add('Executable', diff.executables);
+  target.append(
+    el('h3', { text: `Changes from ${refName(diff.from.revision.ref)} to ${refName(diff.to.revision.ref)}` }),
+    el('ul', { class: 'plain' }, lines.map((text) => el('li', { text }))),
+  );
 }
 
 function explainStatus(skill) {
@@ -258,8 +287,9 @@ async function showPack(id) {
   let pack;
   try {
     pack = await api(`/v1/packages/${encodeURIComponent(id)}`);
+    if (activeId !== id) return;
   } catch (error) {
-    detail.replaceChildren(el('p', { class: 'empty', text: error.message }));
+    if (activeId === id) detail.replaceChildren(el('p', { class: 'empty', text: error.message }));
     return;
   }
   const openSkill = (skillId) => (event) => {
@@ -280,7 +310,7 @@ async function showPack(id) {
     el('h3', { text: 'Hooks (recorded, never run)' }),
     pack.hooks.length ? el('ul', { class: 'plain' }, pack.hooks.map((hook) => el('li', { text: `${hook.path} · ${hook.events.join(', ') || 'no events parsed'}` }))) : el('p', { class: 'meta', text: 'None.' }),
     el('h3', { text: 'Install targets' }),
-    el('ul', { class: 'plain' }, pack.installTargets.map((target) => el('li', { text: target.target === 'module' ? 'Skill slices, version owned by a registry lock' : `Native ${hostName(target.host)} plugin, version owned by the host${target.hooks.length ? ` (hooks: ${target.hooks.join(', ')})` : ''}${target.mcpServers ? ', declares MCP servers' : ''}` }))),
+    el('ul', { class: 'plain' }, pack.installTargets.map((target) => el('li', { text: target.target === 'module' ? 'Skill slices, version pinned by a project lock' : `Native ${hostName(target.host)} plugin, version owned by the host${target.hooks.length ? ` (hooks: ${target.hooks.join(', ')})` : ''}${target.mcpServers ? ', declares MCP servers' : ''}` }))),
   );
 }
 
@@ -310,14 +340,26 @@ async function loadChanges(reset) {
     changeCursor = 0;
     $('changes').replaceChildren();
   }
-  const body = await api(`/v1/changes?cursor=${changeCursor}&limit=100`);
+  let body;
+  try {
+    body = await api(`/v1/changes?cursor=${changeCursor}&limit=100`);
+  } catch (error) {
+    $('changes').append(el('li', { text: `Could not load changes: ${error.message}` }));
+    return;
+  }
   changeCursor = body.nextCursor;
   $('changes').append(...body.events.map((event) => el('li', {}, el('span', { class: 'seq', text: `#${event.seq}` }), el('span', { class: 'type', text: event.type }), el('span', { text: describeEvent(event) }))));
   $('more-changes').hidden = changeCursor >= body.generation;
 }
 
 async function loadSources() {
-  const body = await api('/v1/sources');
+  let body;
+  try {
+    body = await api('/v1/sources');
+  } catch (error) {
+    $('sources').replaceChildren(el('p', { class: 'empty', text: `Could not load sources: ${error.message}` }));
+    return;
+  }
   $('sources').replaceChildren(...body.sources.map((source) => el('div', { class: 'source' },
     el('h2', {}, el('a', { href: source.url, target: '_blank', rel: 'noreferrer noopener', text: source.alias })),
     el('p', { class: 'meta', text: `${source.id} · ${source.observations.length} observation${source.observations.length === 1 ? '' : 's'}` }),

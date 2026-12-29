@@ -1,0 +1,109 @@
+// Small filesystem helpers shared by code that must survive a crash.
+
+import { randomBytes } from 'node:crypto';
+import { mkdir, open, readFile, rename, rm } from 'node:fs/promises';
+import { hostname } from 'node:os';
+import { dirname } from 'node:path';
+import { ScanError } from '../scanner/errors.ts';
+
+export function errno(error: unknown): string | undefined {
+  return (error as NodeJS.ErrnoException | undefined)?.code;
+}
+
+/** Makes a rename or create in `dir` durable. Windows cannot sync a directory. */
+export async function syncDirectory(dir: string): Promise<void> {
+  if (process.platform === 'win32') return;
+  const handle = await open(dir, 'r');
+  try {
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+}
+
+/** Writes a sibling temporary file, syncs it, then renames it over `path`. */
+export async function writeFileAtomic(path: string, data: string | Uint8Array): Promise<void> {
+  const temporary = `${path}.${randomBytes(6).toString('hex')}.tmp`;
+  try {
+    const handle = await open(temporary, 'wx');
+    try {
+      await handle.writeFile(data);
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    await rename(temporary, path);
+  } catch (error) {
+    await rm(temporary, { force: true });
+    throw error;
+  }
+  await syncDirectory(dirname(path));
+}
+
+export interface Lock {
+  release(): Promise<void>;
+}
+
+/**
+ * An exclusive lock file. A lock whose process is gone from this machine is
+ * replaced. Any other existing lock is refused, and the error names the file.
+ */
+export async function acquireLock(path: string, what: string): Promise<Lock> {
+  await mkdir(dirname(path), { recursive: true });
+  const token = randomBytes(12).toString('hex');
+  const body = `${JSON.stringify({ pid: process.pid, host: hostname(), token })}\n`;
+  if (!(await createExclusive(path, body))) {
+    const held = await readFile(path, 'utf8').catch(() => '');
+    if (!isStale(held)) throw busy(path, what);
+    // Only one process may replace a stale lock, and only the one it judged stale.
+    const takeover = `${path}.takeover`;
+    if (!(await createExclusive(takeover, body))) throw busy(takeover, what);
+    try {
+      if ((await readFile(path, 'utf8').catch(() => '')) !== held) throw busy(path, what);
+      await writeFileAtomic(path, body);
+    } finally {
+      await rm(takeover, { force: true });
+    }
+  }
+  return {
+    async release() {
+      if ((await readFile(path, 'utf8').catch(() => '')) === body) await rm(path, { force: true });
+    },
+  };
+}
+
+async function createExclusive(path: string, body: string): Promise<boolean> {
+  try {
+    const handle = await open(path, 'wx');
+    try {
+      await handle.writeFile(body);
+    } finally {
+      await handle.close();
+    }
+    return true;
+  } catch (error) {
+    if (errno(error) === 'EEXIST') return false;
+    throw error;
+  }
+}
+
+function isStale(text: string): boolean {
+  let pid: unknown;
+  let host: unknown;
+  try {
+    ({ pid, host } = JSON.parse(text) as { pid: unknown; host: unknown });
+  } catch {
+    return false;
+  }
+  if (host !== hostname() || typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return errno(error) === 'ESRCH';
+  }
+}
+
+function busy(path: string, what: string): ScanError {
+  return new ScanError('conflict', `Another process is using ${what}. If none is running, delete ${path} and try again.`);
+}

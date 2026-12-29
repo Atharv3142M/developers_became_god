@@ -1,4 +1,5 @@
-// Local read API and catalog page. GET only, bound to loopback by default.
+// Local read API and catalog page. GET only, and only on a loopback address:
+// it has no TLS, authentication or rate limits.
 // Upstream text is returned as JSON data and rendered with textContent in the
 // page; no upstream Markdown is ever turned into HTML.
 
@@ -6,8 +7,9 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ScanError } from '../scanner/errors.ts';
 import { listingDigest, sha256Hex } from '../scanner/hash.ts';
-import { CatalogQuery } from './query.ts';
+import { CatalogQuery, DEPENDENCY_STATUSES } from './query.ts';
 import type { Registry } from './store.ts';
 import type { ReviewRecord } from './types.ts';
 
@@ -20,6 +22,9 @@ const ASSETS: Record<string, { file: string; type: string }> = {
   '/app.css': { file: 'app.css', type: 'text/css; charset=utf-8' },
 };
 
+const MAX_URL_LENGTH = 4096;
+const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
+
 export interface ServeOptions {
   port?: number;
   host?: string;
@@ -28,27 +33,38 @@ export interface ServeOptions {
 }
 
 export async function startServer(registry: Registry, options: ServeOptions = {}): Promise<{ server: Server; url: string }> {
+  const host = options.host ?? '127.0.0.1';
+  if (!LOOPBACK.has(host)) throw new ScanError('invalid-input', 'The local registry serves loopback addresses only: 127.0.0.1, ::1 or localhost.');
   const query = new CatalogQuery(registry);
   const repoRoot = options.repoRoot ?? REPO_ROOT;
   const server = createServer((req, res) => {
-    handle(query, repoRoot, req, res).catch(() => send(res, 500, { error: { code: 'internal', message: 'The registry could not answer.' } }));
+    handle(query, repoRoot, req, res).catch((error: unknown) => {
+      if (error instanceof ScanError && error.code === 'invalid-input') return send(req, res, 400, { error: { code: error.code, message: error.message } });
+      if (error instanceof ScanError && error.code === 'conflict') return send(req, res, 409, { error: { code: error.code, message: error.message } });
+      send(req, res, 500, { error: { code: 'internal', message: 'The registry could not answer.' } });
+    });
   });
-  const host = options.host ?? '127.0.0.1';
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(options.port ?? 4173, host, () => resolve());
   });
   const address = server.address();
   const port = typeof address === 'object' && address ? address.port : options.port;
-  return { server, url: `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}/` };
+  return { server, url: `http://${host === '::1' ? '[::1]' : host}:${port}/` };
 }
 
 async function handle(query: CatalogQuery, repoRoot: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('allow', 'GET, HEAD');
-    return send(res, 405, { error: { code: 'method-not-allowed', message: 'The registry API is read-only.' } });
+    return send(req, res, 405, { error: { code: 'method-not-allowed', message: 'The registry API is read-only.' } });
   }
-  const url = new URL(req.url ?? '/', 'http://localhost');
+  // A website that rebinds its own name to 127.0.0.1 still sends that name here.
+  if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(req.headers.host ?? '')) {
+    return send(req, res, 403, { error: { code: 'forbidden-host', message: 'The registry answers only to a loopback host name.' } });
+  }
+  const target = req.url ?? '/';
+  if (!target.startsWith('/') || target.length > MAX_URL_LENGTH) throw new ScanError('invalid-input', 'Malformed or oversized request URL.');
+  const url = new URL(`http://localhost${target}`);
   const asset = ASSETS[url.pathname];
   if (asset) {
     const body = await readFile(join(WEB_DIR, asset.file));
@@ -57,43 +73,49 @@ async function handle(query: CatalogQuery, repoRoot: string, req: IncomingMessag
     return;
   }
   const parts = url.pathname.split('/').filter(Boolean);
-  if (parts[0] !== 'v1') return send(res, 404, notFound('route'));
+  if (parts[0] !== 'v1') return send(req, res, 404, notFound('route'));
   const params = url.searchParams;
 
-  // GET /v1/search?q=&kind=skill|pack&source=&limit=
+  // GET /v1/search?q=&kind=&source=&host=&dependency=&limit=&cursor=
   if (parts.length === 2 && parts[1] === 'search') {
-    const kind = params.get('kind');
-    return send(res, 200, query.search(params.get('q') ?? '', {
-      kind: kind === 'skill' || kind === 'pack' ? kind : undefined,
-      source: params.get('source') ?? undefined,
-      limit: Number(params.get('limit')) || undefined,
+    const q = params.get('q') ?? '';
+    if (q.length > 200) throw new ScanError('invalid-input', 'q is limited to 200 characters.');
+    return send(req, res, 200, query.search(q, {
+      kind: choice(params, 'kind', ['skill', 'pack']),
+      dependency: choice(params, 'dependency', DEPENDENCY_STATUSES),
+      source: params.get('source') || undefined,
+      host: params.get('host') || undefined,
+      limit: integer(params, 'limit', 1, 200),
+      cursor: params.get('cursor') || undefined,
     }));
   }
-  // GET /v1/skills/{id} and /v1/skills/{id}/versions (id is URL-encoded)
-  if (parts[1] === 'skills' && (parts.length === 3 || (parts.length === 4 && parts[3] === 'versions'))) {
-    const id = safeDecode(parts[2]);
-    if (id === null) return send(res, 400, { error: { code: 'invalid-input', message: 'Malformed skill id.' } });
+  // GET /v1/skills/{id}, /v1/skills/{id}/versions and /v1/skills/{id}/diff?from=&to= (id is URL-encoded)
+  if (parts[1] === 'skills' && (parts.length === 3 || (parts.length === 4 && ['versions', 'diff'].includes(parts[3])))) {
+    const id = decodeId(parts[2]);
+    if (parts[3] === 'diff') {
+      const diff = query.diff(id, digest(params, 'from'), digest(params, 'to'));
+      return diff ? send(req, res, 200, diff) : send(req, res, 404, notFound('skill version'));
+    }
     if (parts.length === 4) {
       const versions = query.versions(id);
-      return versions ? send(res, 200, { id, generation: query.generation, versions }) : send(res, 404, notFound('skill'));
+      return versions ? send(req, res, 200, { id, generation: query.generation, versions }) : send(req, res, 404, notFound('skill'));
     }
     const skill = query.skill(id);
-    if (!skill) return send(res, 404, notFound('skill'));
-    return send(res, 200, { ...skill, tryIt: await tryItFor(skill.reviewRecord, skill.digest, repoRoot) });
+    if (!skill) return send(req, res, 404, notFound('skill'));
+    return send(req, res, 200, { ...skill, tryIt: await tryItFor(skill.reviewRecord, skill.digest, repoRoot) });
   }
   // GET /v1/packages/{id}
   if (parts.length === 3 && parts[1] === 'packages') {
-    const id = safeDecode(parts[2]);
-    const pack = id === null ? null : query.pack(id);
-    return pack ? send(res, 200, pack) : send(res, 404, notFound('package'));
+    const pack = query.pack(decodeId(parts[2]));
+    return pack ? send(req, res, 200, pack) : send(req, res, 404, notFound('package'));
   }
   // GET /v1/sources
-  if (parts.length === 2 && parts[1] === 'sources') return send(res, 200, { generation: query.generation, sources: query.sources() });
+  if (parts.length === 2 && parts[1] === 'sources') return send(req, res, 200, { generation: query.generation, sources: query.sources() });
   // GET /v1/changes?cursor=<seq>&limit=
   if (parts.length === 2 && parts[1] === 'changes') {
-    return send(res, 200, query.changes(Number(params.get('cursor')) || 0, Number(params.get('limit')) || 50));
+    return send(req, res, 200, query.changes(integer(params, 'cursor', 0, Number.MAX_SAFE_INTEGER) ?? 0, integer(params, 'limit', 1, 500) ?? 50));
   }
-  return send(res, 404, notFound('route'));
+  return send(req, res, 404, notFound('route'));
 }
 
 /**
@@ -146,12 +168,33 @@ async function localModuleDigest(dir: string): Promise<string | null> {
   return listingDigest(files);
 }
 
-function safeDecode(value: string): string | null {
+function decodeId(value: string): string {
   try {
     return decodeURIComponent(value);
   } catch {
-    return null;
+    throw new ScanError('invalid-input', 'Malformed id. URL-encode it once.');
   }
+}
+
+function integer(params: URLSearchParams, name: string, min: number, max: number): number | undefined {
+  const text = params.get(name);
+  if (text === null || text === '') return undefined;
+  const value = Number(text);
+  if (!/^\d{1,16}$/.test(text) || value < min || value > max) throw new ScanError('invalid-input', `${name} must be a whole number from ${min} to ${max}.`);
+  return value;
+}
+
+function choice<T extends string>(params: URLSearchParams, name: string, allowed: readonly T[]): T | undefined {
+  const text = params.get(name);
+  if (text === null || text === '') return undefined;
+  if (!(allowed as readonly string[]).includes(text)) throw new ScanError('invalid-input', `${name} must be one of: ${allowed.join(', ')}.`);
+  return text as T;
+}
+
+function digest(params: URLSearchParams, name: string): string {
+  const text = params.get(name) ?? '';
+  if (!/^sha256:[0-9a-f]{64}$/.test(text)) throw new ScanError('invalid-input', `${name} must be a skill digest (sha256:…).`);
+  return text;
 }
 
 function notFound(what: string) {
@@ -166,8 +209,18 @@ function securityHeaders(): Record<string, string> {
   };
 }
 
-function send(res: ServerResponse, status: number, body: unknown): void {
+function send(req: IncomingMessage, res: ServerResponse, status: number, body: unknown): void {
   if (res.headersSent) return;
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...securityHeaders(), 'cache-control': 'no-store' });
-  res.end(`${JSON.stringify(body, null, 2)}\n`);
+  const text = `${JSON.stringify(body, null, 2)}\n`;
+  const headers: Record<string, string> = { ...securityHeaders(), 'cache-control': status === 200 ? 'no-cache' : 'no-store' };
+  if (status === 200) {
+    headers.etag = `"${sha256Hex(text).slice(0, 32)}"`;
+    if (req.headers['if-none-match'] === headers.etag) {
+      res.writeHead(304, headers);
+      res.end();
+      return;
+    }
+  }
+  res.writeHead(status, { ...headers, 'content-type': 'application/json; charset=utf-8' });
+  res.end(text);
 }

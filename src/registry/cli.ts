@@ -31,7 +31,7 @@ Options:
   --ancestry <file>          With ingest: dbg.ancestry/v1 evidence for the scan.
   --fetch-ancestry           With ingest: ask GitHub whether the scan descends from the current pointer.
   --port <n>                 With serve or demo (default 4173). 0 picks a free port.
-  --host <addr>              With serve or demo (default 127.0.0.1).
+  --host <addr>              With serve or demo: a loopback address (default 127.0.0.1).
   --no-serve                 With demo: ingest and print the summary only.`;
 
 export async function main(argv: string[]): Promise<number> {
@@ -72,8 +72,8 @@ export async function main(argv: string[]): Promise<number> {
   try {
     switch (command) {
       case 'demo': {
-        const registry = await Registry.open(dataDir);
-        const summary = await ingestSeed(registry, SEED_MANIFEST);
+        const registry = await Registry.open(dataDir, { write: true });
+        const summary = await ingestSeed(registry, SEED_MANIFEST).finally(() => registry.close());
         process.stdout.write(`${summary}\n`);
         if (values['no-serve']) return 0;
         await serve(registry, port, values.host);
@@ -81,13 +81,17 @@ export async function main(argv: string[]): Promise<number> {
       }
       case 'ingest': {
         if (rest.length === 0) throw new ScanError('invalid-input', 'Name at least one scan file.');
-        const registry = await Registry.open(dataDir);
         const explicit = values.ancestry ? ((await readJson(values.ancestry, 'ancestry')) as AncestryEvidence) : null;
-        for (const file of rest) {
-          const scan = (await readJson(file, 'scan')) as ScanResult;
-          const ancestry = explicit ?? (values['fetch-ancestry'] ? await fetchAncestryFor(registry, scan) : null);
-          const result = await registry.ingestScan(scan, { ancestry });
-          process.stdout.write(`${JSON.stringify({ file, ...result })}\n`);
+        const registry = await Registry.open(dataDir, { write: true });
+        try {
+          for (const file of rest) {
+            const scan = (await readJson(file, 'scan')) as ScanResult;
+            const ancestry = explicit ?? (values['fetch-ancestry'] ? await fetchAncestryFor(registry, scan) : null);
+            const result = await registry.ingestScan(scan, { ancestry });
+            process.stdout.write(`${JSON.stringify({ file, ...result })}\n`);
+          }
+        } finally {
+          await registry.close();
         }
         return 0;
       }

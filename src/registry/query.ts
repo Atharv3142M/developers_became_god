@@ -3,6 +3,7 @@
 // immutable objects; nothing writes.
 
 import { compareStrings } from '../scanner/hash.ts';
+import { ScanError } from '../scanner/errors.ts';
 import { planSelection } from '../scanner/plan.ts';
 import type { DependencyRecord, ModuleRecord, PackageRecord, ScanResult, SelectionPlan } from '../scanner/types.ts';
 import type { Observation, Registry } from './store.ts';
@@ -78,11 +79,25 @@ interface Entry {
   stateNote: string;
 }
 
+export interface SearchOptions {
+  kind?: 'skill' | 'pack';
+  source?: string;
+  /** Only results whose package has a native plugin manifest for this host. */
+  host?: string;
+  /** Only skills with this dependency status. Packs have no single status, so they are left out. */
+  dependency?: DependencyStatus;
+  limit?: number;
+  cursor?: string;
+}
+
+export const DEPENDENCY_STATUSES: readonly DependencyStatus[] = ['standalone', 'needs-siblings', 'needs-review', 'blocked'];
+
 const WEIGHTS = { nameExact: 12, name: 8, description: 4, pack: 3, source: 2 };
 
 export class CatalogQuery {
   private readonly registry: Registry;
   private readonly plans = new Map<string, SelectionPlan>();
+  private entryCache: { generation: number; entries: Entry[] } | null = null;
 
   constructor(registry: Registry) {
     this.registry = registry;
@@ -94,16 +109,24 @@ export class CatalogQuery {
 
   // ---- Search ---------------------------------------------------------------
 
-  search(query: string, options: { kind?: 'skill' | 'pack'; source?: string; limit?: number } = {}): {
+  /**
+   * Ranked results. A cursor is `<generation>.<offset>`, so pages never mix two
+   * catalog states: once the ledger grows, an old cursor is refused.
+   */
+  search(query: string, options: SearchOptions = {}): {
     query: string;
     generation: number;
+    total: number;
+    nextCursor: string | null;
     results: Array<SkillHit | PackHit>;
   } {
+    const offset = this.cursorOffset(options.cursor);
     const terms = tokenize(query);
     const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
     const skills: SkillHit[] = [];
     for (const entry of this.entries()) {
       if (options.source && entry.observation.scan.source.id !== options.source && entry.observation.scan.source.alias !== options.source) continue;
+      if (options.host && !hostsOf(entry.observation.scan, entry.module.package).includes(options.host)) continue;
       const pack = packOf(entry.observation.scan, entry.module);
       const score = terms.length === 0 ? 1 : scoreFields(terms, entry.module.name, entry.module.description ?? '', pack?.name ?? '', entry.observation.scan.source.alias);
       if (score > 0) skills.push(this.skillHit(entry, score));
@@ -113,16 +136,32 @@ export class CatalogQuery {
       const scan = observation.scan;
       if (options.source && scan.source.id !== options.source && scan.source.alias !== options.source) continue;
       for (const pack of scan.packages.filter((item) => item.kind === 'pack')) {
+        if (options.host && !hostsOf(scan, pack.id).includes(options.host)) continue;
         const members = skills.filter((hit) => hit.pack?.id === pack.id);
         const own = terms.length === 0 ? 1 : scoreFields(terms, pack.name, '', '', scan.source.alias);
         const score = own + Math.max(0, ...members.map((hit) => hit.score)) * 0.9;
         if (score > 0) packs.push(this.packHit(observation, pack, members, score));
       }
     }
-    const results = [...(options.kind === 'pack' ? [] : skills), ...(options.kind === 'skill' ? [] : packs)]
-      .sort((a, b) => b.score - a.score || compareStrings(a.name, b.name) || compareStrings(a.id, b.id))
-      .slice(0, limit);
-    return { query, generation: this.generation, results };
+    const hits = [...(options.kind === 'pack' ? [] : skills), ...(options.kind === 'skill' || options.dependency ? [] : packs)]
+      .filter((hit) => !options.dependency || (hit.kind === 'skill' && hit.dependency.status === options.dependency))
+      .sort((a, b) => b.score - a.score || compareStrings(a.name, b.name) || compareStrings(a.id, b.id));
+    const end = offset + limit;
+    return {
+      query,
+      generation: this.generation,
+      total: hits.length,
+      nextCursor: end < hits.length ? `${this.generation}.${end}` : null,
+      results: hits.slice(offset, end),
+    };
+  }
+
+  private cursorOffset(cursor: string | undefined): number {
+    if (cursor === undefined) return 0;
+    const match = /^(\d{1,15})\.(\d{1,15})$/.exec(cursor);
+    if (!match) throw new ScanError('invalid-input', 'Malformed search cursor.');
+    if (Number(match[1]) !== this.generation) throw new ScanError('conflict', 'The catalog changed since this cursor was issued. Search again.');
+    return Number(match[2]);
   }
 
   // ---- Detail ---------------------------------------------------------------
@@ -209,6 +248,32 @@ export class CatalogQuery {
     });
   }
 
+  /** What changed in one skill between two observed digests. Metadata only. */
+  diff(id: string, from: string, to: string) {
+    const load = (digest: string) => {
+      const version = this.registry.versions.get(id)?.find((item) => item.digest === digest);
+      if (!version) return null;
+      const observation = this.registry.observations.get(version.observations[0]) as Observation;
+      return { observation, module: observation.scan.modules.find((item) => item.id === id) as ModuleRecord };
+    };
+    const before = load(from);
+    const after = load(to);
+    if (!before || !after) return null;
+    const files = (module: ModuleRecord) => new Map([...module.files, ...module.sharedFiles].map((file) => [file.path, file.sha256]));
+    const mentions = (side: NonNullable<ReturnType<typeof load>>) =>
+      side.observation.scan.dependencies.filter((edge) => edge.from === id).map((edge) => `${edge.relation} ${edge.targetName} (${edge.status})`);
+    return {
+      id,
+      generation: this.generation,
+      from: { digest: from, revision: revisionOf(before.observation) },
+      to: { digest: to, revision: revisionOf(after.observation) },
+      files: diffMaps(files(before.module), files(after.module)),
+      dependencies: diffLists(mentions(before), mentions(after)),
+      capabilityHints: diffLists(before.module.capabilityHints.map((hint) => hint.capability), after.module.capabilityHints.map((hint) => hint.capability)),
+      executables: diffLists(before.module.executables, after.module.executables),
+    };
+  }
+
   sources() {
     return [...this.registry.sources.values()].map((source) => {
       const observations = [...this.registry.observations.values()].filter((item) => item.scan.source.id === source.id);
@@ -274,6 +339,11 @@ export class CatalogQuery {
 
   /** One entry per skill ever observed. Partial or stale scans never hide an entry. */
   private entries(): Entry[] {
+    if (this.entryCache?.generation !== this.generation) this.entryCache = { generation: this.generation, entries: this.buildEntries() };
+    return this.entryCache.entries;
+  }
+
+  private buildEntries(): Entry[] {
     const entries: Entry[] = [];
     const seen = new Set<string>();
     for (const source of this.registry.sources.values()) {
@@ -417,6 +487,20 @@ function explainUnresolved(key: string, edge: DependencyRecord | undefined) {
 function packOf(scan: ScanResult, module: ModuleRecord): PackageRecord | null {
   const pack = scan.packages.find((item) => item.id === module.package);
   return pack && pack.kind === 'pack' ? pack : null;
+}
+
+function hostsOf(scan: ScanResult, packageId: string): string[] {
+  return scan.distribution.flatMap((item) => (item.package === packageId && item.target === 'native-plugin' && item.host ? [item.host] : []));
+}
+
+function diffLists(before: string[], after: string[]): { added: string[]; removed: string[] } {
+  const minus = (a: string[], b: string[]) => [...new Set(a)].filter((item) => !b.includes(item)).sort(compareStrings);
+  return { added: minus(after, before), removed: minus(before, after) };
+}
+
+function diffMaps(before: Map<string, string | null>, after: Map<string, string | null>) {
+  const changed = [...after.keys()].filter((key) => before.has(key) && before.get(key) !== after.get(key)).sort(compareStrings);
+  return { ...diffLists([...before.keys()], [...after.keys()]), changed };
 }
 
 function sourceOf(scan: ScanResult): SourceSummary {

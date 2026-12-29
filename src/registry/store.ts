@@ -1,16 +1,21 @@
 // File-backed registry store. Layout under the data directory:
 //
-//   ledger.jsonl                  append-only change events (the change feed)
+//   ledger.jsonl                  append-only change events, one JSON array per ingest
 //   objects/observations/<h>.json write-once dbg.scan/v1 documents
 //   objects/ancestry/<h>.json     write-once ancestry evidence
 //   objects/reviews/<h>.json      write-once digest reviews
 //
 // Object names are SHA-256 hashes of their bytes, so re-ingesting the same
 // scan finds the same object and records nothing new. State is rebuilt by
-// replaying the ledger; no file is ever rewritten.
+// replaying the ledger; recorded events and objects are never rewritten.
+//
+// One ledger line is one ingest. Its objects are synced to disk first, then the
+// line is appended and synced. A line without its newline was interrupted, so it
+// never happened: readers ignore it and the next writer cuts it off.
 
-import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, truncate } from 'node:fs/promises';
 import { join } from 'node:path';
+import { acquireLock, errno, syncDirectory, writeFileAtomic, type Lock } from '../fs/durable.ts';
 import { ScanError } from '../scanner/errors.ts';
 import { compareStrings, sha256Hex } from '../scanner/hash.ts';
 import { serializeScan } from '../scanner/scan.ts';
@@ -69,27 +74,62 @@ export class Registry {
   /** `source qualifiedRef` for tags → first commit observed. */
   private readonly tagCommits = new Map<string, string>();
   private queue: Promise<unknown> = Promise.resolve();
+  /** Length of the ledger's committed bytes. */
+  private ledgerBytes = 0;
+  private lock: Lock | null = null;
 
   private constructor(dir: string) {
     this.dir = dir;
   }
 
-  static async open(dir: string): Promise<Registry> {
+  /**
+   * Replays the ledger. The default is read-only and takes no lock. A writer
+   * holds the directory's lock until `close()`.
+   */
+  static async open(dir: string, options: { write?: boolean } = {}): Promise<Registry> {
     const registry = new Registry(dir);
-    for (const kind of ['observations', 'ancestry', 'reviews']) await mkdir(join(dir, 'objects', kind), { recursive: true });
-    let text = '';
+    if (options.write) registry.lock = await acquireLock(join(dir, 'writer.lock'), 'this registry');
     try {
-      text = await readFile(join(dir, 'ledger.jsonl'), 'utf8');
+      await registry.replay();
+      return registry;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await registry.close();
+      throw error;
     }
-    for (const line of text.split('\n')) {
+  }
+
+  /** Waits for queued writes and releases the writer lock. Reads keep working. */
+  async close(): Promise<void> {
+    await this.queue;
+    const lock = this.lock;
+    this.lock = null;
+    await lock?.release();
+  }
+
+  private async replay(): Promise<void> {
+    let bytes = Buffer.alloc(0);
+    try {
+      bytes = await readFile(this.ledgerPath);
+    } catch (error) {
+      if (errno(error) !== 'ENOENT') throw error;
+    }
+    this.ledgerBytes = bytes.lastIndexOf(0x0a) + 1;
+    if (this.lock && this.ledgerBytes < bytes.length) await truncate(this.ledgerPath, this.ledgerBytes);
+    const lines = bytes.toString('utf8', 0, this.ledgerBytes).split('\n');
+    for (const [index, line] of lines.entries()) {
       if (line.trim() === '') continue;
-      const event = JSON.parse(line) as ChangeEvent;
-      if (event.seq !== registry.events.length + 1) throw new ScanError('invalid-input', 'The registry ledger is out of sequence.');
-      await registry.apply(event);
+      const value = parseJson(line, `registry ledger line ${index + 1}`);
+      for (const event of (Array.isArray(value) ? value : [value]) as ChangeEvent[]) {
+        if (event?.schemaVersion !== CHANGE_SCHEMA_VERSION || event.seq !== this.events.length + 1) {
+          throw new ScanError('integrity', `The registry ledger is damaged at line ${index + 1}.`);
+        }
+        await this.apply(event);
+      }
     }
-    return registry;
+  }
+
+  private get ledgerPath(): string {
+    return join(this.dir, 'ledger.jsonl');
   }
 
   get generation(): number {
@@ -111,7 +151,12 @@ export class Registry {
 
   // -------------------------------------------------------------------------
 
+  private requireWriter(): void {
+    if (!this.lock) throw new ScanError('invalid-input', 'This registry was opened read-only.');
+  }
+
   private async ingestNow(input: ScanResult | string, ancestry: AncestryEvidence | null): Promise<IngestResult> {
+    this.requireWriter();
     const scan = normalizeScan(typeof input === 'string' ? parseJson(input, 'scan') : input);
     const text = serializeScan(scan);
     const id = `obs:${sha256Hex(text)}`;
@@ -150,21 +195,24 @@ export class Registry {
         }
       }
     }
-    if (evidence && this.ancestry.get(ancestryKeyOf(evidence))?.id !== evidence.id) {
+    const newEvidence = evidence !== null && this.ancestry.get(ancestryKeyOf(evidence))?.id !== evidence.id;
+    if (evidence && newEvidence) {
       await this.writeObject('ancestry', evidence.id, `${JSON.stringify(stripId(evidence), null, 2)}\n`);
       pending.push({ type: 'ancestry-recorded', evidence: evidence.id, source: evidence.source, base: evidence.base, head: evidence.head, status: evidence.status });
     }
-    // Commit the observation first so the pointer decision sees it.
-    const recorded = await this.commit(pending);
-
     // A duplicate is re-evaluated only when it brings new ancestry evidence.
-    const evaluate = channel !== null && (!duplicate || (evidence !== null && recorded.some((event) => event.type === 'ancestry-recorded')));
-    if (evaluate) recorded.push(...(await this.commit(this.decidePointer(id, channel as string, scan, duplicate))));
-    return { observation: id, duplicate, events: recorded };
+    if (channel !== null && (!duplicate || newEvidence)) pending.push(...this.decidePointer(id, channel, scan, duplicate, evidence));
+    return { observation: id, duplicate, events: await this.commit(pending) };
   }
 
   /** The pointer rules. See docs/registry.md, "When the current pointer advances". */
-  private decidePointer(id: string, channel: string, scan: ScanResult, duplicate: boolean): NewChangeEvent[] {
+  private decidePointer(
+    id: string,
+    channel: string,
+    scan: ScanResult,
+    duplicate: boolean,
+    offered: (AncestryEvidence & { id: string }) | null,
+  ): NewChangeEvent[] {
     const current = this.pointers.get(channel) ?? null;
     const candidate = { observation: id, commit: scan.revision.commit };
     const source = scan.source.id;
@@ -185,7 +233,8 @@ export class Registry {
     if (!current) return [this.advance(channel, scan, null, candidate, 'first-complete-observation', null)];
     if (current.commit === scan.revision.commit) return [this.advance(channel, scan, current, candidate, 'same-commit', null)];
 
-    const evidence = this.ancestry.get(ancestryKey(source, current.commit, scan.revision.commit));
+    const key = ancestryKey(source, current.commit, scan.revision.commit);
+    const evidence = offered && ancestryKeyOf(offered) === key ? offered : this.ancestry.get(key);
     if (!evidence) {
       return hold('order-unproven', 'No upstream comparison shows that this commit descends from the current one. Commit dates are not used as proof.');
     }
@@ -236,6 +285,7 @@ export class Registry {
   }
 
   private async recordReviewNow(input: ReviewRecord): Promise<ChangeEvent | null> {
+    this.requireWriter();
     const review = validateReview(input);
     if (this.reviews.has(review.id)) return null;
     await this.writeObject('reviews', review.id, reviewText(review));
@@ -243,11 +293,24 @@ export class Registry {
     return event;
   }
 
-  /** Append events to the ledger, then apply them. */
+  /** Append one line of events to the ledger, sync it, then apply them. */
   private async commit(pending: NewChangeEvent[]): Promise<ChangeEvent[]> {
     if (pending.length === 0) return [];
     const events = pending.map((event, index) => ({ schemaVersion: CHANGE_SCHEMA_VERSION, seq: this.events.length + index + 1, ...event }) as ChangeEvent);
-    await appendFile(join(this.dir, 'ledger.jsonl'), events.map((event) => `${JSON.stringify(event)}\n`).join(''), 'utf8');
+    const line = Buffer.from(`${JSON.stringify(events)}\n`, 'utf8');
+    const created = this.ledgerBytes === 0;
+    const handle = await open(this.ledgerPath, 'a');
+    try {
+      await handle.writeFile(line);
+      await handle.sync();
+    } catch (error) {
+      await handle.truncate(this.ledgerBytes); // drop a half-written line, e.g. on a full disk
+      throw error;
+    } finally {
+      await handle.close();
+    }
+    if (created) await syncDirectory(this.dir);
+    this.ledgerBytes += line.length;
     for (const event of events) await this.apply(event);
     return events;
   }
@@ -286,6 +349,9 @@ export class Registry {
         break;
       }
       case 'pointer-advanced':
+        if (this.observations.get(event.to.observation)?.channel !== event.channel || (event.from?.observation ?? null) !== (this.pointers.get(event.channel)?.observation ?? null)) {
+          throw new ScanError('integrity', `Registry event ${event.seq} moves a pointer from a state the ledger does not show.`);
+        }
         this.pointers.set(event.channel, { ...event.to, seq: event.seq });
         for (const id of event.modules.removed) this.removed.set(id, event.seq);
         for (const module of (this.observations.get(event.to.observation) as Observation).scan.modules) this.removed.delete(module.id);
@@ -293,8 +359,15 @@ export class Registry {
       case 'review-recorded':
         this.reviews.set(event.review, validateReview(parseJson(await this.readObject('reviews', event.review), 'stored review') as ReviewRecord));
         break;
-      default:
+      case 'version-observed':
+        if (!this.versions.get(event.module)?.some((version) => version.digest === event.digest)) {
+          throw new ScanError('integrity', `Registry event ${event.seq} names a version that no recorded scan contains.`);
+        }
         break;
+      case 'pointer-held':
+        break;
+      default:
+        throw new ScanError('integrity', 'The registry ledger has an event type this version does not know. Update dbg-skills.');
     }
   }
 
@@ -304,20 +377,23 @@ export class Registry {
     return join(this.dir, 'objects', kind, `${hex}.json`);
   }
 
+  /** The name is the hash of the bytes, so replacing a damaged leftover is safe. */
   private async writeObject(kind: string, id: string, text: string): Promise<void> {
     const path = this.objectPath(kind, id);
-    try {
-      await writeFile(path, text, { encoding: 'utf8', flag: 'wx' });
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-      // Left by an interrupted ingest. Same name means same bytes, unless the file was damaged.
-      if ((await readFile(path, 'utf8')) !== text) throw new ScanError('invalid-input', `Stored object ${id} does not match its name.`);
-    }
+    if ((await readFile(path, 'utf8').catch(() => null)) === text) return;
+    await mkdir(join(this.dir, 'objects', kind), { recursive: true });
+    await writeFileAtomic(path, text);
   }
 
   private async readObject(kind: string, id: string): Promise<string> {
-    const text = await readFile(this.objectPath(kind, id), 'utf8');
-    if (`${id.slice(0, id.indexOf(':'))}:${sha256Hex(text)}` !== id) throw new ScanError('invalid-input', `Stored object ${id} does not match its name.`);
+    let text: string;
+    try {
+      text = await readFile(this.objectPath(kind, id), 'utf8');
+    } catch (error) {
+      if (errno(error) === 'ENOENT') throw new ScanError('integrity', `Stored object ${id} is missing.`);
+      throw error;
+    }
+    if (`${id.slice(0, id.indexOf(':'))}:${sha256Hex(text)}` !== id) throw new ScanError('integrity', `Stored object ${id} does not match its name.`);
     return text;
   }
 }

@@ -9,6 +9,7 @@ npm ci              # dev dependencies: typescript and @types/node
 npm test            # offline; must pass before every commit
 npm run typecheck
 npm run package     # plugin ZIPs in dist/
+npm run demo        # local catalog on http://127.0.0.1:4173/
 npm run test:live   # network: pinned upstream check, optional
 ```
 
