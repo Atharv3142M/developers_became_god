@@ -6,6 +6,7 @@
 | [License evidence](license-evidence.md) | The `dbg-skills license` command and the `dbg.license/v1` contract | Works now |
 | [Local registry](registry.md) | The catalog demo, storage, pointer rules and read API ([OpenAPI](openapi.json)) | Works now, on one machine |
 | [Install skills in a project](project.md) | The `dbg-skills` project commands, the lock, recovery and host evidence | Works now, from a clone |
+| [Signed approvals and revocations](trust.md) | The `dbg-skills trust` commands, the signed formats and key rotation | Works now, but no signer publishes a list |
 | [npm README](npm-readme.md) | The README inside the npm package | Built and tested, not published |
 | [Distribution](distribution.md) | Installing the preview plugin in each host, and packaging it | Works now |
 | [Pack fixtures](pack-fixtures.md) | Synthetic and pinned test cases for dependency resolution | Works now, except the capability and installed-pack rows |

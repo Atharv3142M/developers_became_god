@@ -14,6 +14,8 @@ import { join } from 'node:path';
 import { acquireLock, errno, isTemporaryFor, syncDirectory, writeFileAtomic } from '../fs/durable.ts';
 import { ScanError } from '../scanner/errors.ts';
 import type { SourceProvider } from '../scanner/types.ts';
+import type { TrustState } from '../trust/store.ts';
+import { revokedSkills } from './revoked.ts';
 import { ContentStore, installPathReason, lockedBytes, privilegesOf } from './content.ts';
 import { diffLocks, inspectPath } from './disk.ts';
 import { HOST_IDS, HOSTS } from './hosts.ts';
@@ -29,6 +31,8 @@ export interface ApplyContext {
   cache: ContentStore;
   /** Null for an offline run. */
   provider: SourceProvider | null;
+  /** What this user's trusted signer revoked. Null when no signer is trusted. */
+  trust?: TrustState | null;
   /** Called after each durable step. Tests use it to stop the process there. */
   onStep?: (step: string) => void;
 }
@@ -43,6 +47,7 @@ export interface ApplyResult {
 /** Applies exactly the plan the user looked at, or nothing. */
 export async function applyPlan(context: ApplyContext, plan: ProjectPlan): Promise<ApplyResult> {
   if (plan.status === 'blocked') throw new ScanError('invalid-input', 'This plan is blocked and cannot be applied.');
+  assertNotRevoked(context, plan.lock);
   return exclusive(context, async (recovered) => {
     const { text, lock } = await readLock(context.root);
     const changes = await diffLocks(context.root, lock, plan.lock);
@@ -65,6 +70,7 @@ export async function restore(context: ApplyContext): Promise<ApplyResult> {
   return exclusive(context, async (recovered) => {
     const { text, lock } = await readLock(context.root);
     if (!lock) throw new ScanError('not-found', `No ${LOCK_FILE} here, so there is nothing to restore.`);
+    assertNotRevoked(context, lock);
     const changes = await diffLocks(context.root, lock, lock);
     if (changes.conflicts.length > 0) throw new ScanError('conflict', changes.conflicts.map((item) => item.message).join(' '));
     await run(context, text, text, changes.operations, lock);
@@ -81,6 +87,7 @@ export async function revert(context: ApplyContext, options: { dryRun?: boolean 
     if (target !== null && typeof target !== 'string') throw new ScanError('invalid-input', `${PREVIOUS} is damaged.`);
     const { text, lock } = await readLock(context.root);
     const next = target === null ? null : validateLock(parseJson(target, PREVIOUS));
+    if (next) assertNotRevoked(context, next);
     const changes = await diffLocks(context.root, lock, next);
     if (changes.conflicts.length > 0) throw new ScanError('conflict', changes.conflicts.map((item) => item.message).join(' '));
     return { text, target, next, changes };
@@ -109,6 +116,12 @@ export async function assertNoJournal(root: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+
+/** An old plan, lock or undo cannot bring a revoked skill back. */
+function assertNotRevoked(context: ApplyContext, lock: ProjectLock): void {
+  const revoked = revokedSkills(lock, context.trust ?? null);
+  if (revoked.length > 0) throw new ScanError('integrity', `${revoked.map((item) => item.message).join(' ')} Nothing was changed.`);
+}
 
 async function exclusive<T>(context: ApplyContext, work: (recovered: boolean) => Promise<T>): Promise<T> {
   const { root } = context;
