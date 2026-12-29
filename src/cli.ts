@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// dbg-skills scan <owner/name | https://github.com/owner/name> --ref <ref>
-//   [--recipe <file>] [--select <skill>[,<skill>]] [--previous <scan.json>] [--output <file>]
+// dbg-skills: `scan` and the project commands. `registry` has its own help.
 
 import { realpathSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { PROJECT_COMMANDS, PROJECT_USAGE, projectMain } from './project/cli.ts';
 import { GitHubProvider } from './providers/github.ts';
+import { main as registryMain } from './registry/cli.ts';
 import { ScanError, toSafeError } from './scanner/errors.ts';
 import { scanRepository, serializeScan } from './scanner/scan.ts';
 import type { Recipe, ScanResult, SourceProvider } from './scanner/types.ts';
@@ -24,9 +25,15 @@ Options:
   --previous <file>    Earlier scan of this source, to compare and dedupe.
   --output <file>      Write JSON to a file instead of stdout.
 
+${PROJECT_USAGE}
+
+Registry commands: dbg-skills registry --help
+
 Set GITHUB_TOKEN to raise the GitHub API rate limit.`;
 
 export async function main(argv: string[], provider?: SourceProvider): Promise<number> {
+  if (argv[0] === 'registry') return registryMain(argv.slice(1));
+  if (PROJECT_COMMANDS.includes(argv[0]) && !argv.includes('--help') && !argv.includes('-h')) return projectMain(argv, provider);
   let parsed;
   try {
     parsed = parseArgs({

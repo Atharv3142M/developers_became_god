@@ -21,11 +21,16 @@ export async function syncDirectory(dir: string): Promise<void> {
   }
 }
 
+/** Matches the temporary names `writeFileAtomic` can leave behind after a crash. */
+export function isTemporaryFor(name: string, target: string): boolean {
+  return name.startsWith(`${target}.`) && /^[0-9a-f]{12}\.tmp$/.test(name.slice(target.length + 1));
+}
+
 /** Writes a sibling temporary file, syncs it, then renames it over `path`. */
-export async function writeFileAtomic(path: string, data: string | Uint8Array): Promise<void> {
+export async function writeFileAtomic(path: string, data: string | Uint8Array, mode = 0o666): Promise<void> {
   const temporary = `${path}.${randomBytes(6).toString('hex')}.tmp`;
   try {
-    const handle = await open(temporary, 'wx');
+    const handle = await open(temporary, 'wx', mode);
     try {
       await handle.writeFile(data);
       await handle.sync();

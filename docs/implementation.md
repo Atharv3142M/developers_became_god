@@ -14,6 +14,8 @@ Persist observations and versioned package artifacts. Add search and filters for
 
 ## PR 3 · Project installer and agent adapters
 
+**First slice, done:** saved plans, a lock, offline restore, undo and crash recovery for Claude Code and Codex. See [Install skills in a project](project.md). Still open: an explicit call in Codex, host tests on Windows and macOS, and importing other tools' lock files.
+
 Add CLI plan, apply, doctor and revert. Support one approved standalone artifact and one full dependency group. Provide a lock, a dry-run diff, conflict detection and recovery from interruption. Verify Codex and Claude Code in fresh sessions and record separately whether discovery, explicit invocation and automatic activation occurred. Native upstream plugins remain separate install targets.
 
 ## PR 4 · Live marketplace plugin

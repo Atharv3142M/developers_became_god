@@ -4,8 +4,9 @@
 | --- | --- | --- |
 | [Scanner output](scanner-output.md) | The `dbg-skills scan` command and the `dbg.scan/v1` contract | Works now |
 | [Local registry](registry.md) | The catalog demo, storage, pointer rules and read API ([OpenAPI](openapi.json)) | Works now, on one machine |
+| [Install skills in a project](project.md) | The `dbg-skills` project commands, the lock, recovery and host evidence | Works now, from a clone |
 | [Distribution](distribution.md) | Installing the preview plugin in each host, and packaging it | Works now |
-| [Pack fixtures](pack-fixtures.md) | Synthetic and pinned test cases for dependency resolution | Works now, except the installer rows |
+| [Pack fixtures](pack-fixtures.md) | Synthetic and pinned test cases for dependency resolution | Works now, except the capability and installed-pack rows |
 | [Development status](development-status.md) | What is merged, in review, blocked and next | Updated each milestone |
 | [Release checklist](release-checklist.md) | Checks before a tag, and the owner's decisions | Reference |
 | [Implementation milestones](implementation.md) | The order of work | Plan |

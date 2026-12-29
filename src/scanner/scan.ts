@@ -68,7 +68,7 @@ const VENDORED_SEGMENTS = new Set(['node_modules', 'vendor', 'dist', 'build', 'o
 const EXAMPLE_SEGMENTS = new Set([
   'example', 'examples', 'fixture', 'fixtures', '__fixtures__', 'test', 'tests', 'testdata', 'archive', 'archived',
 ]);
-const SCRIPT_EXTENSIONS = /\.(sh|bash|zsh|ps1|cmd|bat|js|cjs|mjs|ts|py|rb|pl)$/i;
+export const SCRIPT_EXTENSIONS = /\.(sh|bash|zsh|ps1|cmd|bat|js|cjs|mjs|ts|py|rb|pl)$/i;
 const MAX_EVIDENCE = 5;
 
 interface SkillCandidate {

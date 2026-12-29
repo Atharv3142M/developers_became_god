@@ -24,5 +24,14 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 
 ## Not verified
 
-- Codex running an installed skill. That needs a signed-in Codex account.
+- Codex running an installed skill. That needs a signed-in Codex account. Codex does list it.
+- Either host on Windows or macOS with a skill installed by `dbg-skills`. CI covers the file operations there.
+- `npm run test:live`. It could not reach GitHub's API without hitting the anonymous rate limit. Run the **Live scan** workflow after #3 merges.
 - Any store submission.
+
+## Next
+
+1. Build JavaScript for an npm package. Node.js does not run TypeScript from inside `node_modules`, so a published `dbg-skills` needs compiled files.
+2. Collect license evidence in the scanner (`dbg.scan/v2`), then filter by it in the registry.
+3. Write reviewed recipes for the Superpowers skills, so a real multi-skill slice can be installed.
+4. Read `skills-lock.json` and GitHub CLI skill metadata for migration previews.

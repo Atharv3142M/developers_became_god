@@ -2,7 +2,7 @@
 
 A planned public registry and local project manager for coding-agent skills. The registry will track upstream changes. The project manager will resolve compatible skills and packs into pinned installs.
 
-**Starter status.** This repo ships a skills-only preview called **Plan Project Skills**, plus GitHub-hosted marketplace manifests for Claude and Codex. The preview recommends a short skill list or helps compare an individual skill with a full plugin. The live registry, automated router and installer are implementation milestones.
+**Starter status.** This repo ships a skills-only preview called **Plan Project Skills**, plus GitHub-hosted marketplace manifests for Claude and Codex. The preview recommends a short skill list or helps compare an individual skill with a full plugin. A local registry demo and a project installer work from a clone of this repository. A hosted registry, automatic skill selection and a published package do not exist yet.
 
 ## Install the preview
 
@@ -39,6 +39,18 @@ npm run demo
 ```
 
 Open http://127.0.0.1:4173/#q=debugging. The local catalog is built from pinned scans of Superpowers, Addy Osmani's Agent Skills and this repository. Results show each skill's source, pinned commit and dependency status, plus whether it is an individual skill or part of a pack. Open `plan-project-skills` for the steps to load it in Claude Code from a disposable folder. The demo needs Node.js 22.18+ and no accounts or network. Details, the read API and the rules for moving a branch's current version are in [Local registry](docs/registry.md).
+
+## Install skills in a project
+
+From a clone, `npm install --global .` adds the `dbg-skills` command. Then, in your project:
+
+```sh
+dbg-skills init
+dbg-skills plan Atharv3142M/developers_became_god --ref main --skill plan-project-skills --output plan.json
+dbg-skills apply plan.json
+```
+
+The plan shows every file before anything is written. The lock pins exact bytes for Claude Code and Codex, `dbg-skills restore` recreates them on another machine, and `dbg-skills revert` undoes the last change. See [Install skills in a project](docs/project.md).
 
 ## Develop
 
