@@ -11,7 +11,7 @@ import type { Recipe, SourceProvider } from '../scanner/types.ts';
 import { defaultCache } from './content.ts';
 import { HOST_IDS, HOSTS } from './hosts.ts';
 import { checkHosts, parseJson, readLock, readProjectFile } from './lock.ts';
-import { invocationHelp, parsePlan, planChange, type Change } from './plan.ts';
+import { invocationHelp, licenseText, parsePlan, planChange, type Change } from './plan.ts';
 import { checkUpstream, detectHosts, doctor, fileStates } from './status.ts';
 import { applyPlan, recover, restore, revert, type ApplyResult } from './transaction.ts';
 import { CONFIG_FILE, CONFIG_SCHEMA_VERSION, type Operation, type ProjectConfig, type ProjectPlan } from './types.ts';
@@ -198,7 +198,7 @@ async function list(root: string): Promise<Output> {
   const files = await fileStates(root, lock);
   const lines = lock.sources.flatMap((source) => [
     `${source.alias} ${source.requestedRef} (${source.commit})`,
-    ...source.skills.map((skill) => `  ${skill.name}${skill.requested ? '' : ' (required by another skill)'}${skill.privileges.length > 0 ? ` [${skill.privileges.join('; ')}]` : ''}`),
+    ...source.skills.map((skill) => `  ${skill.name}${skill.requested ? '' : ' (required by another skill)'}${skill.privileges.length > 0 ? ` [${skill.privileges.join('; ')}]` : ''}\n    license evidence: ${licenseText(skill.license)}`),
   ]);
   const bad = files.filter((file) => file.state !== 'ok');
   return { code: bad.length > 0 ? 3 : 0, json: { sources: lock.sources, files }, text: [...lines, ...bad.map((file) => `${file.path}: ${file.state}`)].join('\n') };
@@ -221,7 +221,7 @@ function describePlan(plan: ProjectPlan, output: string | undefined): string {
         '',
         'Skills after this change:',
         ...(plan.lock.sources.length === 0 ? ['  none'] : []),
-        ...plan.lock.sources.flatMap((source) => source.skills.map((skill) => `  ${skill.name}${skill.requested ? '' : ' (required by another skill)'} from ${source.alias} at ${source.commit}${skill.privileges.length > 0 ? `\n    can also: ${skill.privileges.join('; ')}` : ''}`)),
+        ...plan.lock.sources.flatMap((source) => source.skills.map((skill) => `  ${skill.name}${skill.requested ? '' : ' (required by another skill)'} from ${source.alias} at ${source.commit}\n    license evidence: ${licenseText(skill.license)}${skill.privileges.length > 0 ? `\n    can also: ${skill.privileges.join('; ')}` : ''}`)),
       ];
   lines.push(...plan.keptEdits.map((path) => `Kept: ${path} has your edits and stays as it is.`), ...plan.notes.map((note) => `Note: ${note}`));
   if (plan.status === 'ready') lines.push('', output ? `To apply it: dbg-skills apply ${output}` : 'Nothing was changed. Add --output <file> to save this plan and apply it.');
