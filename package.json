@@ -9,7 +9,7 @@
     "test:live": "node --test test/live/*.test.ts",
     "typecheck": "tsc -p .",
     "scan": "node src/cli.ts scan",
-    "package": "python scripts/package-plugin.py"
+    "package": "node scripts/package-plugin.ts"
   },
   "engines": {
     "node": ">=22.18"

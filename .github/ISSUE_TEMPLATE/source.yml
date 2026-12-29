@@ -1,0 +1,22 @@
+name: Source layout or pack recipe
+description: A public skill repository DBG should read better
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: Public GitHub repository and commit SHA
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What should DBG report?
+      description: For a dependency, link the file and line that show whether the sibling skill is required.
+    validations:
+      required: true
+  - type: checkboxes
+    id: publisher
+    attributes:
+      label: Publisher
+      options:
+        - label: I maintain this repository
