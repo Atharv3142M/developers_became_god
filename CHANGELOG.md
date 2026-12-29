@@ -4,6 +4,8 @@ Nothing has been released yet. Version 0.1.0 in the manifests is a preview.
 
 ## Unreleased
 
+- `npm run package:npm` compiles an installable npm package into `dist/npm/`. It is not published.
+- `dbg-skills registry` keeps its data in the current folder by default. It used to be the repository folder.
 - `dbg-skills` project commands: `init`, `plan`, `apply`, `restore`, `revert`, `recover`, `list`, `check` and `doctor`, for Claude Code and Codex.
 - `npm run demo`: a local registry and catalog with immutable versions, a change feed, version diffs and a read API.
 - Registry storage survives an interrupted write and allows one writer at a time.

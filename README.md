@@ -59,6 +59,6 @@ The plan shows every file before anything is written. The lock pins exact bytes 
 - Run `npm test` to check marketplace entries, plugin versions and bundled skill references, plus the offline scanner and registry tests.
 - Run `npm run scan -- <owner/name> --ref <ref>` to scan a public GitHub repository at one commit. The output contract is in [Scanner output](docs/scanner-output.md). `npm run test:live` checks the pinned Superpowers release over the network.
 - Run `npm run demo` for the local registry and catalog. `npm run registry -- ingest <scan.json>` records more scans. See [Local registry](docs/registry.md).
-- Run `npm run package` to export the two starter ZIPs. Use Node.js 22.18+. The scanner is TypeScript that Node runs directly, so `npm test` needs no npm dependencies. `npm install` adds TypeScript for `npm run typecheck`.
+- Run `npm run package` to export the two starter ZIPs. Use Node.js 22.18+. The scanner is TypeScript that Node runs directly, so only `npm run typecheck`, `npm run package:npm` and the npm package test need `npm ci` first. `npm run package:npm` compiles the installable npm package into `dist/npm/`. It is not published.
 
 The GitHub manifests use kebab-case identifiers. The repository retains the `developers_became_god` slug.

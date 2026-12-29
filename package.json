@@ -18,6 +18,7 @@
     "registry": "node src/registry/cli.ts",
     "seed:refresh": "node scripts/refresh-demo-seed.ts",
     "package": "node scripts/package-plugin.ts",
+    "package:npm": "node scripts/build-npm.ts",
     "dbg": "node src/cli.ts"
   },
   "engines": {

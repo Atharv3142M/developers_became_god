@@ -274,7 +274,7 @@ function renderTryIt(tryIt) {
     el('h3', { text: 'Try it in Claude Code' }),
     el('p', {}, tryIt.matchesReviewedDigest
       ? '✓ The copy in this checkout matches the reviewed digest exactly.'
-      : `⚠ The copy in this checkout does not match the reviewed digest (local ${tryIt.localDigest ?? 'unreadable'}). Check out the reviewed commit first.`),
+      : `⚠ The copy in this checkout does not match the reviewed digest (local ${tryIt.localDigest}). Check out the reviewed commit first.`),
     el('ol', {}, tryIt.steps.map((step) => el('li', {}, step.title, el('pre', { text: step.command })))),
     el('p', {}, el('strong', { text: 'How to confirm it loaded' })),
     el('ul', { class: 'plain' }, tryIt.confirm.map((text) => el('li', { text }))),

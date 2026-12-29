@@ -5,6 +5,7 @@
 | [Scanner output](scanner-output.md) | The `dbg-skills scan` command and the `dbg.scan/v1` contract | Works now |
 | [Local registry](registry.md) | The catalog demo, storage, pointer rules and read API ([OpenAPI](openapi.json)) | Works now, on one machine |
 | [Install skills in a project](project.md) | The `dbg-skills` project commands, the lock, recovery and host evidence | Works now, from a clone |
+| [npm README](npm-readme.md) | The README inside the npm package | Built and tested, not published |
 | [Distribution](distribution.md) | Installing the preview plugin in each host, and packaging it | Works now |
 | [Pack fixtures](pack-fixtures.md) | Synthetic and pinned test cases for dependency resolution | Works now, except the capability and installed-pack rows |
 | [Development status](development-status.md) | What is merged, in review, blocked and next | Updated each milestone |

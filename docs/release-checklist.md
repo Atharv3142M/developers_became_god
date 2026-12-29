@@ -21,6 +21,7 @@ No runtime dependencies. Development only: `typescript` (Apache-2.0), `@types/no
 3. The version matches in `package.json` and all three plugin manifests.
 4. `claude plugin validate .` and `claude plugin validate ./plugins/developers-became-god --profile directory` pass.
 5. Both archives from `npm run package` install in a fresh profile. Record the host version and operating system.
-6. Every command in the README runs from a fresh clone.
-7. `CHANGELOG.md` names the changes, any migration and known limits.
-8. The release notes list the archive SHA-256 digests.
+6. `npm pack` in `dist/npm/`, after `npm run package:npm`, gives a package that installs in an empty project. The build sets `private: true`, so `npm publish` refuses. Change that, and add the license, only after the owner decides.
+7. Every command in the README runs from a fresh clone.
+8. `CHANGELOG.md` names the changes, any migration and known limits.
+9. The release notes list the archive SHA-256 digests.

@@ -8,7 +8,7 @@ The registry turns `dbg.scan/v1` documents from the [scanner](scanner-output.md)
 npm run demo
 ```
 
-The command ingests the bundled seed into `.dbg-registry/` and starts the catalog at **http://127.0.0.1:4173/**. Running it again ingests nothing new and prints `No new events`. Pass `-- --port 8080` to use another port. Delete `.dbg-registry/` to start over.
+The command ingests the bundled seed into `.dbg-registry/` and starts the catalog at **http://127.0.0.1:4173/**. Running it again ingests nothing new and prints `No new events`. Pass `-- --port 8080` to use another port. Delete `.dbg-registry/` to start over. The folder is created where you run the command, unless you pass `--data`.
 
 1. Open http://127.0.0.1:4173/#q=debugging. Results show skills and packs with their upstream source, pinned ref and commit, dependency status, and whether a skill is an individual skill or part of a pack. Superpowers appears both as a pack and through its `systematic-debugging` skill.
 2. Open `systematic-debugging`. It is marked **Needs review** because it mentions `test-driven-development` and `verification-before-completion`, and no reviewed recipe says whether they are required. The page lists the evidence lines, the supporting files, the hooks left to the native plugin, and both observed versions (v7.0.2 and v7.1.0).

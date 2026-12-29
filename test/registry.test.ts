@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { FixtureProvider, loadFixtureDirectory, textBytes, type FixtureFiles } from '../src/providers/fixture.ts';
 import { ingestSeed, SEED_MANIFEST } from '../src/registry/cli.ts';
 import { CatalogQuery, tokenize } from '../src/registry/query.ts';
-import { startServer } from '../src/registry/server.ts';
+import { startServer, tryItFor } from '../src/registry/server.ts';
 import { Registry } from '../src/registry/store.ts';
 import { ANCESTRY_SCHEMA_VERSION, type AncestryEvidence, type ChangeEvent } from '../src/registry/types.ts';
 import { scanRepository } from '../src/scanner/scan.ts';
@@ -317,6 +317,7 @@ test('the read API serves search, skill detail, versions, changes and the page',
     const detail = await get(`v1/skills/${encodeURIComponent(plan.id)}`);
     assert.equal(detail.status, 200);
     assert.equal(detail.body.tryIt.matchesReviewedDigest, true, 'the checked-out skill is the reviewed digest');
+    assert.equal(await tryItFor(detail.body.reviewRecord, detail.body.digest, join(tmpdir(), 'no-such-checkout')), null, 'no steps without the local files');
     assert.match(detail.body.tryIt.steps[1].command, /^claude --plugin-dir "/);
     const versions = await get(`v1/skills/${encodeURIComponent('github:1073224795:skills/systematic-debugging')}/versions`);
     assert.equal(versions.body.versions.length, 2);

@@ -14,6 +14,7 @@ Updated 2026-12-29. Pull request descriptions hold the test output for each chan
 | 1 | `claude/project-thread-o12bu3` | CI, Node-only packaging and contributor docs |
 | 2 | `claude/registry-foundation` | Local registry demo, with crash-safe storage and a stricter read API |
 | 3 | `claude/local-lifecycle` | Plan, apply, frozen restore and revert for a project |
+| 4 | `claude/npm-package` | Compiled npm package, not published |
 
 Older branches: `claude/project-thread-op2zvf` holds the original registry commit, which branch 2 keeps in its history. `claude/project-thread-l8c45t` has the same tree as the merge of #1, so nothing in it is missing from `main`.
 
@@ -31,7 +32,6 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 
 ## Next
 
-1. Build JavaScript for an npm package. Node.js does not run TypeScript from inside `node_modules`, so a published `dbg-skills` needs compiled files.
-2. Collect license evidence in the scanner (`dbg.scan/v2`), then filter by it in the registry.
-3. Write reviewed recipes for the Superpowers skills, so a real multi-skill slice can be installed.
-4. Read `skills-lock.json` and GitHub CLI skill metadata for migration previews.
+1. Collect license evidence in the scanner (`dbg.scan/v2`), then filter by it in the registry.
+2. Write reviewed recipes for the Superpowers skills, so a real multi-skill slice can be installed.
+3. Read `skills-lock.json` and GitHub CLI skill metadata for migration previews.

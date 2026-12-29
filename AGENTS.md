@@ -1,6 +1,6 @@
 # Working in this repository
 
-DBG is a commit-pinned scanner for coding-agent skills. A local registry and a project-level installer are built on it. Node.js 22.18+ runs the TypeScript directly. There is no build step and there are no runtime dependencies.
+DBG is a commit-pinned scanner for coding-agent skills. A local registry and a project-level installer are built on it. Node.js 22.18+ runs the TypeScript directly. There are no runtime dependencies, and no build step except for the npm package.
 
 ## Commands
 
@@ -9,6 +9,7 @@ npm ci              # dev dependencies: typescript and @types/node
 npm test            # offline; must pass before every commit
 npm run typecheck
 npm run package     # plugin ZIPs in dist/
+npm run package:npm # compiled npm package in dist/npm/
 npm run demo        # local catalog on http://127.0.0.1:4173/
 npm run test:live   # network: pinned upstream check, optional
 ```

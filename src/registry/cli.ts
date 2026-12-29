@@ -14,7 +14,7 @@ import { REPO_ROOT, startServer } from './server.ts';
 import { channelOf, Registry } from './store.ts';
 import { ANCESTRY_SCHEMA_VERSION, SEED_SCHEMA_VERSION, type AncestryEvidence, type ReviewRecord, type SeedManifest } from './types.ts';
 
-export const DEFAULT_DATA_DIR = join(REPO_ROOT, '.dbg-registry');
+const DEFAULT_DATA_DIR = '.dbg-registry';
 export const SEED_MANIFEST = join(REPO_ROOT, 'demo', 'seed', 'manifest.json');
 
 const USAGE = `Usage: dbg-skills registry <command> [options]
@@ -27,7 +27,7 @@ Commands:
   serve                      Serve the read API and catalog page.
 
 Options:
-  --data <dir>               Registry directory (default: .dbg-registry in this repository).
+  --data <dir>               Registry directory (default: .dbg-registry in the current folder).
   --ancestry <file>          With ingest: dbg.ancestry/v1 evidence for the scan.
   --fetch-ancestry           With ingest: ask GitHub whether the scan descends from the current pointer.
   --port <n>                 With serve or demo (default 4173). 0 picks a free port.

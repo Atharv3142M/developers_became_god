@@ -133,6 +133,8 @@ export async function tryItFor(review: ReviewRecord | null, digest: string | nul
   } catch {
     localDigest = null;
   }
+  // The npm package has no plugin folder, so there is nothing local to try.
+  if (!localDigest) return null;
   const pluginDir = join(repoRoot, ...plan.pluginDir.split('/'));
   return {
     host: plan.host,
