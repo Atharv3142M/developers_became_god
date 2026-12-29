@@ -1,0 +1,217 @@
+{
+  "schemaVersion": "dbg.recipe/v1",
+  "id": "superpowers-7.1.0",
+  "reviewedBy": "AI agent draft, not confirmed by a person",
+  "source": {
+    "repositoryId": 1073224795
+  },
+  "reviewedDigests": {
+    "skills/brainstorming": "sha256:2d82a8b71705b66337282f296cb48b95dac085f726a357c86b28738f13d6c864",
+    "skills/dispatching-parallel-agents": "sha256:a07f1c35d25cb21d078a48f42073d2da0df25d49ba034879f807ef5e686ff955",
+    "skills/executing-plans": "sha256:a290f270ab16a7944b3ef766bb48e2128721b7684a9481216049a038cac4ba95",
+    "skills/requesting-code-review": "sha256:fd74693b3ce47a759772819ccd36e25a85fa3baa341d14c7463df62ba6bcc066",
+    "skills/subagent-driven-development": "sha256:3612c20b74e03ce4884ae517461c4a9325018ee2282cb85c8069e295003cf812",
+    "skills/systematic-debugging": "sha256:ecb0e730cb58898c5939c40a6c287c4687dc7e5d2b614cccc769ccce799aeff8",
+    "skills/test-driven-development": "sha256:acf361b1743f444028ed8123f1ccf2df6e1d4dcca65b3f982aedb42f4f68ec44",
+    "skills/writing-plans": "sha256:d93a2053e5873a124180d05d9a6d5c67ebe16b037bb2daeee251737a3592111d",
+    "skills/writing-skills": "sha256:938597959508617984667cf6582d4ce519f56284a585efd69ed534a49d6319a4"
+  },
+  "edges": [
+    {
+      "from": "skills/brainstorming",
+      "to": "skills/writing-plans",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "SKILL.md step 4: once the design is approved, invoke writing-plans."
+    },
+    {
+      "from": "skills/executing-plans",
+      "to": "skills/finishing-a-development-branch",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "The last step of the skill."
+    },
+    {
+      "from": "skills/executing-plans",
+      "to": "skills/requesting-code-review",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "The final review uses its code-reviewer.md file."
+    },
+    {
+      "from": "skills/executing-plans",
+      "to": "skills/subagent-driven-development",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "scripts/task-start and scripts/task-done run scripts from its folder."
+    },
+    {
+      "from": "skills/executing-plans",
+      "to": "skills/systematic-debugging",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "Used when a step fails because the code is wrong."
+    },
+    {
+      "from": "skills/executing-plans",
+      "to": "skills/test-driven-development",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "Marked as a required sub-skill, loaded before the first task."
+    },
+    {
+      "from": "skills/executing-plans",
+      "to": "skills/using-git-worktrees",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "Setup uses it to create or check the isolated workspace."
+    },
+    {
+      "from": "skills/executing-plans",
+      "to": "skills/verification-before-completion",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "Marked as a required sub-skill for each completion claim."
+    },
+    {
+      "from": "skills/executing-plans",
+      "to": "skills/using-superpowers",
+      "type": "recommends",
+      "scope": "same-commit",
+      "note": "Points to its per-platform notes on subagent tools."
+    },
+    {
+      "from": "skills/executing-plans",
+      "to": "skills/writing-plans",
+      "type": "recommends",
+      "scope": "same-commit",
+      "note": "Names it as the usual origin of the plan. Any plan file works."
+    },
+    {
+      "from": "skills/requesting-code-review",
+      "to": "skills/executing-plans",
+      "type": "recommends",
+      "scope": "same-commit",
+      "note": "Says how that skill reviews its own work."
+    },
+    {
+      "from": "skills/requesting-code-review",
+      "to": "skills/subagent-driven-development",
+      "type": "recommends",
+      "scope": "same-commit",
+      "note": "Says how that skill reviews its own work."
+    },
+    {
+      "from": "skills/subagent-driven-development",
+      "to": "skills/finishing-a-development-branch",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "The last step of the skill."
+    },
+    {
+      "from": "skills/subagent-driven-development",
+      "to": "skills/requesting-code-review",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "The final review uses its code-reviewer.md file."
+    },
+    {
+      "from": "skills/subagent-driven-development",
+      "to": "skills/using-git-worktrees",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "Setup uses it to create or check the isolated workspace."
+    },
+    {
+      "from": "skills/subagent-driven-development",
+      "to": "skills/executing-plans",
+      "type": "recommends",
+      "scope": "same-commit",
+      "note": "The alternative when the host has no subagents or the user wants the work inline."
+    },
+    {
+      "from": "skills/systematic-debugging",
+      "to": "skills/test-driven-development",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "Phase 4 uses it to write the failing test."
+    },
+    {
+      "from": "skills/systematic-debugging",
+      "to": "skills/verification-before-completion",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "Phase 4 uses it before claiming success."
+    },
+    {
+      "from": "skills/test-driven-development",
+      "to": "skills/writing-skills",
+      "type": "recommends",
+      "scope": "same-commit",
+      "note": "Mentioned only for testing documents that instruct agents."
+    },
+    {
+      "from": "skills/writing-plans",
+      "to": "skills/executing-plans",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "One of the two ways to run the finished plan that the skill offers."
+    },
+    {
+      "from": "skills/writing-plans",
+      "to": "skills/subagent-driven-development",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "One of the two ways to run the finished plan that the skill offers."
+    },
+    {
+      "from": "skills/writing-plans",
+      "to": "skills/using-git-worktrees",
+      "type": "recommends",
+      "scope": "same-commit",
+      "note": "Background on where the workspace came from."
+    },
+    {
+      "from": "skills/writing-skills",
+      "to": "skills/test-driven-development",
+      "type": "requires",
+      "scope": "same-commit",
+      "note": "Marked as required background."
+    },
+    {
+      "from": "skills/writing-skills",
+      "to": "skills/systematic-debugging",
+      "type": "recommends",
+      "scope": "same-commit",
+      "note": "Appears only in an example of how to name another skill."
+    },
+    {
+      "from": "skills/writing-skills",
+      "to": "skills/using-superpowers",
+      "type": "recommends",
+      "scope": "same-commit",
+      "note": "Links to its Gemini CLI notes for a folder path."
+    },
+    {
+      "from": "skills/writing-skills",
+      "to": "skills/verification-before-completion",
+      "type": "recommends",
+      "scope": "same-commit",
+      "note": "Appears only in a list of example skills."
+    }
+  ],
+  "capabilities": {
+    "skills/dispatching-parallel-agents": [
+      "subagents"
+    ],
+    "skills/requesting-code-review": [
+      "subagents"
+    ],
+    "skills/subagent-driven-development": [
+      "subagents"
+    ],
+    "skills/writing-skills": [
+      "subagents"
+    ]
+  }
+}
