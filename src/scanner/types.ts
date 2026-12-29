@@ -116,6 +116,11 @@ export interface Recipe {
   id: string;
   reviewedBy: string;
   source: { repositoryId?: number; alias?: string };
+  /**
+   * Module path → the digest that was read for this review. When present, the
+   * rules of a module with any other digest are not used.
+   */
+  reviewedDigests?: Record<string, string>;
   edges: RecipeEdge[];
   capabilities?: Record<string, string[]>;
   hooks?: Record<string, { scope: string; note?: string }>;

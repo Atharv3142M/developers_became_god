@@ -28,7 +28,7 @@ import {
   unsafePathReason,
 } from './paths.ts';
 import { planSelection } from './plan.ts';
-import { validateRecipe } from './recipe.ts';
+import { isOutdated, validateRecipe } from './recipe.ts';
 import { findCapabilityHints, findFileReferences, findSkillMentions, normalizeLinkTarget, parseFrontmatter } from './text.ts';
 import {
   DEFAULT_LIMITS,
@@ -688,12 +688,20 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
           );
         }
       }
+      const outdated = new Set(modules.filter((module) => isOutdated(recipe, module)));
+      for (const module of outdated) {
+        diagnostics.push({ severity: 'warning', code: 'recipe-outdated', path: module.path, message: `Recipe ${recipe.id} was reviewed for another version of ${module.name}, so its rules for this skill settle nothing.` });
+      }
       for (const edge of recipe.edges) {
         const from = findModule(edge.from);
         if (!from) {
           diagnostics.push({ severity: 'warning', code: 'recipe-module-missing', path: edge.from, message: `Recipe ${recipe.id} names a module that is not at this commit.` });
           continue;
         }
+        // An outdated "recommends" would wave a mention through, so the mention stays unresolved.
+        // An outdated "requires" is kept as unresolved: the scanner may not see that need by itself.
+        const stale = outdated.has(from);
+        if (stale && edge.type === 'recommends') continue;
         const target = findModule(edge.to);
         const targetName = target?.name ?? basename(edge.to);
         const observedId = `${from.id}->${target ? target.id : `name:${targetName}`}`;
@@ -706,7 +714,7 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
           to: target?.id ?? null,
           targetName,
           relation: edge.type,
-          status: target ? 'resolved' : partial ? 'unresolved' : 'broken',
+          status: stale && edge.type === 'requires' ? 'unresolved' : target ? 'resolved' : partial ? 'unresolved' : 'broken',
           basis: 'recipe',
           sameCommit: true,
           targetFound: target ? true : partial ? null : false,
@@ -714,7 +722,7 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
           recipe: { id: recipe.id, reviewedBy: recipe.reviewedBy, note: edge.note ?? null },
         });
       }
-      for (const module of modules) module.capabilities = [...(recipe.capabilities?.[module.path] ?? [])].sort();
+      for (const module of modules) module.capabilities = outdated.has(module) ? [] : [...(recipe.capabilities?.[module.path] ?? [])].sort();
     }
   }
   const dependencyList = [...dependencies.values()]

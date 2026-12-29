@@ -67,7 +67,9 @@ A module is a folder with a `SKILL.md`. `discovery` says how it was found: `skil
 | `recipe` | `resolved` | A reviewed recipe declares the edge and the target exists at the same commit. |
 | `recipe` | `broken` | A reviewed recipe declares the edge and the target is absent at this commit. |
 
-A recipe (`dbg.recipe/v1`) names its source by `repositoryId` or `alias`, and its edges by module path or unique name. Each rule is resolved to module identity before any rule is applied. If one rule says A `requires` B and another says A `conflicts` with B (in either order, and whichever names are used), the scan fails with `invalid-input`. The error names both modules and both rules. It is ignored with a diagnostic when it describes another repository. See [`test/fixtures/recipes/sample-pack.recipe.json`](../test/fixtures/recipes/sample-pack.recipe.json).
+A recipe (`dbg.recipe/v1`) names its source by `repositoryId` or `alias`, and its edges by module path or unique name. Each rule is resolved to module identity before any rule is applied. If one rule says A `requires` B and another says A `conflicts` with B (in either order, and whichever names are used), the scan fails with `invalid-input`. The error names both modules and both rules. It is ignored with a diagnostic when it describes another repository.
+
+`reviewedDigests` is optional and maps each module path to the digest that was read for the review. If a module has another digest at the scanned commit, the scan reports `recipe-outdated` and the rules from that module settle nothing: its mentions stay unresolved, and each `requires` rule becomes an unresolved edge. `conflicts` rules still count. Without the field, a recipe applies to every version, so new recipes should have it. See [`test/fixtures/recipes/sample-pack.recipe.json`](../test/fixtures/recipes/sample-pack.recipe.json).
 
 ## Selection plans
 

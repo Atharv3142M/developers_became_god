@@ -8,6 +8,7 @@ import { main } from '../src/cli.ts';
 import { FixtureProvider, loadFixtureDirectory, textBytes, type FixtureFiles } from '../src/providers/fixture.ts';
 import { GitHubProvider } from '../src/providers/github.ts';
 import { ScanError } from '../src/scanner/errors.ts';
+import { validateRecipe } from '../src/scanner/recipe.ts';
 import { scanRepository, serializeScan, type ScanOptions } from '../src/scanner/scan.ts';
 import type { Recipe, RepoCoordinates, ResolvedRef, ScanResult, TreeListing } from '../src/scanner/types.ts';
 
@@ -585,6 +586,53 @@ test('the same missing template on a partial tree requires review instead of com
   assert.equal(result.selection?.status, 'needs-review');
   assert.ok(result.selection?.unresolved.some((item) => /^closure:.*unknown:skills\/verify\/template\.md$/.test(item)));
   assert.ok(!result.selection?.blockers.some((item) => item.code === 'dangling-reference'));
+});
+
+test('a recipe settles nothing for a skill it was not reviewed at', async () => {
+  const files = await samplePack();
+  const { provider } = providerWith(files);
+  const digest = (await scan(provider)).modules.find((module) => module.id === DEBUG)?.digest as string;
+  const pinned: Recipe = { ...(await recipe()), capabilities: { 'skills/debug': ['shell'] }, reviewedDigests: { 'skills/debug': digest } };
+  const fresh = await scan(provider, { recipe: pinned, select: ['debug'] });
+  assert.equal(fresh.selection?.status, 'complete');
+  assert.deepEqual(fresh.modules.find((module) => module.id === DEBUG)?.capabilities, ['shell']);
+
+  // The new version no longer mentions verify, so only the recipe remembers the need.
+  const { provider: later } = providerWith(edit(files, 'skills/debug/SKILL.md', '---\nname: debug\ndescription: Debug.\n---\nRewritten.\n'));
+  for (const type of ['requires', 'recommends'] as const) {
+    const changed = await scan(later, { recipe: { ...pinned, edges: [{ ...pinned.edges[0], type }] }, select: ['debug'] });
+    assert.ok(changed.diagnostics.some((item) => item.code === 'recipe-outdated' && item.path === 'skills/debug'));
+    assert.deepEqual(changed.modules.find((module) => module.id === DEBUG)?.capabilities, []);
+    assert.equal(changed.dependencies.some((edge) => edge.from === DEBUG && edge.basis === 'recipe'), type === 'requires');
+    assert.equal(changed.selection?.status, type === 'requires' ? 'needs-review' : 'complete');
+  }
+
+  // A mention that an outdated "recommends" used to settle is open again.
+  const { provider: touched } = providerWith(edit(files, 'skills/debug/references/trace-guide.md', '# Trace guide\n\nChanged.\n'));
+  const reopened = await scan(touched, { recipe: { ...pinned, edges: [{ ...pinned.edges[0], type: 'recommends' }] }, select: ['debug'] });
+  assert.equal(reopened.selection?.status, 'needs-review');
+});
+
+test('reviewedDigests must be well formed and cover every rule', () => {
+  const base = { schemaVersion: 'dbg.recipe/v1', id: 'r', reviewedBy: 'x', source: { repositoryId: 1 }, edges: [{ from: 'skills/a', to: 'skills/b', type: 'requires', scope: 'same-commit' }] };
+  assert.throws(() => validateRecipe({ ...base, reviewedDigests: { 'skills/a': 'latest' } }), /sha256/);
+  assert.throws(() => validateRecipe({ ...base, reviewedDigests: {} }), /no entry for skills\/a/);
+  assert.throws(() => validateRecipe({ ...base, reviewedDigests: [] }), /must map/);
+});
+
+test('the Superpowers recipe names exactly the skills and mentions in the bundled v7.1.0 scan', async () => {
+  const load = async (path: string) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+  const reviewed = validateRecipe(await load('../recipes/superpowers-7.1.0.recipe.json'));
+  const seed = (await load('../demo/seed/superpowers-v7.1.0.scan.json')) as ScanResult;
+  assert.equal(reviewed.source.repositoryId, seed.source.repositoryId);
+  const covered = reviewed.reviewedDigests ?? {};
+  const byPath = new Map(seed.modules.map((module) => [module.path, module]));
+  for (const [path, digest] of Object.entries(covered)) assert.equal(byPath.get(path)?.digest, digest, path);
+  for (const edge of reviewed.edges) assert.ok(byPath.has(edge.to), edge.to);
+  const pathOf = new Map(seed.modules.map((module) => [module.id, module.path]));
+  const ruled = new Set(reviewed.edges.map((edge) => `${edge.from} ${edge.to}`));
+  const open = seed.dependencies.filter((edge) => !ruled.has(`${pathOf.get(edge.from)} ${edge.to && pathOf.get(edge.to)}`));
+  assert.deepEqual([...new Set(open.map((edge) => pathOf.get(edge.from)))], ['skills/using-superpowers'], 'only the skipped skill has open mentions');
 });
 
 test('contradictory recipe rules fail the scan in either order, naming both modules and rules', async () => {
