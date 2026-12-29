@@ -265,6 +265,33 @@ test('skills that do more than instruct need allowPrivileged', async () => {
   assert.ok(!Object.keys(await snapshot(victim)).some((path) => path.includes('skills/')));
 });
 
+test('the plan shows license evidence, the lock keeps it, and older locks still load', async () => {
+  const mit = await readFile(join(fixtures, 'licenses/MIT.txt'), 'utf8');
+  const { root, plan, install } = await setup({}, {
+    LICENSE: mit,
+    'skills/plain/SKILL.md': skill('plain'),
+    'skills/mixed/SKILL.md': skill('mixed', 'Do the work.', 'license: Apache-2.0\n'),
+    'skills/mixed/LICENSE.txt': 'All use needs written approval.',
+  });
+  const made = await plan({ kind: 'add', repository: REPO, ref: 'v1', skills: ['plain'] });
+  assert.equal(made.status, 'ready');
+  assert.deepEqual(made.lock.sources[0].skills[0].license, { status: 'consistent', licenses: ['MIT'], files: ['LICENSE'] });
+  assert.ok(!made.notes.some((note) => note.startsWith('plain:')));
+
+  await install({ kind: 'add', repository: REPO, ref: 'v1', skills: ['plain', 'mixed'] });
+  const { lock } = await readLock(root);
+  const mixed = lock?.sources[0].skills.find((item) => item.name === 'mixed');
+  assert.deepEqual(mixed?.license, { status: 'multiple', licenses: ['Apache-2.0', 'MIT'], files: ['LICENSE', 'skills/mixed/LICENSE.txt'] });
+  assert.ok((await plan({ kind: 'update', repository: REPO })).notes.some((note) => note.startsWith('mixed: more than one license')));
+
+  const old = structuredClone(lock) as ProjectLock;
+  for (const item of old.sources[0].skills) delete (item as Partial<typeof item>).license;
+  assert.ok(validateLock(old).sources[0].skills.every((item) => item.license === null));
+  const hostile = structuredClone(lock) as ProjectLock;
+  hostile.sources[0].skills[0].license = { status: 'consistent', licenses: ['\u001b[2J'], files: [] };
+  assert.throws(() => validateLock(hostile), /malformed license evidence/);
+});
+
 test('privileges are found in unusual frontmatter and command syntax', () => {
   const of = (text: string) => privilegesOf('x/SKILL.md', textBytes(text), false);
   assert.deepEqual(of(skill('x')), []);
