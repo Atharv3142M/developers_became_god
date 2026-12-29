@@ -93,7 +93,7 @@ export function privilegesOf(path: string, bytes: Uint8Array, executable: boolea
   for (const key of keys) if (!INERT_KEYS.has(key)) found.push(`frontmatter ${key}: ${path}`);
   if (irregular) found.push(`frontmatter that could not be read reliably: ${path}`);
   // Claude Code runs !`command` and ```! blocks while it loads the skill.
-  if (/!`[^`\n]+`/.test(text) || /^\s*(`{3,}|~{3,})\s*!/m.test(text)) found.push(`command run on load: ${path}`);
+  if (/!`[^`\n]+`/.test(text) || /^[^\S\r\n\u2028\u2029]*(`{3,}|~{3,})\s*!/m.test(text)) found.push(`command run on load: ${path}`);
   return found;
 }
 

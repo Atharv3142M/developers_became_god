@@ -76,6 +76,11 @@ export function serializeLock(lock: ProjectLock): string {
   return `${JSON.stringify(lock, null, 2)}\n`;
 }
 
+/** `RegExp.test` alone turns its argument into text, so it accepts `["abc"]` for `abc`. */
+function matches(pattern: RegExp, value: unknown): boolean {
+  return typeof value === 'string' && pattern.test(value);
+}
+
 /** Returns a clean copy with known fields only, in canonical order. */
 export function validateLock(value: unknown): ProjectLock {
   const fail = (message: string): never => {
@@ -88,7 +93,7 @@ export function validateLock(value: unknown): ProjectLock {
 
   const names = new Set<string>();
   const sources = lock.sources.map((source): LockSource => {
-    if (!/^github:\d+$/.test(source?.id)) fail('a source has a malformed id.');
+    if (!matches(/^github:\d+$/, source?.id)) fail('a source has a malformed id.');
     if (typeof source.alias !== 'string' || typeof source.requestedRef !== 'string') fail(`${source.id} needs an alias and a requestedRef.`);
     parseRepository(source.alias);
     validateRef(source.requestedRef);
@@ -97,7 +102,7 @@ export function validateLock(value: unknown): ProjectLock {
       validateRef(source.qualifiedRef);
     }
     if (!['branch', 'tag', 'commit'].includes(source.refKind)) fail(`${source.id} has an unknown refKind.`);
-    if (!HEX40.test(source.commit)) fail(`${source.id} is not pinned to a full commit SHA.`);
+    if (!matches(HEX40, source.commit)) fail(`${source.id} is not pinned to a full commit SHA.`);
     if (typeof source.scannerVersion !== 'string' || !Array.isArray(source.skills) || source.skills.length === 0) fail(`${source.id} is incomplete.`);
     const ids = new Set(source.skills.map((skill) => skill?.id));
     const skills = source.skills.map((skill): LockSkill => {
@@ -129,7 +134,7 @@ export function validateLock(value: unknown): ProjectLock {
     if (paths.has(file.path.toLowerCase())) fail(`${file.path} appears twice.`);
     paths.add(file.path.toLowerCase());
     if (!sourceIds.has(file.source) || typeof file.upstreamPath !== 'string' || file.upstreamPath === '') fail(`${file.path} has no source.`);
-    if (!HEX40.test(file.blobSha) || !HEX64.test(file.sha256) || !Number.isSafeInteger(file.size) || file.size < 0 || typeof file.executable !== 'boolean') fail(`${file.path} is incomplete.`);
+    if (!matches(HEX40, file.blobSha) || !matches(HEX64, file.sha256) || !Number.isSafeInteger(file.size) || file.size < 0 || typeof file.executable !== 'boolean') fail(`${file.path} is incomplete.`);
     const { path, source, upstreamPath, blobSha, sha256, size, executable } = file;
     return { path, source, upstreamPath, blobSha, sha256, size, executable };
   });

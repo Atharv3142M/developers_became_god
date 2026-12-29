@@ -133,6 +133,10 @@ There is no license filter yet. [License evidence](license-evidence.md) is a sep
 
 ## Tests
 
+`ingest` refuses a scan with a missing or malformed field that the catalog reads (`src/registry/scan-shape.ts`). The same check runs when stored scans are read back.
+
+`test/fuzz.test.ts` changes one to three random places in a scan, a recipe, a lock and a plan, and expects each result to be accepted or refused with a planned error. It also runs the text parsers on 200 KB of repeated punctuation. The cases are the same on every run. Set `DBG_FUZZ_SEED` and `DBG_FUZZ_RUNS` to try others.
+
 ```sh
 npm test            # includes test/registry.test.ts
 npm run test:registry

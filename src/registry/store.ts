@@ -19,7 +19,8 @@ import { acquireLock, errno, syncDirectory, writeFileAtomic, type Lock } from '.
 import { ScanError } from '../scanner/errors.ts';
 import { compareStrings, sha256Hex } from '../scanner/hash.ts';
 import { serializeScan } from '../scanner/scan.ts';
-import { SCAN_SCHEMA_VERSION, type ModuleRecord, type ScanResult } from '../scanner/types.ts';
+import type { ModuleRecord, ScanResult } from '../scanner/types.ts';
+import { validateScan } from './scan-shape.ts';
 import {
   ANCESTRY_SCHEMA_VERSION,
   CHANGE_SCHEMA_VERSION,
@@ -414,19 +415,8 @@ export function ancestryKey(source: string, base: string, head: string): string 
 
 /** The stored form drops per-request fields so the same commit and inputs give the same object. */
 function normalizeScan(value: unknown): ScanResult {
-  const scan = value as ScanResult;
-  if (scan?.schemaVersion !== SCAN_SCHEMA_VERSION) throw new ScanError('invalid-input', `Scans must use schema ${SCAN_SCHEMA_VERSION}.`);
-  const ok =
-    typeof scan.source?.id === 'string' &&
-    typeof scan.source.alias === 'string' &&
-    typeof scan.revision?.commit === 'string' &&
-    SHA.test(scan.revision.commit) &&
-    (scan.coverage?.state === 'complete' || scan.coverage?.state === 'partial') &&
-    Array.isArray(scan.modules) &&
-    Array.isArray(scan.packages) &&
-    Array.isArray(scan.dependencies) &&
-    scan.modules.every((module: ModuleRecord) => typeof module.id === 'string' && module.id.startsWith(`${scan.source.id}:`));
-  if (!ok) throw new ScanError('invalid-input', 'The scan is missing required dbg.scan/v1 fields.');
+  const scan = validateScan(value);
+  if (!scan.modules.every((module: ModuleRecord) => module.id.startsWith(`${scan.source.id}:`))) throw new ScanError('invalid-input', 'The scan lists a skill from another source.');
   return { ...scan, selection: null, comparison: null };
 }
 
@@ -434,7 +424,9 @@ function validateAncestry(value: AncestryEvidence): AncestryEvidence & { id: str
   const ok =
     value?.schemaVersion === ANCESTRY_SCHEMA_VERSION &&
     typeof value.source === 'string' &&
+    typeof value.base === 'string' &&
     SHA.test(value.base) &&
+    typeof value.head === 'string' &&
     SHA.test(value.head) &&
     ['ahead', 'behind', 'identical', 'diverged'].includes(value.status) &&
     (value.via === 'github-compare' || value.via === 'fixture');
