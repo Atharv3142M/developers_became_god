@@ -1,6 +1,6 @@
 # Contributing
 
-Issues and feedback are welcome now. **This repository has no license yet**, so please open an issue before writing code. Reuse and code contributions should wait until the owner picks one ([issue #2](https://github.com/Atharv3142M/developers_became_god/issues/2)).
+Issues, feedback and pull requests are welcome. For a larger change, open an issue first. This repository uses the [Apache License 2.0](LICENSE). Under its section 5, a contribution you submit is under the same license unless you say otherwise.
 
 ## Set up
 

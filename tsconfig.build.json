@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "noEmitOnError": true,
+    "rewriteRelativeImportExtensions": true,
+    "newLine": "lf",
+    "rootDir": "src",
+    "outDir": "dist/npm/src"
+  },
+  "include": ["src/**/*.ts"]
+}

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { ScanError } from '../scanner/errors.ts';
 import { compareStrings, gitBlobSha } from '../scanner/hash.ts';
 import type {
+  CommitComparison,
   RefKind,
   RepoCoordinates,
   RepositoryInfo,
@@ -27,6 +28,8 @@ export interface FixtureCommitInput {
   extraEntries?: TreeEntry[];
   /** File modes by path, e.g. 100755 for executables. */
   modes?: Record<string, string>;
+  /** Parent commit ids, for ancestry checks. */
+  parents?: string[];
 }
 
 interface StoredCommit {
@@ -36,6 +39,7 @@ interface StoredCommit {
   entries: TreeEntry[];
   files: FixtureFiles;
   truncated: boolean;
+  parents: string[];
 }
 
 export class FixtureProvider implements SourceProvider {
@@ -70,8 +74,9 @@ export class FixtureProvider implements SourceProvider {
     entries.push(...(input.extraEntries ?? []));
     entries.sort((a, b) => compareStrings(a.path, b.path));
     const treeSha = sha1(entries.map((entry) => `${entry.mode} ${entry.sha} ${entry.path}`).join('\n'));
-    const sha = sha1(`commit ${treeSha} ${input.committedAt}`);
-    this.commits.set(sha, { sha, treeSha, committedAt: input.committedAt, entries, files: input.files, truncated: input.truncated ?? false });
+    const parents = input.parents ?? [];
+    const sha = sha1(`commit ${treeSha} ${input.committedAt}${parents.length > 0 ? ` ${parents.join(',')}` : ''}`);
+    this.commits.set(sha, { sha, treeSha, committedAt: input.committedAt, entries, files: input.files, truncated: input.truncated ?? false, parents });
     return sha;
   }
 
@@ -81,6 +86,30 @@ export class FixtureProvider implements SourceProvider {
 
   setTag(name: string, sha: string): void {
     this.refs.set(`refs/tags/${name}`, { sha, kind: 'tag' });
+  }
+
+  /** Same contract as GitHubProvider.compareCommits, computed from recorded parents. */
+  async compareCommits(_repo: RepoCoordinates, base: string, head: string): Promise<CommitComparison> {
+    if (!this.commits.has(base) || !this.commits.has(head)) throw new ScanError('not-found', 'GitHub has no comparison at that location, or it is private.');
+    if (base === head) return { base, head, status: 'identical', aheadBy: 0, behindBy: 0 };
+    const headAncestors = this.ancestors(head);
+    const baseAncestors = this.ancestors(base);
+    const aheadBy = [...headAncestors].filter((sha) => !baseAncestors.has(sha)).length;
+    const behindBy = [...baseAncestors].filter((sha) => !headAncestors.has(sha)).length;
+    const status = behindBy === 0 ? 'ahead' : aheadBy === 0 ? 'behind' : 'diverged';
+    return { base, head, status, aheadBy, behindBy };
+  }
+
+  private ancestors(sha: string): Set<string> {
+    const seen = new Set<string>();
+    const stack = [sha];
+    while (stack.length > 0) {
+      const next = stack.pop() as string;
+      if (seen.has(next)) continue;
+      seen.add(next);
+      stack.push(...(this.commits.get(next)?.parents ?? []));
+    }
+    return seen;
   }
 
   async getRepository(repo: RepoCoordinates): Promise<RepositoryInfo> {

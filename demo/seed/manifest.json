@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "dbg.seed/v1",
+  "description": "Two public sources and this repository, with one changed Superpowers release.",
+  "steps": [
+    {
+      "scan": "superpowers-v7.0.2.scan.json",
+      "note": "Initial release observation."
+    },
+    {
+      "scan": "superpowers-v7.1.0.scan.json",
+      "note": "Changed release. GitHub compare evidence shows it descends from v7.0.2, so the releases pointer advances.",
+      "ancestry": "superpowers-v7.0.2-to-superpowers-v7.1.0.ancestry.json"
+    },
+    {
+      "scan": "agent-skills-0.6.19.scan.json",
+      "note": "A composable workflow collection."
+    },
+    {
+      "scan": "developers-became-god-main.scan.json",
+      "note": "This repository: the repo-owned demo skill."
+    }
+  ],
+  "reviews": [
+    "reviews/plan-project-skills.review.json"
+  ]
+}

@@ -8,6 +8,7 @@ export type ScanErrorCode =
   | 'network'
   | 'too-large'
   | 'integrity'
+  | 'conflict'
   | 'provider-error';
 
 /**
