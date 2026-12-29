@@ -1,0 +1,12 @@
+# Documentation
+
+| Document | Covers | State |
+| --- | --- | --- |
+| [Scanner output](scanner-output.md) | The `dbg-skills scan` command and the `dbg.scan/v1` contract | Works now |
+| [Distribution](distribution.md) | Installing the preview plugin in each host, and packaging it | Works now |
+| [Pack fixtures](pack-fixtures.md) | Synthetic and pinned test cases for dependency resolution | Works now, except the installer rows |
+| [Development status](development-status.md) | What is merged, in review, blocked and next | Updated each milestone |
+| [Release checklist](release-checklist.md) | Checks before a tag, and the owner's decisions | Reference |
+| [Implementation milestones](implementation.md) | The order of work | Plan |
+| [Architecture](architecture.md) | The intended design of the full product | Plan |
+| [Decisions](adr/) | Why notable technical choices were made | Record |
