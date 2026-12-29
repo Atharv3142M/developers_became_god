@@ -36,6 +36,7 @@ Commit `dbg-skills.json` and `dbg-skills.lock.json`. On another machine, `dbg-sk
 | `list` | Installed skills and whether their files match the lock. | No |
 | `check` | Asks GitHub whether locked branches or tags moved. | No |
 | `doctor` | Looks for missing, edited or linked files and same-named personal skills. | No |
+| `import` | Lists skills that other installers put here and suggests plans that would replace them. | No |
 
 Every command takes `--project <dir>` and `--json`. `--output` saves a plan so that `apply` can use it.
 
@@ -45,6 +46,24 @@ Every command takes `--project <dir>` and `--json`. `--output` saves a plan so t
 | 1 | Failed. Nothing was applied, or the change was rolled back. |
 | 2 | Wrong usage |
 | 3 | A blocked plan, edited files, moved refs, or problems found |
+
+## Move from another installer
+
+`dbg-skills import` looks at the skills already in `.claude/skills` and `.agents/skills`. It is a preview: it changes nothing and uses no network.
+
+| Installed with | Where the source is recorded | What the preview knows |
+| --- | --- | --- |
+| [`npx skills`](https://www.npmjs.com/package/skills) | `skills-lock.json` | Repository, path, and the commit or ref. For version 2 of that file, also whether you edited the skill. |
+| [`gh skill install`](https://cli.github.com/manual/gh_skill_install) | `metadata` in the installed `SKILL.md` | Repository, path and ref. Local edits are shown as unknown, because the command rewrites `SKILL.md`. |
+
+To switch:
+
+1. Run `dbg-skills import` and note the suggested `plan` commands.
+2. Save any local changes you want to keep, then remove the old folders. A plan never replaces a folder that `dbg-skills` did not install.
+3. Run `dbg-skills init` if the project has no `dbg-skills.json`. Then run each `plan` command with `--output`, review it and apply it.
+4. Delete what is left of `skills-lock.json`.
+
+Skills from GitLab, other Git hosts, npm packages, downloads and local folders are listed without a plan. So are skills with no recorded source, and those at the top level of a repository.
 
 ## What blocks a plan
 
