@@ -87,7 +87,7 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` so that Node.js uses `HTTPS_PROXY` (N
 
 ## What it does not prove
 
-A clean `doctor` means the files are right. It does not mean the host loaded the skill, that the skill is safe, or that it helps. `declaredLicense` is what the publisher wrote in `SKILL.md`, and nobody checked it.
+A clean `doctor` means the files are right. It does not mean the host loaded the skill, that the skill is safe, or that it helps. `declaredLicense` is what the publisher wrote in `SKILL.md`, and nobody checked it. `license` summarizes the [license evidence](license-evidence.md) at the locked commit. It is not permission to use or share the skill.
 
 Observed on 29 December 2026, on Linux, with `plan-project-skills` installed by `restore --offline` into a new project:
 

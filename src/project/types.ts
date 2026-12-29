@@ -1,6 +1,7 @@
 // Contracts for the project manager. The lock holds everything needed to put
 // the same bytes back on another machine.
 
+import type { LicenseStatus } from '../scanner/license.ts';
 import type { Recipe, RefKind } from '../scanner/types.ts';
 import type { HostId } from './hosts.ts';
 
@@ -22,6 +23,15 @@ export interface ProjectConfig {
   allowPrivileged: boolean;
 }
 
+/** A summary of `dbg.license/v1`. It is evidence, not permission. */
+export interface LockLicense {
+  status: LicenseStatus;
+  /** SPDX ids named by a text or a declaration. */
+  licenses: string[];
+  /** License and notice files in the source repository. */
+  files: string[];
+}
+
 export interface LockSkill {
   /** Scanner module id: `<source id>:<upstream path>`. */
   id: string;
@@ -36,6 +46,8 @@ export interface LockSkill {
   privileges: string[];
   /** The `license` value in SKILL.md, or null. It is the publisher's claim. */
   declaredLicense: string | null;
+  /** Evidence at the locked commit. Null in locks written before it was collected. */
+  license: LockLicense | null;
 }
 
 export interface LockSource {

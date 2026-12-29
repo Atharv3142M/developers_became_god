@@ -4,6 +4,7 @@ Nothing has been released yet. Version 0.1.0 in the manifests is a preview.
 
 ## Unreleased
 
+- `dbg-skills plan` and `list` show license evidence for each skill, and the lock keeps a summary. Older locks still load.
 - `dbg-skills license`: license evidence for each skill at one commit, as `dbg.license/v1`.
 - The repository, the plugin and the npm package are licensed under Apache-2.0.
 - `npm run package:npm` compiles an installable npm package into `dist/npm/`. It is not published.

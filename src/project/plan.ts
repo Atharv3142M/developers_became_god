@@ -3,10 +3,11 @@
 
 import { ScanError } from '../scanner/errors.ts';
 import { compareStrings, sha256Hex } from '../scanner/hash.ts';
+import { licenseEvidence } from '../scanner/license.ts';
 import { basename, dirname, relativeTo, resolveRelative } from '../scanner/paths.ts';
 import { planSelection } from '../scanner/plan.ts';
 import { scanRepository } from '../scanner/scan.ts';
-import type { ModuleRecord, Recipe, ScanResult, SourceProvider, TreeEntry } from '../scanner/types.ts';
+import type { ModuleRecord, Recipe, ScanResult, SourceProvider, TreeEntry, TreeListing } from '../scanner/types.ts';
 import { declaredLicense, installPathReason, privilegesOf, type ContentStore } from './content.ts';
 import { diffLocks } from './disk.ts';
 import { HOSTS } from './hosts.ts';
@@ -16,6 +17,7 @@ import {
   LOCK_SCHEMA_VERSION,
   PLAN_SCHEMA_VERSION,
   type LockFileEntry,
+  type LockLicense,
   type LockSkill,
   type LockSource,
   type Problem,
@@ -187,6 +189,8 @@ async function resolveSource(
   }
 
   const modules = selection.modules.map((item) => scan.modules.find((module) => module.id === item.id) as ModuleRecord);
+  const report = await licenseEvidence(scan, capture.tree as TreeListing, capture, { only: new Set(modules.map((module) => module.id)) });
+  const licenses = new Map(report.skills.map((item) => [item.id, item]));
   const files = new Map<string, LockFileEntry>();
   const skills: LockSkill[] = [];
   for (const module of modules) {
@@ -238,6 +242,7 @@ async function resolveSource(
       requires: scan.dependencies.filter((edge) => edge.from === module.id && edge.basis === 'recipe' && edge.relation === 'requires' && edge.to !== null).map((edge) => edge.to as string).sort(compareStrings),
       privileges: [...privileges].sort(compareStrings),
       declaredLicense: license,
+      license: summarize(licenses.get(module.id)),
     });
   }
   for (const other of lock.sources) {
@@ -256,7 +261,9 @@ async function resolveSource(
   }
   const excluded = [...selection.excluded.hooks.map((hook) => hook.path), ...scan.distribution.filter((item) => item.components.mcpServers).flatMap((item) => item.components.mcpFiles)];
   if (excluded.length > 0) notes.push(`Left out: ${[...new Set(excluded)].join(', ')}. Plugin hooks and MCP servers only come with the publisher's native plugin.`);
-  for (const skill of skills) if (skill.declaredLicense === null) notes.push(`${skill.name} does not declare a license in SKILL.md. Check ${scan.source.alias} before you commit or share its files.`);
+  for (const skill of skills) {
+    if (skill.license?.status !== 'consistent') notes.push(`${skill.name}: ${licenseText(skill.license)}. Check ${scan.source.alias} before you commit or share its files.`);
+  }
 
   const source: LockSource = {
     id: scan.source.id,
@@ -270,6 +277,24 @@ async function resolveSource(
     skills,
   };
   return { ...lock, sources: [...lock.sources.filter((item) => item.id !== source.id), source], files: [...otherFiles, ...files.values()] };
+}
+
+function summarize(evidence: { status: LockLicense['status']; licenses: string[]; files: string[] } | undefined): LockLicense | null {
+  return evidence ? { status: evidence.status, licenses: evidence.licenses, files: evidence.files } : null;
+}
+
+/** License evidence in a few words. It never says that a use is allowed. */
+export function licenseText(license: LockLicense | null): string {
+  const names = license?.licenses.join(', ') ?? '';
+  switch (license?.status) {
+    case 'consistent': return `${names} license text found`;
+    case 'declared-only': return `declares ${names}, but no license text was found`;
+    case 'multiple': return `more than one license is named (${names})`;
+    case 'unrecognized': return names ? `some license terms were not recognized (${names} is also named)` : 'license terms were found but not recognized';
+    case 'none-found': return 'no license was found';
+    case 'incomplete': return 'the license evidence could not be read completely';
+    default: return 'no license evidence was recorded';
+  }
 }
 
 function commonDepth(dir: string, path: string): number {
@@ -295,6 +320,7 @@ function nameOf(scan: ScanResult, id: string): string {
 class CapturingProvider implements SourceProvider {
   readonly name: string;
   readonly bytes = new Map<string, Uint8Array>();
+  tree: TreeListing | null = null;
   private readonly inner: SourceProvider;
 
   constructor(inner: SourceProvider) {
@@ -304,7 +330,7 @@ class CapturingProvider implements SourceProvider {
 
   getRepository: SourceProvider['getRepository'] = (repo) => this.inner.getRepository(repo);
   resolveRef: SourceProvider['resolveRef'] = (repo, ref) => this.inner.resolveRef(repo, ref);
-  getTree: SourceProvider['getTree'] = (repo, resolved) => this.inner.getTree(repo, resolved);
+  getTree: SourceProvider['getTree'] = async (repo, resolved) => (this.tree = await this.inner.getTree(repo, resolved));
 
   async readBlob(repo: Parameters<SourceProvider['readBlob']>[0], commit: string, entry: TreeEntry, maxBytes: number): Promise<Uint8Array> {
     const known = this.bytes.get(entry.sha);
