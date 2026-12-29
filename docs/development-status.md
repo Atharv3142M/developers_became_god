@@ -15,6 +15,8 @@ Updated 2026-12-29. Pull request descriptions hold the test output for each chan
 | 2 | `claude/registry-foundation` | Local registry demo, with crash-safe storage and a stricter read API |
 | 3 | `claude/local-lifecycle` | Plan, apply, frozen restore and revert for a project |
 
+`claude/license-evidence` also builds on branch 1. It adds license evidence for each skill and does not depend on 2 or 3.
+
 Older branches: `claude/project-thread-op2zvf` holds the original registry commit, which branch 2 keeps in its history. `claude/project-thread-l8c45t` has the same tree as the merge of #1, so nothing in it is missing from `main`.
 
 ## Blocked on the owner

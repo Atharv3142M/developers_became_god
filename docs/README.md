@@ -3,6 +3,7 @@
 | Document | Covers | State |
 | --- | --- | --- |
 | [Scanner output](scanner-output.md) | The `dbg-skills scan` command and the `dbg.scan/v1` contract | Works now |
+| [License evidence](license-evidence.md) | The `dbg-skills license` command and the `dbg.license/v1` contract | Works now |
 | [Distribution](distribution.md) | Installing the preview plugin in each host, and packaging it | Works now |
 | [Pack fixtures](pack-fixtures.md) | Synthetic and pinned test cases for dependency resolution | Works now, except the installer rows |
 | [Development status](development-status.md) | What is merged, in review, blocked and next | Updated each milestone |

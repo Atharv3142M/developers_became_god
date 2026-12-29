@@ -12,13 +12,21 @@ export interface Frontmatter {
   error: string | null;
 }
 
+/** Reads the top-level scalar `name` and `description` keys from frontmatter. */
+export function parseFrontmatter(text: string): Frontmatter {
+  const { values, error } = frontmatterScalars(text);
+  const name = values.get('name')?.value || null;
+  return { name, description: values.get('description')?.value || null, error: error ?? (name ? null : 'frontmatter has no name') };
+}
+
 /**
- * Reads the top-level scalar `name` and `description` keys from a YAML
+ * Reads top-level scalar keys, with their line numbers, from a YAML
  * frontmatter block. Anything more complex is ignored rather than evaluated.
  */
-export function parseFrontmatter(text: string): Frontmatter {
+export function frontmatterScalars(text: string): { values: Map<string, { value: string; line: number }>; error: string | null } {
+  const values = new Map<string, { value: string; line: number }>();
   const lines = splitLines(text);
-  if (lines[0]?.trim() !== '---') return { name: null, description: null, error: 'missing frontmatter' };
+  if (lines[0]?.trim() !== '---') return { values, error: 'missing frontmatter' };
   let end = -1;
   for (let i = 1; i < Math.min(lines.length, MAX_FRONTMATTER_LINES); i += 1) {
     if (lines[i].trim() === '---') {
@@ -26,13 +34,13 @@ export function parseFrontmatter(text: string): Frontmatter {
       break;
     }
   }
-  if (end === -1) return { name: null, description: null, error: 'unterminated frontmatter' };
+  if (end === -1) return { values, error: 'unterminated frontmatter' };
 
-  const values: Record<string, string> = {};
   for (let i = 1; i < end; i += 1) {
     const match = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(lines[i]);
     if (!match) continue;
     const [, key, rawValue] = match;
+    const line = i + 1;
     let value = rawValue.trim();
     if (/^[>|][-+]?$/.test(value)) {
       const folded = value.startsWith('>');
@@ -45,13 +53,9 @@ export function parseFrontmatter(text: string): Frontmatter {
     } else {
       value = unquote(value);
     }
-    if (!(key in values)) values[key] = value;
+    if (!values.has(key)) values.set(key, { value, line });
   }
-  return {
-    name: values.name || null,
-    description: values.description || null,
-    error: values.name ? null : 'frontmatter has no name',
-  };
+  return { values, error: null };
 }
 
 function unquote(value: string): string {
