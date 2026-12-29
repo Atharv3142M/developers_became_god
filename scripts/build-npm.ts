@@ -20,13 +20,15 @@ export async function buildNpmPackage(out: string): Promise<void> {
   await cp(join(ROOT, 'src', 'registry', 'web'), join(out, 'src', 'registry', 'web'), { recursive: true });
   await cp(join(ROOT, 'demo', 'seed'), join(out, 'demo', 'seed'), { recursive: true });
   await copyFile(join(ROOT, 'docs', 'npm-readme.md'), join(out, 'README.md'));
+  await copyFile(join(ROOT, 'LICENSE'), join(out, 'LICENSE'));
 
   const source = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8')) as Record<string, unknown>;
   const manifest = {
     name: source.name,
     version: source.version,
     description: 'Scan coding-agent skills at a pinned commit, and install, restore or undo them in a project.',
-    // Stops `npm publish` until the owner has chosen a license and approved a release.
+    license: source.license,
+    // Stops `npm publish` until the owner has approved a release.
     private: true,
     type: 'module',
     bin: { 'dbg-skills': 'src/cli.js' },

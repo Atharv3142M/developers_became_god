@@ -2,6 +2,7 @@
   "name": "@atharv3142m/developers-became-god",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "bin": {
     "dbg-skills": "src/cli.ts"

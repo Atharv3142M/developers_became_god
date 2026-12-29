@@ -15,12 +15,13 @@ Updated 2026-12-29. Pull request descriptions hold the test output for each chan
 | 2 | `claude/registry-foundation` | Local registry demo, with crash-safe storage and a stricter read API |
 | 3 | `claude/local-lifecycle` | Plan, apply, frozen restore and revert for a project |
 | 4 | `claude/npm-package` | Compiled npm package, not published |
+| 5 | `claude/apache-license` | Apache-2.0 license |
 
 Older branches: `claude/project-thread-op2zvf` holds the original registry commit, which branch 2 keeps in its history. `claude/project-thread-l8c45t` has the same tree as the merge of #1, so nothing in it is missing from `main`.
 
 ## Blocked on the owner
 
-- Choosing a license ([issue #2](https://github.com/Atharv3142M/developers_became_god/issues/2)). Until then there is no public release and no outside code contribution.
+- Approving a first release, including whether to publish to npm.
 - Turning on private vulnerability reporting, so `SECURITY.md` can point to it.
 
 ## Not verified
@@ -32,6 +33,6 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 
 ## Next
 
-1. Collect license evidence in the scanner (`dbg.scan/v2`), then filter by it in the registry.
+1. Use the license evidence from `claude/license-evidence` (`dbg.license/v1`) in the registry filter and the installer's plan.
 2. Write reviewed recipes for the Superpowers skills, so a real multi-skill slice can be installed.
 3. Read `skills-lock.json` and GitHub CLI skill metadata for migration previews.

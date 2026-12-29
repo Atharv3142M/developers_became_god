@@ -61,4 +61,6 @@ The plan shows every file before anything is written. The lock pins exact bytes 
 - Run `npm run demo` for the local registry and catalog. `npm run registry -- ingest <scan.json>` records more scans. See [Local registry](docs/registry.md).
 - Run `npm run package` to export the two starter ZIPs. Use Node.js 22.18+. The scanner is TypeScript that Node runs directly, so only `npm run typecheck`, `npm run package:npm` and the npm package test need `npm ci` first. `npm run package:npm` compiles the installable npm package into `dist/npm/`. It is not published.
 
+Developers Became God is licensed under the [Apache License 2.0](LICENSE). Skills you install with it keep their own licenses.
+
 The GitHub manifests use kebab-case identifiers. The repository retains the `developers_became_god` slug.

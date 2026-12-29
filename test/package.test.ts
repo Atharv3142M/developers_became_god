@@ -27,11 +27,11 @@ function readZip(zip: Buffer): Map<string, Buffer> {
   return files;
 }
 
-test('plugin archives hold only their manifests and skill files, byte for byte', async () => {
+test('plugin archives hold only their manifests, license and skill files, byte for byte', async () => {
   const skills = ['skills/plan-project-skills/SKILL.md', 'skills/plan-project-skills/references/planning.md'];
   const expected: Record<string, string[]> = {
-    claude: ['.claude-plugin/plugin.json', ...skills],
-    openai: ['.codex-plugin/plugin.json', 'plugin.json', ...skills],
+    claude: ['.claude-plugin/plugin.json', 'LICENSE', ...skills],
+    openai: ['.codex-plugin/plugin.json', 'LICENSE', 'plugin.json', ...skills],
   };
   const archives = await buildArchives();
   assert.equal(archives.length, 2);

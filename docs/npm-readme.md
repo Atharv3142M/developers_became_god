@@ -17,4 +17,6 @@ dbg-skills apply plan.json
 
 Set `GITHUB_TOKEN` if you reach GitHub's rate limit.
 
+Licensed under Apache-2.0. Skills you install keep their own licenses.
+
 [Full guide](https://github.com/Atharv3142M/developers_became_god/blob/main/docs/project.md) · [Source and issues](https://github.com/Atharv3142M/developers_became_god)

@@ -25,6 +25,6 @@ npm run test:live   # network: pinned upstream check, optional
 - Keep the plugin in `plugins/developers-became-god/` skills-only and installable. Its version matches `package.json` in every manifest.
 - Add a runtime dependency only with a stated reason, its license and a lockfile entry.
 - Docs separate what works now from what is planned. Do not document a command before it exists.
-- Do not add a license, publish a release or submit a listing. Those are the owner's decisions.
+- The license is Apache-2.0, chosen by the owner. Do not change it, publish a release or submit a listing. Those are the owner's decisions.
 
 Start with [docs/README.md](docs/README.md) for the document index and [docs/development-status.md](docs/development-status.md) for current work.
