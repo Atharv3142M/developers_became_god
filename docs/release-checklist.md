@@ -7,6 +7,7 @@ These block a public release. Nobody else can settle them.
 - [ ] License for this repository. Apache-2.0 adds an explicit patent grant and requires notices for changed files. MIT is shorter and has no patent text. Both allow commercial use. ([Issue #2](https://github.com/Atharv3142M/developers_became_god/issues/2))
 - [ ] Publisher name, support contact and icon for store listings.
 - [ ] Private vulnerability reporting, under **Settings → Security**. Then update `SECURITY.md`.
+- [ ] The dependency graph, on the same page. CI can then use GitHub's dependency review as well as `npm audit`.
 - [ ] Who may publish tags, and which versions get fixes.
 
 ## Third-party components
