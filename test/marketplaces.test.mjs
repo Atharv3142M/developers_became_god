@@ -40,6 +40,9 @@ test('Manifest overlays agree with portable identity and preview scope', async (
     assert.ok(!overlay.hooks && !overlay.mcpServers && !overlay.apps);
   }
   assert.equal(codex.skills, './skills/');
+  assert.equal(portable.license, packageInfo.license);
+  assert.equal(claude.license, packageInfo.license);
+  assert.deepEqual(await readFile(new URL('LICENSE', plugin)), await readFile(new URL('LICENSE', root)));
 });
 
 test('The preview skill declares its trigger and has its local reference', async () => {

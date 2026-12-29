@@ -65,6 +65,16 @@ export interface SourceProvider {
   readBlob(repo: RepoCoordinates, commitSha: string, entry: TreeEntry, maxBytes: number): Promise<Uint8Array>;
 }
 
+/** Result of an upstream ancestry check between two commits of one repository. */
+export interface CommitComparison {
+  base: string;
+  head: string;
+  /** 'ahead': head descends from base. 'behind': base descends from head. */
+  status: 'ahead' | 'behind' | 'identical' | 'diverged';
+  aheadBy: number;
+  behindBy: number;
+}
+
 // ---------------------------------------------------------------------------
 // Limits
 // ---------------------------------------------------------------------------

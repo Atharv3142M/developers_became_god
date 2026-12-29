@@ -70,7 +70,7 @@ export async function buildArchives(): Promise<Array<{ name: string; bytes: Buff
   if (!skills.some((path) => path.endsWith('/SKILL.md'))) throw new Error('The package must contain a skill.');
   const archives: Array<{ name: string; bytes: Buffer }> = [];
   for (const [variant, manifests] of Object.entries(VARIANTS)) {
-    const entries = await Promise.all([...manifests, ...skills].sort(compareStrings).map(read));
+    const entries = await Promise.all(['LICENSE', ...manifests, ...skills].sort(compareStrings).map(read));
     archives.push({ name: `developers-became-god-${variant}-${version}.zip`, bytes: storedZip(entries) });
   }
   return archives;

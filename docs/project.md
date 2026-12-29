@@ -1,0 +1,99 @@
+# Install skills in a project
+
+`dbg-skills` installs reviewed skills into one project, pins them to exact bytes, and can put them back or undo them. It supports Claude Code and Codex. It is a preview: formats can still change before 1.0.
+
+## Set up
+
+There is no published package yet. From a clone of this repository, `npm install --global .` puts `dbg-skills` on your path. You can also run `node <clone>/src/cli.ts` in its place. You need Node.js 22.18 or later.
+
+## Try it
+
+Run these in a project folder:
+
+```sh
+dbg-skills init
+dbg-skills plan Atharv3142M/developers_became_god --ref main --skill plan-project-skills --output plan.json
+dbg-skills apply plan.json
+```
+
+Then start a new session and call the skill: `/plan-project-skills` in Claude Code, or `$plan-project-skills` in Codex.
+
+Commit `dbg-skills.json` and `dbg-skills.lock.json`. On another machine, `dbg-skills restore` writes the same bytes. `dbg-skills revert` undoes your last change.
+
+## Commands
+
+| Command | What it does | Writes to the project |
+| --- | --- | --- |
+| `init [--host claude-code,codex]` | Creates `dbg-skills.json`. Without `--host` it looks for files such as `CLAUDE.md` or `AGENTS.md`, and falls back to both hosts. | Yes |
+| `plan <owner/name> --ref <ref> --skill <names> [--recipe <file>]` | Shows what an install would change and why it might be blocked. Skills already installed from that repository move to the same commit. | No |
+| `plan --update <owner/name> [--ref <ref>]` | The same for the skills already installed from a repository. | No |
+| `plan --remove <names>` | Plans a removal, including dependencies nothing else needs. | No |
+| `plan --sync` | Follows a changed host list and puts back missing files. | No |
+| `apply <plan file>` | Applies exactly that plan. It refuses if the project changed since. | Yes |
+| `restore [--offline]` | Writes missing files from the lock. It never changes the lock, so it suits CI. | Yes |
+| `revert [--dry-run]` | Undoes the last change made on this machine. Run it again to bring the change back. | Yes |
+| `recover` | Cleans up after an interrupted change. `apply`, `restore` and `revert` also do this first. | Yes |
+| `list` | Installed skills and whether their files match the lock. | No |
+| `check` | Asks GitHub whether locked branches or tags moved. | No |
+| `doctor` | Looks for missing, edited or linked files and same-named personal skills. | No |
+
+Every command takes `--project <dir>` and `--json`. `--output` saves a plan so that `apply` can use it.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Done, or nothing to do |
+| 1 | Failed. Nothing was applied, or the change was rolled back. |
+| 2 | Wrong usage |
+| 3 | A blocked plan, edited files, moved refs, or problems found |
+
+## What blocks a plan
+
+- **An unreviewed dependency.** The skill mentions a sibling, and no [recipe](scanner-output.md#dependencies) says whether it is required. Pass one with `--recipe`. The lock keeps it for later updates.
+- **A missing or conflicting dependency, or a cycle.**
+- **More than instructions.** The skill carries a script, pre-approved tools, hooks, a command that runs on load, or settings this version does not recognize. Read the files it names. If you accept skills like that in this project, set `"allowPrivileged": true` in `dbg-skills.json`.
+- **A plugin in disguise, or files outside the skills folder.** Claude Code loads a skill folder that contains `.claude-plugin/` as a plugin. Hidden files, embedded manifests and shared files that would land outside the skills folder are refused. Use the publisher's native plugin.
+- **A moved tag.** The tag you locked now names another commit. Review it, then plan with the full commit SHA.
+- **Your own files.** An edited file that would be replaced, a folder that is already there, or a linked folder on the path.
+
+Plugin hooks and MCP servers are never installed. The plan names the ones it leaves out.
+
+## Your edits
+
+`dbg-skills` never replaces or deletes a file you edited. An update that needs to replace one is blocked. A removal or revert leaves it in place and lists it under **Kept**, so the host can still load an edited `SKILL.md` until you delete it.
+
+Git can change line endings on Windows, which `doctor` reports. To prevent that, add this to `.gitattributes`:
+
+```text
+.claude/skills/** -text
+.agents/skills/** -text
+```
+
+## Files
+
+| File | Purpose | Commit it? |
+| --- | --- | --- |
+| `dbg-skills.json` | Your settings: `hosts` and `allowPrivileged`. | Yes |
+| `dbg-skills.lock.json` | `dbg.lock/v1`: repository ids, commits, dependency edges, the recipe used, and the size and hash of every file. | Yes |
+| `.claude/skills/`, `.agents/skills/` | The installed skills. | Optional. `restore` can recreate them. Check the publisher's license before you share them. |
+| `.dbg-skills/` | The journal and the bytes `revert` needs. It ignores itself in Git. | No |
+
+Downloaded files are cached in `~/.cache/dbg-skills`, or in `DBG_CACHE_DIR` if you set it. `restore --offline` uses only that cache.
+
+## If something goes wrong
+
+A change first saves every file it needs, then writes a journal, then replaces files one at a time, and writes the lock last. If the process dies before the lock is written, `dbg-skills recover` puts the old files back. If it dies after, recovery finishes the change. Files you touched in between are left alone.
+
+Behind a proxy, set `NODE_USE_ENV_PROXY=1` so that Node.js uses `HTTPS_PROXY` (Node.js 22.21 or later). If GitHub's rate limit stops you, set `GITHUB_TOKEN`.
+
+## What it does not prove
+
+A clean `doctor` means the files are right. It does not mean the host loaded the skill, that the skill is safe, or that it helps. `declaredLicense` is what the publisher wrote in `SKILL.md`, and nobody checked it.
+
+Observed on 29 December 2026, on Linux, with `plan-project-skills` installed by `restore --offline` into a new project:
+
+| Host | File in place | Host listed the skill | Explicit call ran it | Host chose it by itself |
+| --- | --- | --- | --- | --- |
+| Claude Code 2.1.358 | Yes | Yes, in the session's `init` event | Yes. It read `references/planning.md` and answered with a plan. | Not tested |
+| Codex 0.180.0 | Yes | Yes, through `skills/list` in `codex app-server` | Not tested. It needs a signed-in account. | Not tested |
+
+Before the install, the same Claude Code prompt answered that the skill was not installed. Neither host was tried on Windows or macOS with this installer.

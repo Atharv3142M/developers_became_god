@@ -1,0 +1,299 @@
+{
+  "schemaVersion": "dbg.scan/v1",
+  "scanner": {
+    "name": "dbg-skills-scanner",
+    "version": "0.1.0"
+  },
+  "source": {
+    "id": "github:1493740197",
+    "provider": "github",
+    "repositoryId": 1493740197,
+    "alias": "Atharv3142M/developers_became_god",
+    "url": "https://github.com/Atharv3142M/developers_became_god",
+    "defaultBranch": "main"
+  },
+  "revision": {
+    "requestedRef": "main",
+    "refKind": "branch",
+    "qualifiedRef": "refs/heads/main",
+    "commit": "85471c3c985843e165257ea0e14bd7d3e3020704",
+    "tree": "0ea361755f39c347edccd23a90148067e6a92580",
+    "committedAt": "2026-12-12T15:32:39Z"
+  },
+  "coverage": {
+    "state": "complete",
+    "treeEntries": 74,
+    "truncated": false,
+    "filesRead": 7,
+    "bytesRead": 4126,
+    "gaps": [],
+    "limits": {
+      "maxTreeEntries": 50000,
+      "maxFilesRead": 2000,
+      "maxFileBytes": 1048576,
+      "maxTotalBytes": 33554432,
+      "maxPathLength": 400,
+      "maxFallbackDepth": 8,
+      "maxLinkDepth": 8
+    }
+  },
+  "recipe": null,
+  "packages": [
+    {
+      "id": "github:1493740197:package:.",
+      "kind": "pack",
+      "path": "",
+      "name": "developers_became_god",
+      "version": null,
+      "modules": [],
+      "manifests": [
+        ".agents/plugins/marketplace.json",
+        ".claude-plugin/marketplace.json"
+      ],
+      "hooks": []
+    },
+    {
+      "id": "github:1493740197:package:plugins/developers-became-god",
+      "kind": "pack",
+      "path": "plugins/developers-became-god",
+      "name": "developers-became-god",
+      "version": "0.1.0",
+      "modules": [
+        "github:1493740197:plugins/developers-became-god/skills/plan-project-skills"
+      ],
+      "manifests": [
+        "plugins/developers-became-god/.claude-plugin/plugin.json",
+        "plugins/developers-became-god/.codex-plugin/plugin.json",
+        "plugins/developers-became-god/plugin.json"
+      ],
+      "hooks": []
+    }
+  ],
+  "modules": [
+    {
+      "id": "github:1493740197:plugins/developers-became-god/skills/plan-project-skills",
+      "name": "plan-project-skills",
+      "path": "plugins/developers-became-god/skills/plan-project-skills",
+      "package": "github:1493740197:package:plugins/developers-became-god",
+      "discovery": "skills-directory",
+      "description": "Recommend a small coding-agent skill setup for a repository or task, or compare installing one skill with installing its full upstream plugin. Use when the user asks which skills or packs to install, whether a source is compatible, or requests a skill setup plan.",
+      "frontmatter": {
+        "name": "plan-project-skills",
+        "description": "Recommend a small coding-agent skill setup for a repository or task, or compare installing one skill with installing its full upstream plugin. Use when the user asks which skills or packs to install, whether a source is compatible, or requests a skill setup plan.",
+        "error": null
+      },
+      "status": "indexed",
+      "digest": "sha256:e1fc386e7114ade036d04375ae23bcf527553c1dad1a9ee209cd1c37e738bcc9",
+      "files": [
+        {
+          "path": "plugins/developers-became-god/skills/plan-project-skills/SKILL.md",
+          "blobSha": "b532d27c9062bc3fc1a1e9538c008fb425cea912",
+          "sha256": "c4681461eb33c1264901994b59eae9cf085491dbeb7a0f725373e4db10e91f66",
+          "size": 1401,
+          "executable": false
+        },
+        {
+          "path": "plugins/developers-became-god/skills/plan-project-skills/references/planning.md",
+          "blobSha": "ac17143d5047e819548ea809222a247d49b805cb",
+          "sha256": "fe82a76e94a31a4e5821a4f6a808f86f897e9d6e5880588b0fe78be1bcabca7a",
+          "size": 1102,
+          "executable": false
+        }
+      ],
+      "sharedFiles": [],
+      "references": [
+        {
+          "from": "plugins/developers-became-god/skills/plan-project-skills/SKILL.md",
+          "line": 13,
+          "kind": "link",
+          "raw": "references/planning.md",
+          "target": "plugins/developers-became-god/skills/plan-project-skills/references/planning.md",
+          "status": "internal",
+          "module": null
+        }
+      ],
+      "capabilityHints": [],
+      "capabilities": [],
+      "closureGaps": [],
+      "executables": [],
+      "issues": []
+    }
+  ],
+  "manifests": [
+    {
+      "path": ".agents/plugins/marketplace.json",
+      "format": "codex-marketplace",
+      "host": "codex",
+      "package": "github:1493740197:package:.",
+      "parsed": true,
+      "name": "developers-became-god",
+      "version": null,
+      "declares": {},
+      "plugins": [
+        {
+          "name": "developers-became-god",
+          "source": "./plugins/developers-became-god",
+          "resolvedPath": "plugins/developers-became-god"
+        }
+      ]
+    },
+    {
+      "path": ".claude-plugin/marketplace.json",
+      "format": "claude-marketplace",
+      "host": "claude-code",
+      "package": "github:1493740197:package:.",
+      "parsed": true,
+      "name": "developers-became-god",
+      "version": null,
+      "declares": {},
+      "plugins": [
+        {
+          "name": "developers-became-god",
+          "source": "./plugins/developers-became-god",
+          "resolvedPath": "plugins/developers-became-god"
+        }
+      ]
+    },
+    {
+      "path": "plugins/developers-became-god/.claude-plugin/plugin.json",
+      "format": "claude-plugin",
+      "host": "claude-code",
+      "package": "github:1493740197:package:plugins/developers-became-god",
+      "parsed": true,
+      "name": "developers-became-god",
+      "version": "0.1.0",
+      "declares": {},
+      "plugins": []
+    },
+    {
+      "path": "plugins/developers-became-god/.codex-plugin/plugin.json",
+      "format": "codex-plugin",
+      "host": "codex",
+      "package": "github:1493740197:package:plugins/developers-became-god",
+      "parsed": true,
+      "name": "developers-became-god",
+      "version": "0.1.0",
+      "declares": {
+        "skills": {
+          "kind": "string",
+          "paths": [
+            "plugins/developers-became-god/skills"
+          ]
+        }
+      },
+      "plugins": []
+    },
+    {
+      "path": "plugins/developers-became-god/plugin.json",
+      "format": "agent-plugin",
+      "host": null,
+      "package": "github:1493740197:package:plugins/developers-became-god",
+      "parsed": true,
+      "name": "developers-became-god",
+      "version": "0.1.0",
+      "declares": {},
+      "plugins": []
+    }
+  ],
+  "hooks": [],
+  "dependencies": [],
+  "ignoredCopies": [
+    {
+      "path": "test/fixtures/sample-pack/skills/debug",
+      "reason": "example-or-fixture",
+      "duplicateOf": null,
+      "digest": "git:5151ba2bac87957628ec968bcd5900cd23d2f51ccc678b43891077a76845804f"
+    },
+    {
+      "path": "test/fixtures/sample-pack/skills/delegated-review",
+      "reason": "example-or-fixture",
+      "duplicateOf": null,
+      "digest": "git:a51944b2c1a74cc38ebecf942fe028595a43f18f71ec6b121c59484ba1a2a6ca"
+    },
+    {
+      "path": "test/fixtures/sample-pack/skills/startup",
+      "reason": "example-or-fixture",
+      "duplicateOf": null,
+      "digest": "git:7153a278abfbf804ecaed474084f8f2a9f4d799b4110a19de522f8e79c725987"
+    },
+    {
+      "path": "test/fixtures/sample-pack/skills/verify",
+      "reason": "example-or-fixture",
+      "duplicateOf": null,
+      "digest": "git:66dcfd5743baf5a602e0a4ac855101a4ca44c9ee0871b9cf1cd87d72de331f89"
+    }
+  ],
+  "distribution": [
+    {
+      "target": "module",
+      "package": "github:1493740197:package:plugins/developers-became-god",
+      "host": null,
+      "manifest": null,
+      "modules": [
+        "github:1493740197:plugins/developers-became-god/skills/plan-project-skills"
+      ],
+      "components": {
+        "hooks": [],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "registry-lock"
+    },
+    {
+      "target": "native-plugin",
+      "package": "github:1493740197:package:plugins/developers-became-god",
+      "host": "claude-code",
+      "manifest": "plugins/developers-became-god/.claude-plugin/plugin.json",
+      "modules": [
+        "github:1493740197:plugins/developers-became-god/skills/plan-project-skills"
+      ],
+      "components": {
+        "hooks": [],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "host"
+    },
+    {
+      "target": "native-plugin",
+      "package": "github:1493740197:package:plugins/developers-became-god",
+      "host": "codex",
+      "manifest": "plugins/developers-became-god/.codex-plugin/plugin.json",
+      "modules": [
+        "github:1493740197:plugins/developers-became-god/skills/plan-project-skills"
+      ],
+      "components": {
+        "hooks": [],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "host"
+    },
+    {
+      "target": "native-plugin",
+      "package": "github:1493740197:package:plugins/developers-became-god",
+      "host": null,
+      "manifest": "plugins/developers-became-god/plugin.json",
+      "modules": [
+        "github:1493740197:plugins/developers-became-god/skills/plan-project-skills"
+      ],
+      "components": {
+        "hooks": [],
+        "mcpServers": false,
+        "mcpFiles": [],
+        "commands": false,
+        "agents": false
+      },
+      "versionOwner": "host"
+    }
+  ],
+  "diagnostics": [],
+  "selection": null,
+  "comparison": null
+}

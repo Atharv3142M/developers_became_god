@@ -3,8 +3,8 @@
 `dbg-skills license` lists what one commit says about the license of each skill: what the publisher declared, which license files apply, and whether each text is a known license, unmodified.
 
 ```sh
-node src/cli.ts license Atharv3142M/developers_became_god --ref main
-node src/cli.ts license <owner/name> --ref <ref> --output license.json
+dbg-skills license Atharv3142M/developers_became_god --ref main
+dbg-skills license <owner/name> --ref <ref> --output license.json
 ```
 
 It is evidence for a person to read. It is not legal advice, and no status means that you may use, change or share a skill. The command reads the repository the same way as [`scan`](scanner-output.md), at one commit, and runs nothing.

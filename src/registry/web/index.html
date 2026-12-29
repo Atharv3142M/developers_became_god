@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Developers Became God · local registry</title>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">◆</span>
+      <div>
+        <h1>Developers Became God</h1>
+        <p class="sub">Local registry demo · every record is pinned to an upstream commit</p>
+      </div>
+    </div>
+    <nav aria-label="Views">
+      <a href="#q=debugging" data-view="search">Search</a>
+      <a href="#changes" data-view="changes">Change feed</a>
+      <a href="#sources" data-view="sources">Sources</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="search-view" class="view">
+      <form id="search-form" role="search">
+        <label for="q" class="visually-hidden">Search skills and packs</label>
+        <input id="q" name="q" type="search" placeholder="Search skills and packs, e.g. debugging" autocomplete="off">
+        <label for="kind" class="visually-hidden">Result kind</label>
+        <select id="kind" name="kind">
+          <option value="">Skills and packs</option>
+          <option value="skill">Skills only</option>
+          <option value="pack">Packs only</option>
+        </select>
+        <button type="submit">Search</button>
+      </form>
+      <p id="search-meta" class="meta" aria-live="polite"></p>
+      <div class="split">
+        <ol id="results" class="results" aria-label="Results"></ol>
+        <article id="detail" class="detail" aria-live="polite">
+          <p class="empty">Pick a result to see its pinned revision, required siblings, supporting files and what still needs review.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="changes-view" class="view" hidden>
+      <h2>Change feed</h2>
+      <p class="meta">Append-only. Each event has a sequence number; pass it as <code>cursor</code> to <code>/v1/changes</code> to read what came after.</p>
+      <ol id="changes" class="feed"></ol>
+      <button id="more-changes" type="button" hidden>Load more</button>
+    </section>
+
+    <section id="sources-view" class="view" hidden>
+      <h2>Sources</h2>
+      <div id="sources"></div>
+    </section>
+  </main>
+</body>
+</html>

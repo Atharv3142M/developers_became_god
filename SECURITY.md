@@ -16,6 +16,13 @@ DBG reads repositories that anyone can publish, so it treats every upstream byte
 - Symlinks, submodules, path traversal, Windows reserved names and case collisions are refused.
 - File count, file size, total size and link depth are limited. A scan that hits a limit is marked partial.
 
+The installer adds these:
+
+- It writes only inside `.claude/skills/` and `.agents/skills/`, plus its own lock, settings and `.dbg-skills/` folder. It refuses linked folders.
+- Bytes are checked against the lock before they are written, whether they come from the cache or GitHub.
+- Skills with scripts, hooks, pre-approved tools or commands that run on load are blocked unless the project allows them.
+- A lock from a cloned repository is treated as untrusted.
+
 ## What it does not tell you
 
 A successful scan means the bytes match the commit. **It does not mean the skill is safe.** Skill text can instruct an agent to do harmful things. Read a skill before you use it.

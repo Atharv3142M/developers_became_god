@@ -8,9 +8,13 @@ Acceptance covers a root skill, nested pack, generated duplicate, plugin with a 
 
 ## PR 2 · Read API and change feed
 
+**First slice, done:** a local file-backed registry with immutable observations and versions, idempotent ingestion, evidence-based current pointers, search, version history, a change feed and a catalog page seeded with real sources. See [Local registry](registry.md). Host and dependency filters, paging and version diffs are also done. Still open in this milestone: evidence and license filters, fresh/stale metadata from scheduled refreshes, a rotating source and the public read model.
+
 Persist observations and versioned package artifacts. Add search and filters for host, source, evidence and kind. Publish stable cursor-based history and fresh/stale metadata. Assignment includes one rotating source, a changed skill bundle and a public read model. Validate permitted metadata and attribution before mirroring.
 
 ## PR 3 · Project installer and agent adapters
+
+**First slice, done:** saved plans, a lock, offline restore, undo and crash recovery for Claude Code and Codex. See [Install skills in a project](project.md). Still open: an explicit call in Codex, host tests on Windows and macOS, and importing other tools' lock files.
 
 Add CLI plan, apply, doctor and revert. Support one approved standalone artifact and one full dependency group. Provide a lock, a dry-run diff, conflict detection and recovery from interruption. Verify Codex and Claude Code in fresh sessions and record separately whether discovery, explicit invocation and automatic activation occurred. Native upstream plugins remain separate install targets.
 
