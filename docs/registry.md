@@ -210,7 +210,7 @@ The catalog page renders upstream text with `textContent` only and is served wit
 
 ## Out of scope here
 
-Crawling, Auto activation, the hosted MCP server and the general-purpose installer (`plan`, `apply`, `doctor`, `revert`) are later milestones. See [Implementation milestones](implementation.md).
+Crawling, Auto activation and a hosted MCP server are later milestones. The [local MCP server](mcp.md) reads this registry. See [Implementation milestones](implementation.md).
 
 ## Tests
 

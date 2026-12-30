@@ -3,9 +3,11 @@
 
 import { realpathSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { describePassport, makePassport } from './evidence/passport.ts';
+import { localContext, serveStdio } from './mcp/server.ts';
 import { PROJECT_COMMANDS, PROJECT_USAGE, projectMain } from './project/cli.ts';
 import { GitHubProvider } from './providers/github.ts';
 import { main as registryMain } from './registry/cli.ts';
@@ -47,6 +49,11 @@ ${TRUST_USAGE}
 
 Registry commands: dbg-skills registry --help
 
+Usage: dbg-skills mcp [--data <dir>]
+
+A read-only MCP server over stdin and stdout, for the local catalog. A host
+such as Claude Code or Codex starts it. See docs/mcp.md.
+
 Set GITHUB_TOKEN to raise the GitHub API rate limit.`;
 
 export async function main(argv: string[], provider?: SourceProvider): Promise<number> {
@@ -66,6 +73,7 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
         output: { type: 'string' },
         skill: { type: 'string' },
         json: { type: 'boolean' },
+        data: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
     });
@@ -77,6 +85,15 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
   if (parsed.values.help || command === 'help') {
     process.stdout.write(`${USAGE}\n`);
     return 0;
+  }
+  const { data, ...others } = parsed.values;
+  if (command === 'mcp' && !repository && Object.keys(others).length === 0) {
+    await serveStdio(localContext(resolve(data ?? '.dbg-registry')));
+    return 0;
+  }
+  if (command === 'mcp' || data !== undefined) {
+    process.stderr.write(`${USAGE}\n`);
+    return 2;
   }
   const { skill, json } = parsed.values;
   const passport = command === 'passport' && skill && !parsed.values.select && !parsed.values.previous;

@@ -27,6 +27,7 @@ Updated 2026-12-30. Pull request descriptions hold the test output for each chan
 - `claude/recommend`: `dbg-skills recommend`.
 - `claude/impact-report`: `dbg-skills impact`, `dbg-skills verify` and the verify action.
 - `claude/intake`: `dbg-skills registry intake` and `withdraw`, and a faster search.
+- `claude/mcp-server`: `dbg-skills mcp`, a read-only MCP server for the local catalog.
 
 Older branches: `claude/project-thread-op2zvf` holds the original registry commit, which #4 keeps in its history. `claude/project-thread-l8c45t` has the same tree as the merge of #1, so nothing in it is missing from `main`.
 
@@ -34,6 +35,7 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 
 - Confirming the Superpowers recipe.
 - Deciding whether to run a signer for approvals and revocations.
+- Hosting the MCP server in public, which ChatGPT and Claude on the web need.
 - Paid host runs, to compare work with and without a skill.
 - Approving a first release, including whether to publish to npm.
 - Turning on private vulnerability reporting, so `SECURITY.md` can point to it.
@@ -47,5 +49,5 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 
 ## Next
 
-1. A read-only MCP server and portable packages.
+1. A release candidate: a check of every documented command, install tests and release notes.
 2. More curated sources in `demo/sources.json`. Each needs a look at its license and content first.
