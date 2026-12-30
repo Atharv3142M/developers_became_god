@@ -15,6 +15,7 @@
 | [Evaluation](evaluation.md) | How well a ranking finds the right skill, with a baseline | Works now |
 | [Recommendations](recommendations.md) | How `dbg-skills recommend` picks a skill or stays silent | Reference |
 | [MCP server](mcp.md) | Let a coding agent look things up in the local catalog | Reference |
+| [Privacy](privacy.md) | What leaves your computer. A draft for the owner. | Draft |
 | [Threat model](threat-model.md) | Attackers, defences and what is left open | Reference |
 | [Release checklist](release-checklist.md) | Checks before a tag, and the owner's decisions | Reference |
 | [Implementation milestones](implementation.md) | The order of work | Plan |
