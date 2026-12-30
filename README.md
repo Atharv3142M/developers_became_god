@@ -59,6 +59,7 @@ The plan shows every file before anything is written. The lock pins exact bytes 
 - Run `npm test` to check marketplace entries, plugin versions and bundled skill references, plus the offline scanner and registry tests.
 - Run `npm run scan -- <owner/name> --ref <ref>` to scan a public GitHub repository at one commit. The output contract is in [Scanner output](docs/scanner-output.md). `npm run test:live` checks the pinned Superpowers release over the network.
 - Run `dbg-skills license <owner/name> --ref <ref>` to list the license evidence for each skill. See [License evidence](docs/license-evidence.md).
+- Run `dbg-skills recommend "<task>"` to get at most two skills from your local catalog for a task, or none when nothing clearly fits. See [Recommendations](docs/recommendations.md).
 - Run `dbg-skills passport <owner/name> --ref <ref> --skill <name>` to see everything known about one skill: digests, license, scripts, suspicious lines and what nobody has checked. See [Skill Passport](docs/skill-passport.md).
 - Run `npm run demo` for the local registry and catalog. `npm run registry -- ingest <scan.json>` records more scans. See [Local registry](docs/registry.md).
 - Run `npm run package` to export the two starter ZIPs. Use Node.js 22.18+. The scanner is TypeScript that Node runs directly, so only `npm run typecheck`, `npm run package:npm` and the npm package test need `npm ci` first. `npm run package:npm` compiles the installable npm package into `dist/npm/`. It is not published.

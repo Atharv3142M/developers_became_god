@@ -197,6 +197,7 @@ export class CatalogQuery {
       status: entry.module.status,
       files: entry.module.files.map((file) => ({ path: file.path, size: file.size, sha256: file.sha256, executable: file.executable })),
       supportingFiles,
+      scripts: plan.modules.flatMap((item) => byId.get(item.id)?.executables ?? []),
       closureDigest: plan.closureDigest,
       dependency,
       license: this.license(entry.module, scan),
