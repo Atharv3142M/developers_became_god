@@ -367,6 +367,8 @@ function describeEvent(event) {
     case 'pointer-held': return `${event.channel}: kept ${event.current ? short(event.current.commit) : 'none'}, not ${short(event.candidate.commit)} · ${event.reason}: ${event.message}`;
     case 'review-recorded': return `${event.module} ${event.digest.slice(0, 19)}… · ${event.decision}`;
     case 'license-recorded': return `${event.source} at ${short(event.commit)} · ${event.skills} skill${event.skills === 1 ? '' : 's'}`;
+    case 'source-withdrawn':
+    case 'source-readmitted': return `${event.source} · ${event.reason}`;
     default: return '';
   }
 }

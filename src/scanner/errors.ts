@@ -17,11 +17,14 @@ export type ScanErrorCode =
  */
 export class ScanError extends Error {
   readonly code: ScanErrorCode;
+  /** With `rate-limited`: when to try again, in milliseconds since 1970, if the provider said so. */
+  readonly retryAt: number | null;
 
-  constructor(code: ScanErrorCode, message: string) {
+  constructor(code: ScanErrorCode, message: string, retryAt: number | null = null) {
     super(message);
     this.name = 'ScanError';
     this.code = code;
+    this.retryAt = retryAt;
   }
 }
 

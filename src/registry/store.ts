@@ -89,6 +89,8 @@ export class Registry {
   private queue: Promise<unknown> = Promise.resolve();
   /** Length of the ledger's committed bytes. */
   private ledgerBytes = 0;
+  /** Sources that the catalog hides. */
+  readonly withdrawn = new Set<string>();
   private lock: Lock | null = null;
 
   private constructor(dir: string) {
@@ -168,6 +170,19 @@ export class Registry {
     return this.licenses.get(licenseKey(module, commit)) ?? null;
   }
 
+  /** Hides a source from the catalog and refuses new scans of it, or takes that back. Null when nothing changes. */
+  setWithdrawn(source: string, withdrawn: boolean, reason: string): Promise<ChangeEvent | null> {
+    const run = this.queue.then(async () => {
+      this.requireWriter();
+      if (!this.sources.has(source)) throw new ScanError('not-found', `The registry has no source ${source}.`);
+      if (this.withdrawn.has(source) === withdrawn) return null;
+      const [event] = await this.commit([{ type: withdrawn ? 'source-withdrawn' : 'source-readmitted', source, reason }]);
+      return event;
+    });
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
   recordReview(review: ReviewRecord): Promise<ChangeEvent | null> {
     const run = this.queue.then(() => this.recordReviewNow(review));
     this.queue = run.catch(() => undefined);
@@ -185,6 +200,7 @@ export class Registry {
     const scan = normalizeScan(typeof input === 'string' ? parseJson(input, 'scan') : input);
     const text = serializeScan(scan);
     const id = `obs:${sha256Hex(text)}`;
+    if (this.withdrawn.has(scan.source.id)) throw new ScanError('conflict', `${scan.source.alias} was withdrawn from this registry.`);
     const pending: NewChangeEvent[] = [];
     const duplicate = this.observations.has(id);
     const channel = channelOf(scan);
@@ -415,6 +431,12 @@ export class Registry {
         }
         break;
       case 'pointer-held':
+        break;
+      case 'source-withdrawn':
+      case 'source-readmitted':
+        if (!this.sources.has(event.source)) throw new ScanError('integrity', `Registry event ${event.seq} names a source that was never added.`);
+        if (event.type === 'source-withdrawn') this.withdrawn.add(event.source);
+        else this.withdrawn.delete(event.source);
         break;
       default:
         throw new ScanError('integrity', 'The registry ledger has an event type this version does not know. Update dbg-skills.');

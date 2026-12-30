@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dbg-skills registry commands: demo, ingest, license, ancestry, serve.
+// dbg-skills registry commands. See USAGE.
 
 import { realpathSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -11,6 +11,8 @@ import { toSafeError, ScanError } from '../scanner/errors.ts';
 import { parseRepository } from '../scanner/input.ts';
 import type { LicenseReport } from '../scanner/license.ts';
 import type { ScanResult } from '../scanner/types.ts';
+import { visible } from '../evidence/findings.ts';
+import { describeIntake, intakeStatus, parseSources, runIntake } from './intake.ts';
 import { REPO_ROOT, startServer } from './server.ts';
 import { channelOf, Registry } from './store.ts';
 import { ANCESTRY_SCHEMA_VERSION, SEED_SCHEMA_VERSION, type AncestryEvidence, type ReviewRecord, type SeedManifest } from './types.ts';
@@ -26,6 +28,11 @@ Commands:
   license <license.json>...  Record license evidence for commits that were ingested.
   ancestry <owner/name> --base <sha> --head <sha> [--output <file>]
                              Fetch upstream ancestry evidence from GitHub's compare API.
+  intake <sources.json> [--max-requests <n>] [--retry] [--status] [--json]
+                             Ask GitHub which listed sources moved, and record
+                             those. One pass, so run it from a scheduler.
+  withdraw <owner/name> --reason <text> [--undo]
+                             Hide a source and refuse new scans of it.
   serve                      Serve the read API and catalog page.
 
 Options:
@@ -52,6 +59,12 @@ export async function main(argv: string[]): Promise<number> {
         port: { type: 'string' },
         host: { type: 'string' },
         'no-serve': { type: 'boolean' },
+        'max-requests': { type: 'string' },
+        retry: { type: 'boolean' },
+        status: { type: 'boolean' },
+        json: { type: 'boolean' },
+        reason: { type: 'string' },
+        undo: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
     });
@@ -117,6 +130,35 @@ export async function main(argv: string[]): Promise<number> {
         const text = `${JSON.stringify(evidence, null, 2)}\n`;
         if (values.output) await writeFile(values.output, text, 'utf8');
         else process.stdout.write(text);
+        return 0;
+      }
+      case 'intake': {
+        const maxRequests = Number(values['max-requests'] ?? 500);
+        if (rest.length !== 1) throw new ScanError('invalid-input', 'intake needs one source list.');
+        if (!Number.isInteger(maxRequests) || maxRequests < 1) throw new ScanError('invalid-input', '--max-requests must be a whole number above 0.');
+        const sources = parseSources(await readJson(rest[0], 'source list'));
+        let report;
+        if (values.status) {
+          report = await intakeStatus(dataDir, sources);
+        } else {
+          const registry = await Registry.open(dataDir, { write: true });
+          const provider = new GitHubProvider({ token: process.env.GITHUB_TOKEN || undefined });
+          report = await runIntake({ registry, sources, provider, maxRequests, retryDead: values.retry }).finally(() => registry.close());
+        }
+        process.stdout.write(values.json ? `${JSON.stringify(report, null, 2)}\n` : `${describeIntake(report).split('\n').map(visible).join('\n')}\n`);
+        return report.results.some((item) => ['failed', 'gone', 'dead'].includes(item.outcome)) ? 3 : 0;
+      }
+      case 'withdraw': {
+        if (rest.length !== 1 || !values.reason?.trim()) throw new ScanError('invalid-input', 'withdraw needs <owner/name> or a source id, and --reason.');
+        const registry = await Registry.open(dataDir, { write: true });
+        try {
+          const source = [...registry.sources.values()].find((item) => item.id === rest[0] || item.alias.toLowerCase() === rest[0].toLowerCase());
+          if (!source) throw new ScanError('not-found', 'The registry has no source with that name or id.');
+          const event = await registry.setWithdrawn(source.id, !values.undo, values.reason.trim().slice(0, 500));
+          process.stdout.write(`${JSON.stringify({ source: source.id, withdrawn: !values.undo, events: event ? [event] : [] })}\n`);
+        } finally {
+          await registry.close();
+        }
         return 0;
       }
       case 'serve': {

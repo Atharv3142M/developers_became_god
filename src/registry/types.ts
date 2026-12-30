@@ -96,6 +96,9 @@ export type ChangeEvent = EventBase &
       }
     | { type: 'review-recorded'; review: string; module: string; digest: string; decision: ReviewRecord['decision'] }
     | { type: 'license-recorded'; report: string; source: string; commit: string; skills: number }
+    /** Hides a source, for example because its publisher asked. Its history stays in the ledger. */
+    | { type: 'source-withdrawn'; source: string; reason: string }
+    | { type: 'source-readmitted'; source: string; reason: string }
   );
 
 export type ChangeEventType = ChangeEvent['type'];
