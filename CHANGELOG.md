@@ -18,6 +18,7 @@ Nothing has been released yet. Version 0.1.0 in the manifests is a preview.
 - `dbg-skills registry license` stores license evidence for ingested commits. The catalog shows it, and search can filter by license or evidence status.
 - `npm run eval:retrieval`: a benchmark of 48 tasks that measures how well a ranking finds the right skill.
 - `npm run demo`: a local registry and catalog with immutable versions, a change feed, version diffs and a read API.
+- `dbg-skills mcp`: a read-only MCP server for the local catalog, for protocol version 2026-07-28 and older clients.
 - `dbg-skills registry intake` keeps a registry up to date from a list of sources, with retries and respect for GitHub's rate limit. `dbg-skills registry withdraw` hides a source.
 - Catalog search is much faster with many skills.
 - `dbg-skills impact`: what a saved plan changes about each skill, and whether to look closely.

@@ -1,6 +1,6 @@
 # Threat model
 
-What DBG defends, against whom, and what it leaves open. It covers the code on `main`: the scanner, the local registry, the installer and the preview plugin. There is no hosted service. An AI agent wrote this and no outside reviewer has checked it.
+What DBG defends, against whom, and what it leaves open. It covers the scanner, the local registry, the installer, the local MCP server and the preview plugin. There is no hosted service. An AI agent wrote this and no outside reviewer has checked it.
 
 ## What is worth protecting
 
@@ -42,6 +42,7 @@ Trusted: the user's own account and machine, Node.js, GitHub's API, and TLS. If 
 | A huge or awkward file stalls the scan | Limits on size, count and depth. Patterns are tested on repeated text. | |
 | A scan corrupts the registry | Every field is checked before storage. Objects are named by their hash and never rewritten. | Someone who can write the folder can replace all of it. |
 | A website reads the local catalog | Loopback only, `Host` is checked, read-only, strict content policy, upstream text is never turned into HTML. | Other programs on the machine can read it. |
+| A skill's description gives orders to an agent that searches the catalog | The [MCP server](mcp.md) is read-only, labels descriptions as data, shows hidden characters and cuts long text. | An agent can still be fooled. Keep the host's approval prompts on. |
 | The token leaks | It goes only to GitHub's API and never into errors or output. Redirects to another host are refused. | A token in the environment is visible to other programs the user runs. |
 | A URL in a skill is fetched | Never. Only GitHub addresses built from checked parts are used. | |
 | An old list hides a revocation | Signed versions only go up, and revocations are kept for good. See [trust](trust.md). | Nobody publishes a list yet. Deleting the trust file forgets it. |
