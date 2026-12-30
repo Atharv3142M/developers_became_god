@@ -34,6 +34,25 @@
           <option value="skill">Skills only</option>
           <option value="pack">Packs only</option>
         </select>
+        <label for="license" class="visually-hidden">License evidence</label>
+        <select id="license" name="license">
+          <option value="">Any license evidence</option>
+          <optgroup label="Names only this license">
+            <option>Apache-2.0</option>
+            <option>BSD-2-Clause</option>
+            <option>BSD-3-Clause</option>
+            <option>ISC</option>
+            <option>MIT</option>
+            <option>MPL-2.0</option>
+          </optgroup>
+          <optgroup label="Needs a closer look">
+            <option value="multiple">Several licenses named</option>
+            <option value="unrecognized">License not recognized</option>
+            <option value="none-found">No license found</option>
+            <option value="incomplete">License not fully read</option>
+            <option value="not-recorded">License not recorded</option>
+          </optgroup>
+        </select>
         <button type="submit">Search</button>
       </form>
       <p id="search-meta" class="meta" aria-live="polite"></p>

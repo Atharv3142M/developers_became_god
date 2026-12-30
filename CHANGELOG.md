@@ -4,12 +4,17 @@ Nothing has been released yet. Version 0.1.0 in the manifests is a preview.
 
 ## Unreleased
 
+- `dbg-skills plan` and `list` show license evidence for each skill, and the lock keeps a summary. Older locks still load.
 - `dbg-skills license`: license evidence for each skill at one commit, as `dbg.license/v1`.
 - The repository, the plugin and the npm package are licensed under Apache-2.0.
 - `npm run package:npm` compiles an installable npm package into `dist/npm/`. It is not published.
 - `dbg-skills registry` keeps its data in the current folder by default. It used to be the repository folder.
+- A draft recipe for the Superpowers v7.1.0 skills, in `recipes/`. A recipe can name the skill versions it was reviewed at, and its rules are not used for other versions.
+- A file that starts with `#!` counts as a script, even without a script extension or an executable bit.
 - `dbg-skills` project commands: `init`, `plan`, `apply`, `restore`, `revert`, `recover`, `list`, `check` and `doctor`, for Claude Code and Codex.
+- `dbg-skills registry license` stores license evidence for ingested commits. The catalog shows it, and search can filter by license or evidence status.
 - `npm run demo`: a local registry and catalog with immutable versions, a change feed, version diffs and a read API.
+- `dbg-skills import` lists skills installed with `npx skills` or `gh skill` and suggests plans that would replace them. It changes nothing.
 - Registry storage survives an interrupted write and allows one writer at a time.
 - The registry checks every field of a scan that it shows before storing it. A damaged scan used to be stored and then broke the catalog.
 - A file full of repeated brackets or blank lines no longer stalls a scan or a plan.

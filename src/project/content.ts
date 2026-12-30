@@ -84,7 +84,8 @@ const INERT_KEYS = new Set([
  */
 export function privilegesOf(path: string, bytes: Uint8Array, executable: boolean): string[] {
   const found: string[] = [];
-  if (executable || SCRIPT_EXTENSIONS.test(path)) found.push(`script: ${path}`);
+  const shebang = bytes[0] === 0x23 && bytes[1] === 0x21; // "#!", which needs no extension or mode to run
+  if (executable || shebang || SCRIPT_EXTENSIONS.test(path)) found.push(`script: ${path}`);
   if (/^[^/]+\/agents\/[^/]+\.ya?ml$/i.test(path)) found.push(`host settings: ${path}`);
   if (!/(^|\/)skill\.md$/i.test(path)) return found;
 

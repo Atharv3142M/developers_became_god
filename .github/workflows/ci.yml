@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         # 22.18.0 is the declared minimum. 22, 24 and 26 are the LTS lines.
         node: ['22.18.0', '22', '24', '26']
     steps:
@@ -34,6 +34,45 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run package
+
+  # One job for all Node.js versions. GitHub has few macOS machines, and with one
+  # job per version it cancelled some before they started, which failed the run.
+  test-macos:
+    name: test (macos-latest, all node versions)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ !cancelled() }}
+        with:
+          node-version: '22.18.0'
+      - name: Test on Node.js 22.18.0
+        if: ${{ !cancelled() }}
+        run: node --version && npm ci --ignore-scripts && npm test && npm run typecheck && npm run package
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ !cancelled() }}
+        with:
+          node-version: '22'
+      - name: Test on Node.js 22
+        if: ${{ !cancelled() }}
+        run: node --version && npm ci --ignore-scripts && npm test && npm run typecheck && npm run package
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ !cancelled() }}
+        with:
+          node-version: '24'
+      - name: Test on Node.js 24
+        if: ${{ !cancelled() }}
+        run: node --version && npm ci --ignore-scripts && npm test && npm run typecheck && npm run package
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ !cancelled() }}
+        with:
+          node-version: '26'
+      - name: Test on Node.js 26
+        if: ${{ !cancelled() }}
+        run: node --version && npm ci --ignore-scripts && npm test && npm run typecheck && npm run package
 
   # Checks the lockfile against npm's advisories. GitHub's dependency review
   # action needs the repository's dependency graph, which is off.
