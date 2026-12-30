@@ -12,6 +12,7 @@
 | [Distribution](distribution.md) | Installing the preview plugin in each host, and packaging it | Works now |
 | [Pack fixtures](pack-fixtures.md) | Synthetic and pinned test cases for dependency resolution | Works now, except the capability and installed-pack rows |
 | [Development status](development-status.md) | What is merged, in review, blocked and next | Updated each milestone |
+| [Evaluation](evaluation.md) | How well a ranking finds the right skill, with a baseline | Works now |
 | [Release checklist](release-checklist.md) | Checks before a tag, and the owner's decisions | Reference |
 | [Implementation milestones](implementation.md) | The order of work | Plan |
 | [Architecture](architecture.md) | The intended design of the full product | Plan |
