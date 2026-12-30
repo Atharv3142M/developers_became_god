@@ -57,6 +57,9 @@ export async function lockedBytes(file: LockFileEntry, source: LockSource, cache
   return bytes;
 }
 
+/** Characters that can make a name look like another one, such as a script like an image. */
+const DECEPTIVE = /[\u0080-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\u{e0000}-\u{e0fff}]/u;
+
 /**
  * Why a file cannot go in a skills directory, or null. Dotfiles are refused
  * because hosts read some of them as configuration: a skill folder with a
@@ -65,6 +68,7 @@ export async function lockedBytes(file: LockFileEntry, source: LockSource, cache
 export function installPathReason(path: string): string | null {
   const unsafe = unsafePathReason(path, MAX_PATH);
   if (unsafe) return unsafe;
+  if (DECEPTIVE.test(path)) return 'invisible or text-reversing character in the name';
   const segments = path.split('/');
   if (segments.length < 2) return 'file outside a skill folder';
   if (segments.some((segment) => segment.startsWith('.'))) return 'hidden file or folder';

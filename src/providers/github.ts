@@ -5,7 +5,7 @@
 import { ScanError } from '../scanner/errors.ts';
 import type { CommitComparison, RepoCoordinates, RepositoryInfo, ResolvedRef, SourceProvider, TreeEntry, TreeListing } from '../scanner/types.ts';
 
-type FetchLike = (input: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
+type FetchLike = (input: string, init?: { headers?: Record<string, string>; signal?: AbortSignal; redirect?: 'manual' }) => Promise<Response>;
 
 export interface GitHubProviderOptions {
   token?: string;
@@ -16,6 +16,7 @@ export interface GitHubProviderOptions {
   maxJsonBytes?: number;
 }
 
+const MAX_REDIRECTS = 3;
 const SHA = /^[0-9a-f]{40}$/;
 
 export class GitHubProvider implements SourceProvider {
@@ -170,11 +171,21 @@ export class GitHubProvider implements SourceProvider {
   private async request(url: string, headers: Record<string, string>, what: string): Promise<Response> {
     let response: Response;
     try {
-      response = await this.fetchImpl(url, {
-        headers: { 'user-agent': 'dbg-skills-scanner', ...headers },
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
+      const signal = AbortSignal.timeout(this.timeoutMs);
+      let target = url;
+      for (let hops = 0; ; hops += 1) {
+        response = await this.fetchImpl(target, { headers: { 'user-agent': 'dbg-skills-scanner', ...headers }, signal, redirect: 'manual' });
+        if (![301, 302, 303, 307, 308].includes(response.status)) break;
+        await response.body?.cancel().catch(() => undefined);
+        // GitHub redirects a renamed repository within its API. Nothing else is followed.
+        const next = URL.parse(response.headers.get('location') ?? '', target);
+        if (hops === MAX_REDIRECTS || next?.origin !== new URL(url).origin) {
+          throw new ScanError('provider-error', `GitHub redirected the ${what} request to a place that is not followed.`);
+        }
+        target = next.href;
+      }
     } catch (error) {
+      if (error instanceof ScanError) throw error;
       const name = error instanceof Error ? error.name : 'Error';
       throw new ScanError('network', `Could not reach GitHub for the ${what} (${name}).`);
     }

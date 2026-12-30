@@ -541,3 +541,20 @@ test('the commands work end to end with documented exit codes', async () => {
     else process.env.DBG_CACHE_DIR = saved;
   }
 });
+
+test('a file name cannot pose as another type, and printed text shows hidden characters', async () => {
+  const name = 'x\u202egnp.sh';
+  assert.match(installPathReason(`debug/${name}`) ?? '', /invisible or text-reversing/);
+  assert.equal(installPathReason('debug/\u65e5\u672c\u8a9e.md'), null);
+  const { root, provider } = await setup({}, { [`skills/verify/${name}`]: 'echo' });
+  const written: string[] = [];
+  const write = process.stdout.write;
+  process.stdout.write = ((text: string) => written.push(text) > 0) as typeof process.stdout.write;
+  try {
+    assert.equal(await projectMain(['plan', REPO, '--ref', 'main', '--skill', 'verify', '--project', root], provider), 3);
+  } finally {
+    process.stdout.write = write;
+  }
+  assert.doesNotMatch(written.join(''), /\u202e/);
+  assert.match(written.join(''), /x\\u\{202e\}gnp\.sh/);
+});

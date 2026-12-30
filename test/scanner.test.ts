@@ -757,3 +757,25 @@ test('scanner sources never spawn processes or evaluate code', async () => {
   assert.ok(files.length > 5);
   for (const file of files) assert.doesNotMatch(await readFile(file, 'utf8'), forbidden, file);
 });
+
+test('the GitHub provider follows redirects only inside the same host', async () => {
+  const seen: string[] = [];
+  const provider = (location: string) => new GitHubProvider({
+    token: 'secret-token',
+    fetch: async (url) => {
+      seen.push(url);
+      return url.endsWith('/repositories/7')
+        ? Response.json({ id: 7, full_name: 'new/name', default_branch: 'main', private: false })
+        : new Response(null, { status: 301, headers: { location } });
+    },
+  });
+  assert.equal((await provider('https://api.github.com/repositories/7').getRepository({ owner: 'old', name: 'name' })).fullName, 'new/name');
+  for (const location of ['https://evil.example/x', 'http://api.github.com/x', 'http://169.254.169.254/latest', '']) {
+    seen.length = 0;
+    await assert.rejects(provider(location).getRepository({ owner: 'old', name: 'name' }), /not followed/);
+    assert.ok(seen.every((url) => url.startsWith('https://api.github.com/')), location);
+  }
+  seen.length = 0;
+  await assert.rejects(provider('https://api.github.com/loop').getRepository({ owner: 'old', name: 'name' }), /not followed/);
+  assert.equal(seen.length, 4);
+});
