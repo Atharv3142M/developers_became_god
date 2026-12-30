@@ -87,3 +87,35 @@ jobs:
         with:
           node-version: '24'
       - run: npm audit --package-lock-only
+
+  # Runs the verify action as a user would: read-only, and without npm install.
+  verify-action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.18.0'
+      - run: node scripts/make-verify-project.ts verify-project
+      - id: clean
+        uses: ./actions/verify
+        with:
+          project: verify-project
+      - run: echo 'Changed.' >> verify-project/.claude/skills/hello/SKILL.md
+      - id: edited
+        continue-on-error: true
+        uses: ./actions/verify
+        with:
+          project: verify-project
+      - name: The action has to pass on a clean project and fail on an edited one
+        env:
+          CLEAN: ${{ steps.clean.outcome }}
+          EDITED: ${{ steps.edited.outcome }}
+          PROOF: ${{ steps.edited.outputs.proof }}
+        run: |
+          test "$CLEAN" = success
+          test "$EDITED" = failure
+          node -e 'const p = JSON.parse(require("fs").readFileSync(process.env.PROOF, "utf8")); if (p.schemaVersion !== "dbg.proof/v1" || p.result !== "fail") process.exit(1)'

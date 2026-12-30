@@ -38,7 +38,7 @@ Trusted: the user's own account and machine, Node.js, GitHub's API, and TLS. If 
 | A name or text looks like something else | Install paths with invisible or text-reversing characters are refused. Project commands and passports print such characters as codes. | Look-alike letters from other alphabets. JSON output keeps names as written. |
 | A tag moves to other code | The lock pins a commit and file hashes. A moved tag blocks an update. | |
 | A repository name is taken over | Sources are compared by numeric id. | |
-| A project's lock is altered | Every field and path is checked. Bytes must match, and scripts are looked for again in the real bytes. | A changed lock can still name another skill. Review lock changes like code. |
+| A project's lock is altered | Every field and path is checked. Bytes must match, and scripts are looked for again in the real bytes. | A changed lock can still name another skill. `verify` finds changed files in CI, but not a lock and files changed together. Review lock changes like code. |
 | A huge or awkward file stalls the scan | Limits on size, count and depth. Patterns are tested on repeated text. | |
 | A scan corrupts the registry | Every field is checked before storage. Objects are named by their hash and never rewritten. | Someone who can write the folder can replace all of it. |
 | A website reads the local catalog | Loopback only, `Host` is checked, read-only, strict content policy, upstream text is never turned into HTML. | Other programs on the machine can read it. |

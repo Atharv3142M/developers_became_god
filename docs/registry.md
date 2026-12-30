@@ -108,6 +108,70 @@ Re-ingesting a held scan with new ancestry evidence re-evaluates it. `npm run re
 
 A skill is **removed upstream** only when the pointer advances between two complete scans and the newer one lacks it. Its last version stays browsable. Evidence and reviews attach to exact digests. A changed digest starts unreviewed.
 
+## Keep sources up to date
+
+```sh
+dbg-skills registry intake demo/sources.json
+```
+
+The list says what to follow. DBG looks only at sources you list, and it does not search GitHub for more.
+
+```json
+{
+  "schemaVersion": "dbg.sources/v1",
+  "sources": [
+    { "repository": "obra/superpowers", "track": "releases", "priority": "high" },
+    { "repository": "owner/name", "track": "branch:main" }
+  ]
+}
+```
+
+`track` is `releases`, for the latest GitHub release, or `branch:<name>`. One run checks every source that is due, one request at a time, scans those that moved and records their license evidence. Then it stops. Run it from cron, Task Scheduler or CI as often as you like.
+
+| Priority | Checked every | Late after |
+| --- | --- | --- |
+| `high` | 6 hours | 24 hours |
+| `normal` (default) | 24 hours | 72 hours |
+| `low` | 72 hours | 168 hours |
+
+| What happens | What intake does |
+| --- | --- |
+| The ref did not move | Nothing is scanned. For branches it sends the last ETag. With a `GITHUB_TOKEN`, GitHub doesn't count such an answer against its rate limit. |
+| GitHub's rate limit | Stops and names the time to continue. The source keeps its place. |
+| Any other failure | Waits from about 5 minutes, doubling each time. After six failures in a row the source is given up, until you pass `--retry`. |
+| The repository is missing or private three times in a row | Marks it as gone and asks once a week. Its history stays in the catalog. |
+| The name now belongs to another repository | Gives it up at once and records nothing. |
+| A partial scan | Keeps the current version and scans again next time |
+| The run is stopped or crashes | The next run continues. Recording the same scan twice changes nothing. |
+
+`--max-requests` (500 by default) stops a run before it starts another source, so one source can go over it. `--status` shows the queue without any request. `--json` prints `dbg.intake-report/v1`. The exit code is 3 if a source failed. The queue is `intake.json` in the registry folder. Deleting it only means that every source is checked again.
+
+To estimate the requests for a day, add 24 divided by the interval for each source. Count two for `releases`. Each source that moved costs about five to ten more. File downloads come from another host and don't count against the API limit.
+
+## Takedowns
+
+If a publisher asks you to drop a source, or you no longer want it:
+
+```sh
+dbg-skills registry withdraw <owner/name> --reason "Asked by the publisher"
+```
+
+The source disappears from search, details and recommendations, and new scans of it are refused. `--undo` brings it back. The registry never holds skill bodies, but it keeps paths, hashes, descriptions and short excerpts in its files, and the change feed still names the source. To delete those too, delete the registry folder and ingest the other sources again.
+
+## Speed
+
+`node scripts/bench-registry.ts` fills a registry with synthetic scans and measures it. On 2026-12-30, with 100,000 skills from 1,000 sources, Node.js 22.24.0, and a shared cloud machine with 16 GiB of memory and an Intel Xeon at 2.8 GHz:
+
+| Measure | Result |
+| --- | --- |
+| Record all scans | 6.5 s |
+| Open the registry | 1.8 s |
+| First search | 367 ms |
+| Later searches, 100 runs | 48 ms at the 95th percentile, 186 ms at most |
+| Memory | 589 MiB |
+
+The scans are made up, and nothing was measured over a network. This is one run on one machine, not a promise.
+
 ## License evidence
 
 The registry keeps [`dbg.license/v1`](license-evidence.md) reports next to the scans of the same commit:
@@ -140,13 +204,13 @@ The server has no TLS, accounts or rate limits, so it only binds to a loopback a
 | `/v1/sources` | Sources, their observations and each channel's current revision. |
 | `/v1/changes?cursor=&limit=` | Events after `cursor` (a sequence number, default 0), up to `limit` (default 50, max 500). Pass `nextCursor` back to continue. Sequence numbers are stable because the ledger is append-only. |
 
-Event types are `source-added`, `observation-recorded`, `version-observed`, `ancestry-recorded`, `pointer-advanced`, `pointer-held`, `review-recorded` and `license-recorded`. An older `dbg-skills` refuses a ledger with an event type it does not know. They are defined in [`src/registry/types.ts`](../src/registry/types.ts).
+Event types are `source-added`, `observation-recorded`, `version-observed`, `ancestry-recorded`, `pointer-advanced`, `pointer-held`, `review-recorded`, `license-recorded`, `source-withdrawn` and `source-readmitted`. An older `dbg-skills` refuses a ledger with an event type it does not know. They are defined in [`src/registry/types.ts`](../src/registry/types.ts).
 
 The catalog page renders upstream text with `textContent` only and is served with a strict Content Security Policy. Upstream Markdown is never turned into HTML.
 
 ## Out of scope here
 
-Large-scale crawling, scheduled refresh, Auto activation, the hosted MCP server and the general-purpose installer (`plan`, `apply`, `doctor`, `revert`) are later milestones. See [Implementation milestones](implementation.md).
+Crawling, Auto activation, the hosted MCP server and the general-purpose installer (`plan`, `apply`, `doctor`, `revert`) are later milestones. See [Implementation milestones](implementation.md).
 
 ## Tests
 

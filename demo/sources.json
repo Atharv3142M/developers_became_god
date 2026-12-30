@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "dbg.sources/v1",
+  "sources": [
+    {
+      "repository": "obra/superpowers",
+      "track": "releases",
+      "priority": "high"
+    },
+    {
+      "repository": "addyosmani/agent-skills",
+      "track": "releases",
+      "priority": "normal"
+    },
+    {
+      "repository": "Atharv3142M/developers_became_god",
+      "track": "branch:main",
+      "priority": "normal"
+    }
+  ]
+}

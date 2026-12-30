@@ -15,16 +15,18 @@ Updated 2026-12-30. Pull request descriptions hold the test output for each chan
 - License evidence in install plans and the lock (#9), and in the registry and its search (#10).
 - A draft recipe for the Superpowers v7.1.0 skills (#11). An AI agent wrote it and no person has confirmed it.
 - `dbg-skills import`, a read-only preview for skills installed with `npx skills` or `gh skill` (#12).
+- Checks that refuse damaged scans, recipes and locks, with fuzz tests (#13).
 - One macOS CI job for all Node.js versions (#14).
+- `dbg-skills passport` with static checks (#15).
+- `dbg-skills trust`: signed approvals and revocations (#16). Nobody runs a signer.
+- An offline benchmark for finding the right skill (#17).
 
 ## In review
 
-- `claude/fuzz-tests` (#13): refuses damaged scans, recipes and locks, with fuzz tests.
-- `claude/skill-passport` (#15): `dbg-skills passport` with static checks.
-- `claude/signed-snapshots` (#16): `dbg-skills trust`, signed approvals and revocations. Nobody runs a signer.
-- `claude/retrieval-benchmark` (#17): an offline benchmark for finding the right skill.
 - `claude/threat-model`: the threat model, safe printing of file names and no redirects to other hosts.
 - `claude/recommend`: `dbg-skills recommend`.
+- `claude/impact-report`: `dbg-skills impact`, `dbg-skills verify` and the verify action.
+- `claude/intake`: `dbg-skills registry intake` and `withdraw`, and a faster search.
 
 Older branches: `claude/project-thread-op2zvf` holds the original registry commit, which #4 keeps in its history. `claude/project-thread-l8c45t` has the same tree as the merge of #1, so nothing in it is missing from `main`.
 
@@ -45,6 +47,5 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 
 ## Next
 
-1. A change impact report for updates, and a repository check for CI.
-2. A larger catalog from more sources.
-3. A read-only MCP server and portable packages.
+1. A read-only MCP server and portable packages.
+2. More curated sources in `demo/sources.json`. Each needs a look at its license and content first.

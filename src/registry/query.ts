@@ -84,6 +84,41 @@ interface Entry {
   stateNote: string;
 }
 
+interface SearchFields {
+  name: string;
+  lowerName: string;
+  nameParts: string[];
+  description: string;
+  packName: string;
+  sourceName: string;
+}
+
+interface SkillItem extends SearchFields {
+  kind: 'skill';
+  id: string;
+  entry: Entry;
+  observation: Observation;
+  pack: PackageRecord | null;
+  /** Used within one search, which never waits for anything. Zero in between. */
+  score: number;
+}
+
+interface PackItem extends SearchFields {
+  kind: 'pack';
+  id: string;
+  observation: Observation;
+  pack: PackageRecord;
+}
+
+type IndexItem = SkillItem | PackItem;
+
+interface Index {
+  skills: SkillItem[];
+  packs: PackItem[];
+  /** Skills and packs by name, then id. */
+  all: IndexItem[];
+}
+
 export interface SearchOptions {
   kind?: 'skill' | 'pack';
   source?: string;
@@ -107,6 +142,7 @@ export class CatalogQuery {
   private readonly registry: Registry;
   private readonly plans = new Map<string, SelectionPlan>();
   private entryCache: { generation: number; entries: Entry[] } | null = null;
+  private indexCache: { generation: number; index: Index } | null = null;
 
   constructor(registry: Registry) {
     this.registry = registry;
@@ -132,37 +168,80 @@ export class CatalogQuery {
     const offset = this.cursorOffset(options.cursor);
     const terms = tokenize(query);
     const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
-    const skills: SkillHit[] = [];
-    for (const entry of this.entries()) {
-      if (options.source && entry.observation.scan.source.id !== options.source && entry.observation.scan.source.alias !== options.source) continue;
-      if (options.host && !hostsOf(entry.observation.scan, entry.module.package).includes(options.host)) continue;
-      const pack = packOf(entry.observation.scan, entry.module);
-      const score = terms.length === 0 ? 1 : scoreFields(terms, entry.module.name, entry.module.description ?? '', pack?.name ?? '', entry.observation.scan.source.alias);
-      if (score > 0) skills.push(this.skillHit(entry, score));
+    const inSource = (scan: ScanResult) => !options.source || scan.source.id === options.source || scan.source.alias === options.source;
+    const wantPacks = !(options.kind === 'skill' || options.dependency || options.license || options.licenseStatus);
+    const filtered = Boolean(options.dependency || options.license || options.licenseStatus);
+
+    // Scores first. Full results are built only for the page that is returned.
+    const byScore = new Map<number, IndexItem[]>();
+    let total = 0;
+    const keep = (item: IndexItem, value: number) => {
+      const score = round(value);
+      const list = byScore.get(score);
+      if (list) list.push(item);
+      else byScore.set(score, [item]);
+      total += 1;
+    };
+    const index = this.index();
+    const matched = new Map<string, { best: number; names: string[] }>();
+    const packScores = new Map<IndexItem, number>();
+    for (const item of index.skills) {
+      const scan = item.observation.scan;
+      if (!inSource(scan) || (options.host && !hostsOf(scan, item.entry.module.package).includes(options.host))) continue;
+      const score = terms.length === 0 ? 1 : scoreFields(terms, item);
+      if (score === 0) continue;
+      if (item.pack) {
+        const members = matched.get(item.pack.id);
+        if (members) {
+          members.best = Math.max(members.best, score);
+          members.names.push(item.name);
+        } else {
+          matched.set(item.pack.id, { best: score, names: [item.name] });
+        }
+      }
+      item.score = score;
     }
-    const packs: PackHit[] = [];
-    for (const observation of this.displayObservations()) {
-      const scan = observation.scan;
-      if (options.source && scan.source.id !== options.source && scan.source.alias !== options.source) continue;
-      for (const pack of scan.packages.filter((item) => item.kind === 'pack')) {
-        if (options.host && !hostsOf(scan, pack.id).includes(options.host)) continue;
-        const members = skills.filter((hit) => hit.pack?.id === pack.id);
-        const own = terms.length === 0 ? 1 : scoreFields(terms, pack.name, '', '', scan.source.alias);
-        const score = own + Math.max(0, ...members.map((hit) => hit.score)) * 0.9;
-        if (score > 0) packs.push(this.packHit(observation, pack, members, score));
+    for (const item of index.packs) {
+      const scan = item.observation.scan;
+      if (!wantPacks || !inSource(scan) || (options.host && !hostsOf(scan, item.pack.id).includes(options.host))) continue;
+      const own = terms.length === 0 ? 1 : scoreFields(terms, item);
+      packScores.set(item, own + (matched.get(item.pack.id)?.best ?? 0) * 0.9);
+    }
+    // `all` is in name order already, so each score keeps that order.
+    for (const item of index.all) {
+      if (item.kind === 'pack') {
+        const score = packScores.get(item) ?? 0;
+        if (score > 0) keep(item, score);
+      } else if (item.score > 0) {
+        const { score } = item;
+        item.score = 0;
+        if (options.kind === 'pack' || (filtered && !matchesFilters(this.skillHit(item.entry, score), options))) continue;
+        keep(item, score);
       }
     }
-    const hits = [...(options.kind === 'pack' ? [] : skills), ...(options.kind === 'skill' || options.dependency || options.license || options.licenseStatus ? [] : packs)]
-      .filter((hit) => hit.kind === 'pack' || matchesFilters(hit, options))
-      .sort((a, b) => b.score - a.score || compareStrings(a.name, b.name) || compareStrings(a.id, b.id));
+    const hits: Array<SkillHit | PackHit> = [];
+    let position = 0;
+    for (const score of [...byScore.keys()].sort((a, b) => b - a)) {
+      const list = byScore.get(score) as IndexItem[];
+      for (const item of list.slice(Math.max(0, offset - position), Math.max(0, offset + limit - position))) {
+        hits.push(item.kind === 'skill' ? this.skillHit(item.entry, score) : this.packHit(item.observation, item.pack, matched.get(item.pack.id)?.names ?? [], score));
+      }
+      position += list.length;
+      if (position >= offset + limit) break;
+    }
     const end = offset + limit;
     return {
       query,
       generation: this.generation,
-      total: hits.length,
-      nextCursor: end < hits.length ? `${this.generation}.${end}` : null,
-      results: hits.slice(offset, end),
+      total,
+      nextCursor: end < total ? `${this.generation}.${end}` : null,
+      results: hits,
     };
+  }
+
+  /** Every skill shown, without paging. */
+  allSkills(): SkillHit[] {
+    return this.entries().map((entry) => this.skillHit(entry, 1));
   }
 
   private cursorOffset(cursor: string | undefined): number {
@@ -244,7 +323,7 @@ export class CatalogQuery {
 
   /** Every distinct digest observed for a skill, oldest first. */
   versions(id: string) {
-    const list = this.registry.versions.get(id);
+    const list = this.isHidden(id) ? undefined : this.registry.versions.get(id);
     if (!list) return null;
     const current = this.currentDigest(id);
     return list.map((version) => {
@@ -261,6 +340,7 @@ export class CatalogQuery {
 
   /** What changed in one skill between two observed digests. Metadata only. */
   diff(id: string, from: string, to: string) {
+    if (this.isHidden(id)) return null;
     const load = (digest: string) => {
       const version = this.registry.versions.get(id)?.find((item) => item.digest === digest);
       if (!version) return null;
@@ -286,7 +366,7 @@ export class CatalogQuery {
   }
 
   sources() {
-    return [...this.registry.sources.values()].map((source) => {
+    return this.sourceStates().map((source) => {
       const observations = [...this.registry.observations.values()].filter((item) => item.scan.source.id === source.id);
       const channels = [...new Set(observations.map((item) => item.channel).filter((item): item is string => item !== null))].sort(compareStrings);
       return {
@@ -324,6 +404,15 @@ export class CatalogQuery {
 
   // ---- Internals ------------------------------------------------------------
 
+  private sourceStates() {
+    return [...this.registry.sources.values()].filter((source) => !this.registry.withdrawn.has(source.id));
+  }
+
+  /** Module ids start with their source id. */
+  private isHidden(id: string): boolean {
+    return this.registry.withdrawn.has(id.split(':', 2).join(':'));
+  }
+
   /** The observation each source is shown from: its primary channel's current pointer. */
   private primaryPointer(sourceId: string): Observation | null {
     const channels = [`${sourceId}#releases`];
@@ -339,7 +428,7 @@ export class CatalogQuery {
 
   private displayObservations(): Observation[] {
     const out: Observation[] = [];
-    for (const source of this.registry.sources.values()) {
+    for (const source of this.sourceStates()) {
       const primary = this.primaryPointer(source.id) ?? this.latestObservation(source.id);
       if (primary) out.push(primary);
     }
@@ -362,10 +451,27 @@ export class CatalogQuery {
     return this.entryCache.entries;
   }
 
+  /** Lowercase search fields for everything shown, rebuilt when the ledger grows. */
+  private index(): Index {
+    if (this.indexCache?.generation !== this.generation) {
+      const skills = this.entries().map((entry): SkillItem => {
+        const { module, observation } = entry;
+        const pack = packOf(observation.scan, module);
+        return { kind: 'skill', id: module.id, entry, observation, pack, score: 0, ...fields(module.name, module.description ?? '', pack?.name ?? '', observation.scan.source.alias) };
+      });
+      const packs = this.displayObservations().flatMap((observation) => observation.scan.packages
+        .filter((pack) => pack.kind === 'pack')
+        .map((pack): PackItem => ({ kind: 'pack', id: pack.id, observation, pack, ...fields(pack.name, '', '', observation.scan.source.alias) })));
+      const all = [...skills, ...packs].sort((a, b) => compareStrings(a.name, b.name) || compareStrings(a.id, b.id));
+      this.indexCache = { generation: this.generation, index: { skills, packs, all } };
+    }
+    return this.indexCache.index;
+  }
+
   private buildEntries(): Entry[] {
     const entries: Entry[] = [];
     const seen = new Set<string>();
-    for (const source of this.registry.sources.values()) {
+    for (const source of this.sourceStates()) {
       const primary = this.primaryPointer(source.id);
       if (primary) {
         for (const module of primary.scan.modules) {
@@ -374,7 +480,7 @@ export class CatalogQuery {
         }
       }
     }
-    const others = [...this.registry.observations.values()].sort((a, b) => b.seq - a.seq);
+    const others = [...this.registry.observations.values()].filter((item) => !this.registry.withdrawn.has(item.scan.source.id)).sort((a, b) => b.seq - a.seq);
     for (const observation of others) {
       for (const module of observation.scan.modules) {
         if (seen.has(module.id)) continue;
@@ -430,11 +536,12 @@ export class CatalogQuery {
     };
   }
 
-  private packHit(observation: Observation, pack: PackageRecord, members: SkillHit[], score: number): PackHit {
+  private packHit(observation: Observation, pack: PackageRecord, names: string[], score: number): PackHit {
     const scan = observation.scan;
     const counts: Record<DependencyStatus, number> = { standalone: 0, 'needs-siblings': 0, 'needs-review': 0, blocked: 0 };
+    const byId = new Map(scan.modules.map((module) => [module.id, module]));
     for (const moduleId of pack.modules) {
-      const module = scan.modules.find((item) => item.id === moduleId);
+      const module = byId.get(moduleId);
       if (module) counts[summarizePlan(scan, module, this.plan(observation, moduleId)).status] += 1;
     }
     return {
@@ -444,7 +551,7 @@ export class CatalogQuery {
       source: sourceOf(scan),
       revision: revisionOf(observation),
       skills: pack.modules.length,
-      matchedSkills: members.map((hit) => hit.name).sort(compareStrings),
+      matchedSkills: [...names].sort(compareStrings),
       nativePlugins: scan.distribution.filter((item) => item.package === pack.id && item.target === 'native-plugin').map((item) => item.host ?? 'portable (Agent Plugin)'),
       dependencyCounts: counts,
       score: round(score),
@@ -574,17 +681,19 @@ export function tokenize(query: string): string[] {
   return [...terms];
 }
 
-function scoreFields(terms: string[], name: string, description: string, pack: string, source: string): number {
+function fields(name: string, description: string, pack: string, source: string): SearchFields {
   const lowerName = name.toLowerCase();
-  const nameParts = lowerName.split(/[^a-z0-9]+/);
+  return { name, lowerName, nameParts: lowerName.split(/[^a-z0-9]+/), description: description.toLowerCase(), packName: pack.toLowerCase(), sourceName: source.toLowerCase() };
+}
+
+function scoreFields(terms: string[], item: SearchFields): number {
   let total = 0;
   for (const term of terms) {
     let score = 0;
-    if (nameParts.includes(term) || lowerName === term) score = Math.max(score, WEIGHTS.nameExact);
-    if (lowerName.includes(term)) score = Math.max(score, WEIGHTS.name);
-    if (description.toLowerCase().includes(term)) score += WEIGHTS.description;
-    if (pack.toLowerCase().includes(term)) score += WEIGHTS.pack;
-    if (source.toLowerCase().includes(term)) score += WEIGHTS.source;
+    if (item.lowerName.includes(term)) score = item.lowerName === term || item.nameParts.includes(term) ? WEIGHTS.nameExact : WEIGHTS.name;
+    if (item.description.includes(term)) score += WEIGHTS.description;
+    if (item.packName.includes(term)) score += WEIGHTS.pack;
+    if (item.sourceName.includes(term)) score += WEIGHTS.source;
     if (score === 0) return 0; // every term must match somewhere
     total += score;
   }

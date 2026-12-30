@@ -99,13 +99,7 @@ export function recommend(input: {
   trust: TrustState | null;
 }): Recommendation {
   const { task, catalog, policy, inventory, lock, trust } = input;
-  const skills: SkillHit[] = [];
-  for (let cursor: string | undefined; ;) {
-    const page = catalog.search('', { kind: 'skill', limit: 200, cursor });
-    skills.push(...(page.results as SkillHit[]));
-    if (page.nextCursor === null) break;
-    cursor = page.nextCursor;
-  }
+  const skills = catalog.allSkills();
   const byId = new Map(skills.map((skill) => [skill.id, skill]));
   const installed = new Map((lock?.sources ?? []).flatMap((source) => source.skills.map((skill) => [skill.id, skill] as const)));
   const names = new Map([...installed.values()].map((skill) => [skill.name.toLowerCase(), skill.id]));

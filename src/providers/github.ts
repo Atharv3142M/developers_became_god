@@ -17,6 +17,7 @@ export interface GitHubProviderOptions {
 }
 
 const MAX_REDIRECTS = 3;
+const MAX_WAIT = 24 * 3_600_000;
 const SHA = /^[0-9a-f]{40}$/;
 
 export class GitHubProvider implements SourceProvider {
@@ -27,6 +28,8 @@ export class GitHubProvider implements SourceProvider {
   private readonly rawBase: string;
   private readonly timeoutMs: number;
   private readonly maxJsonBytes: number;
+  /** API requests made so far. File downloads come from another host with its own limits. */
+  requests = 0;
 
   constructor(options: GitHubProviderOptions = {}) {
     this.token = options.token;
@@ -142,6 +145,30 @@ export class GitHubProvider implements SourceProvider {
     return { base, head, status, aheadBy: num(data.ahead_by), behindBy: num(data.behind_by) };
   }
 
+  /**
+   * Asks where a tracked ref points. For a branch it sends the ETag of the last
+   * answer. With a token, an unchanged answer does not count against GitHub's
+   * rate limit. For releases it always looks up the tag as well, because a tag
+   * can move while the release stays the same.
+   */
+  async poll(repo: RepoCoordinates, track: string, etag: string | null): Promise<{ changed: false } | { changed: true; etag: string | null; ref: string; sha: string }> {
+    const base = `/repos/${seg(repo.owner)}/${seg(repo.name)}`;
+    const branch = track.startsWith('branch:') ? track.slice('branch:'.length) : null;
+    const path = branch === null ? `${base}/releases/latest` : `${base}/git/ref/heads/${branch.split('/').map(seg).join('/')}`;
+    const what = branch === null ? 'latest release' : 'branch';
+    const response = await this.request(`${this.apiBase}${path}`, { ...this.apiHeaders(), ...(etag && branch !== null ? { 'if-none-match': etag } : {}) }, what);
+    if (response.status === 304) return { changed: false };
+    const data = parseObject(await readLimited(response, this.maxJsonBytes, what), what);
+    if (branch === null) {
+      const ref = `refs/tags/${str(data.tag_name)}`;
+      const found = await this.api(`${base}/git/ref/${ref.slice('refs/'.length).split('/').map(seg).join('/')}`, 'tag');
+      if (str(found.ref) !== ref) throw new ScanError('not-found', 'The latest release names a tag that does not exist.');
+      return { changed: true, etag: null, ref, sha: str((found.object as Record<string, unknown> | undefined)?.sha) };
+    }
+    if (str(data.ref) !== `refs/heads/${branch}`) throw new ScanError('not-found', `Branch ${branch} was not found.`);
+    return { changed: true, etag: response.headers.get('etag'), ref: str(data.ref), sha: str((data.object as Record<string, unknown> | undefined)?.sha) };
+  }
+
   private async apiOrNull(path: string, what: string): Promise<Record<string, unknown> | null> {
     try {
       return await this.api(path, what);
@@ -152,20 +179,16 @@ export class GitHubProvider implements SourceProvider {
   }
 
   private async api(path: string, what: string): Promise<Record<string, unknown>> {
-    const headers: Record<string, string> = {
+    const response = await this.request(`${this.apiBase}${path}`, this.apiHeaders(), what);
+    return parseObject(await readLimited(response, this.maxJsonBytes, what), what);
+  }
+
+  private apiHeaders(): Record<string, string> {
+    return {
       accept: 'application/vnd.github+json',
       'x-github-api-version': '2022-11-28',
+      ...(this.token ? { authorization: `Bearer ${this.token}` } : {}),
     };
-    if (this.token) headers.authorization = `Bearer ${this.token}`;
-    const response = await this.request(`${this.apiBase}${path}`, headers, what);
-    const bytes = await readLimited(response, this.maxJsonBytes, what);
-    try {
-      const data = JSON.parse(new TextDecoder().decode(bytes));
-      if (typeof data !== 'object' || data === null) throw new Error('not an object');
-      return data as Record<string, unknown>;
-    } catch {
-      throw new ScanError('provider-error', `GitHub returned an unreadable ${what} response.`);
-    }
   }
 
   private async request(url: string, headers: Record<string, string>, what: string): Promise<Response> {
@@ -174,6 +197,7 @@ export class GitHubProvider implements SourceProvider {
       const signal = AbortSignal.timeout(this.timeoutMs);
       let target = url;
       for (let hops = 0; ; hops += 1) {
+        if (target.startsWith(`${this.apiBase}/`)) this.requests += 1;
         response = await this.fetchImpl(target, { headers: { 'user-agent': 'dbg-skills-scanner', ...headers }, signal, redirect: 'manual' });
         if (![301, 302, 303, 307, 308].includes(response.status)) break;
         await response.body?.cancel().catch(() => undefined);
@@ -189,19 +213,32 @@ export class GitHubProvider implements SourceProvider {
       const name = error instanceof Error ? error.name : 'Error';
       throw new ScanError('network', `Could not reach GitHub for the ${what} (${name}).`);
     }
-    if (response.ok) return response;
+    if (response.ok || (response.status === 304 && 'if-none-match' in headers)) return response;
     await response.body?.cancel().catch(() => undefined);
     const remaining = response.headers.get('x-ratelimit-remaining');
     if (response.status === 404) throw new ScanError('not-found', `GitHub has no ${what} at that location, or it is private.`);
-    if (response.status === 429 || (response.status === 403 && remaining === '0')) {
-      const reset = Number(response.headers.get('x-ratelimit-reset'));
-      const when = Number.isFinite(reset) && reset > 0 ? ` until ${new Date(reset * 1000).toISOString()}` : '';
-      throw new ScanError('rate-limited', `GitHub rate limit reached${when}. Set GITHUB_TOKEN to raise it.`);
+    const wait = Number(response.headers.get('retry-after'));
+    if (response.status === 429 || (response.status === 403 && (remaining === '0' || wait > 0))) {
+      const reset = Number(response.headers.get('x-ratelimit-reset')) * 1000;
+      // A bad value must not stop work for years or crash the date below.
+      const until = wait > 0 ? Date.now() + wait * 1000 : remaining === '0' && reset > 0 ? reset : null;
+      const retryAt = until !== null && until <= Date.now() + MAX_WAIT ? until : null;
+      throw new ScanError('rate-limited', `GitHub rate limit reached${retryAt ? ` until ${new Date(retryAt).toISOString()}` : ''}. Set GITHUB_TOKEN to raise it.`, retryAt);
     }
     if (response.status === 401 || response.status === 403) {
       throw new ScanError('unauthorized', `GitHub refused the ${what} request (HTTP ${response.status}).`);
     }
     throw new ScanError('provider-error', `GitHub returned HTTP ${response.status} for the ${what}.`);
+  }
+}
+
+function parseObject(bytes: Uint8Array, what: string): Record<string, unknown> {
+  try {
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    if (typeof data !== 'object' || data === null) throw new Error('not an object');
+    return data as Record<string, unknown>;
+  } catch {
+    throw new ScanError('provider-error', `GitHub returned an unreadable ${what} response.`);
   }
 }
 
