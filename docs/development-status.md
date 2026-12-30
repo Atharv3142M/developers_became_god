@@ -25,6 +25,7 @@ Updated 2026-12-30. Pull request descriptions hold the test output for each chan
 - `claude/retrieval-benchmark` (#17): an offline benchmark for finding the right skill.
 - `claude/threat-model`: the threat model, safe printing of file names and no redirects to other hosts.
 - `claude/recommend`: `dbg-skills recommend`.
+- `claude/impact-report`: `dbg-skills impact`, `dbg-skills verify` and the verify action.
 
 Older branches: `claude/project-thread-op2zvf` holds the original registry commit, which #4 keeps in its history. `claude/project-thread-l8c45t` has the same tree as the merge of #1, so nothing in it is missing from `main`.
 
@@ -45,6 +46,5 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 
 ## Next
 
-1. A change impact report for updates, and a repository check for CI.
-2. A larger catalog from more sources.
-3. A read-only MCP server and portable packages.
+1. A larger catalog from more sources.
+2. A read-only MCP server and portable packages.

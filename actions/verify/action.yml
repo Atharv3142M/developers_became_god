@@ -1,0 +1,27 @@
+name: Verify skills
+description: Checks that the coding-agent skills in a repository match dbg-skills.lock.json. Offline, read-only, and needs no token.
+inputs:
+  project:
+    description: Folder that holds dbg-skills.json, relative to the workspace.
+    required: false
+    default: .
+outputs:
+  proof:
+    description: Path of the dbg.proof/v1 JSON file.
+    value: ${{ steps.verify.outputs.proof }}
+runs:
+  using: composite
+  steps:
+    - id: verify
+      shell: bash
+      # Inputs go through the environment, so their text is never part of the script.
+      env:
+        DBG_PROJECT: ${{ inputs.project }}
+        DBG_CLI: ${{ github.action_path }}/../../src/cli.ts
+      run: |
+        proof="$RUNNER_TEMP/dbg-proof.json"
+        echo "proof=$proof" >> "$GITHUB_OUTPUT"
+        code=0
+        node "$DBG_CLI" verify --project "$DBG_PROJECT" --json > "$proof" || code=$?
+        node "$DBG_CLI" verify --project "$DBG_PROJECT" || true
+        exit "$code"

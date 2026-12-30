@@ -18,6 +18,8 @@ Nothing has been released yet. Version 0.1.0 in the manifests is a preview.
 - `dbg-skills registry license` stores license evidence for ingested commits. The catalog shows it, and search can filter by license or evidence status.
 - `npm run eval:retrieval`: a benchmark of 48 tasks that measures how well a ranking finds the right skill.
 - `npm run demo`: a local registry and catalog with immutable versions, a change feed, version diffs and a read API.
+- `dbg-skills impact`: what a saved plan changes about each skill, and whether to look closely.
+- `dbg-skills verify` and the `actions/verify` GitHub action: check a repository against its lock, offline and without a token.
 - `dbg-skills recommend`: suggests at most two skills from the local catalog for a task in plain words, or none, and says why. It works offline and changes nothing.
 - `dbg-skills trust`: accept signed lists of approved and revoked skills. A revoked skill can't be planned, applied, restored or brought back by `revert`. DBG publishes no such list yet.
 - `dbg-skills import` lists skills installed with `npx skills` or `gh skill` and suggests plans that would replace them. It changes nothing.

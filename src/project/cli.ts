@@ -17,14 +17,16 @@ import { takeInventory } from '../routing/inventory.ts';
 import { describeRecommendation, recommend } from '../routing/recommend.ts';
 import { defaultCache } from './content.ts';
 import { HOST_IDS, HOSTS } from './hosts.ts';
+import { describeImpact, planImpact } from './impact.ts';
 import { previewImport, type ImportPreview } from './import.ts';
 import { checkHosts, parseJson, readConfig, readLock, readProjectFile } from './lock.ts';
 import { invocationHelp, licenseText, parsePlan, planChange, type Change } from './plan.ts';
 import { checkUpstream, detectHosts, doctor, fileStates } from './status.ts';
+import { describeProof, verifyProject } from './verify.ts';
 import { applyPlan, recover, restore, revert, type ApplyResult } from './transaction.ts';
 import { CONFIG_FILE, CONFIG_SCHEMA_VERSION, type Operation, type ProjectConfig, type ProjectPlan } from './types.ts';
 
-export const PROJECT_COMMANDS = ['init', 'plan', 'apply', 'restore', 'revert', 'recover', 'list', 'check', 'doctor', 'import', 'recommend'];
+export const PROJECT_COMMANDS = ['init', 'plan', 'apply', 'restore', 'revert', 'recover', 'list', 'check', 'doctor', 'import', 'recommend', 'impact', 'verify'];
 
 export const PROJECT_USAGE = `Project commands (run in the project root, or pass --project <dir>):
   init [--host <ids>]        Write dbg-skills.json. Hosts: ${HOST_IDS.join(', ')}.
@@ -34,6 +36,8 @@ export const PROJECT_USAGE = `Project commands (run in the project root, or pass
   plan --remove <names>
   plan --sync                Follow a changed host list and put back missing files.
                              Add --output <file> to any plan to save it.
+  impact <plan file> [--offline]
+                             Show what a saved plan changes about each skill.
   apply <plan file>          Apply exactly that plan, or nothing.
   restore [--offline]        Put back what the lock lists, byte for byte.
   revert [--dry-run]         Undo the last change made on this machine.
@@ -41,6 +45,7 @@ export const PROJECT_USAGE = `Project commands (run in the project root, or pass
   list                       Installed skills and the state of their files.
   check                      Ask GitHub whether locked refs moved.
   doctor                     Check the project's setup.
+  verify                     Compare the project with its lock, for CI. Offline.
   import                     Show skills that other installers put here, and the
                              plans that would replace them. Changes nothing.
   recommend <task> [--package <dir>] [--license <ids>] [--data <dir>]
@@ -92,11 +97,12 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
     restore: ['offline'],
     apply: ['offline'],
     revert: ['dry-run', 'offline'],
+    impact: ['offline'],
     recommend: ['package', 'license', 'data'],
   };
   const extra = Object.keys(values).find((name) => !['project', 'json', ...(allowed[command] ?? [])].includes(name));
   if (extra) return usage(`${command} does not take --${extra}.`);
-  if (rest.length > (['plan', 'apply', 'recommend'].includes(command) ? 1 : 0)) return usage(`Unexpected argument: ${rest.at(-1)}`);
+  if (rest.length > (['plan', 'apply', 'impact', 'recommend'].includes(command) ? 1 : 0)) return usage(`Unexpected argument: ${rest.at(-1)}`);
 
   try {
     const root = await realpath(resolve(values.project ?? '.')).catch(() => {
@@ -104,7 +110,7 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
     });
     const provider = injected ?? new GitHubProvider({ token: process.env.GITHUB_TOKEN || undefined });
     const cache = defaultCache();
-    const trust = ['plan', 'apply', 'restore', 'revert', 'doctor', 'recommend'].includes(command) ? await readTrust() : null;
+    const trust = ['plan', 'apply', 'restore', 'revert', 'doctor', 'recommend', 'impact', 'verify'].includes(command) ? await readTrust() : null;
     const writer = { root, cache, trust, provider: values.offline ? null : provider };
     let output: Output;
     switch (command) {
@@ -121,13 +127,21 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
       }
       case 'apply': {
         if (!rest[0]) return usage('apply needs a plan file.');
-        const text = await readFile(rest[0], 'utf8').catch(() => {
-          throw new ScanError('not-found', 'Could not read the plan file.');
-        });
-        const plan = parsePlan(text);
+        const plan = await readPlan(rest[0]);
         const result = await applyPlan(writer, plan);
         const help = plan.lock.sources.length > 0 ? ['', 'Start a new session, then call a skill to confirm that it loaded:', ...invocationHelp(plan.lock).map((line) => `  ${line}`)] : [];
         output = { code: 0, json: { status: 'applied', ...result }, text: [describeResult(result, 'Applied'), ...help].join('\n') };
+        break;
+      }
+      case 'impact': {
+        if (!rest[0]) return usage('impact needs a plan file.');
+        const impact = await planImpact({ root, cache, trust, provider: writer.provider, now: new Date() }, await readPlan(rest[0]));
+        output = { code: impact.recommendation === 'blocked' ? 3 : 0, json: impact, text: describeImpact(impact) };
+        break;
+      }
+      case 'verify': {
+        const proof = await verifyProject(root, trust);
+        output = { code: proof.result === 'pass' ? 0 : 3, json: proof, text: describeProof(proof) };
         break;
       }
       case 'restore': {
@@ -224,6 +238,12 @@ async function parseChange(
   if (values.ref || values.recipe) return '--ref and --recipe need a repository.';
   if (values.remove) return split(values.remove).length > 0 ? { kind: 'remove', skills: split(values.remove) } : '--remove needs a skill name.';
   return { kind: 'sync' };
+}
+
+async function readPlan(path: string): Promise<ProjectPlan> {
+  return parsePlan(await readFile(path, 'utf8').catch(() => {
+    throw new ScanError('not-found', 'Could not read the plan file.');
+  }));
 }
 
 /** `--package`, as a path inside the project. Links that lead outside are refused. */

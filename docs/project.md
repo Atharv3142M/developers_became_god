@@ -29,6 +29,7 @@ Commit `dbg-skills.json` and `dbg-skills.lock.json`. On another machine, `dbg-sk
 | `plan --update <owner/name> [--ref <ref>]` | The same for the skills already installed from a repository. | No |
 | `plan --remove <names>` | Plans a removal, including dependencies nothing else needs. | No |
 | `plan --sync` | Follows a changed host list and puts back missing files. | No |
+| `impact <plan file> [--offline]` | Shows what a saved plan changes about each skill. See [Before you update](#before-you-update). | No |
 | `apply <plan file>` | Applies exactly that plan. It refuses if the project changed since. | Yes |
 | `restore [--offline]` | Writes missing files from the lock. It never changes the lock, so it suits CI. | Yes |
 | `revert [--dry-run]` | Undoes the last change made on this machine. Run it again to bring the change back. | Yes |
@@ -36,6 +37,8 @@ Commit `dbg-skills.json` and `dbg-skills.lock.json`. On another machine, `dbg-sk
 | `list` | Installed skills and whether their files match the lock. | No |
 | `check` | Asks GitHub whether locked branches or tags moved. | No |
 | `doctor` | Looks for missing, edited or linked files and same-named personal skills. | No |
+| `verify` | Compares the project with its lock, offline. See [Check a repository in CI](#check-a-repository-in-ci). | No |
+| `recommend <task>` | Suggests at most two skills from the local catalog. See [Recommendations](recommendations.md). | No |
 | `import` | Lists skills that other installers put here and suggests plans that would replace them. | No |
 
 Every command takes `--project <dir>` and `--json`. `--output` saves a plan so that `apply` can use it.
@@ -46,6 +49,45 @@ Every command takes `--project <dir>` and `--json`. `--output` saves a plan so t
 | 1 | Failed. Nothing was applied, or the change was rolled back. |
 | 2 | Wrong usage |
 | 3 | A blocked plan, edited files, moved refs, or problems found |
+
+## Before you update
+
+```sh
+dbg-skills plan --update <owner/name> --output plan.json
+dbg-skills impact plan.json
+```
+
+`impact` compares the installed version of each skill with the planned one: files, scripts and other abilities, required skills, license evidence, new [static findings](skill-passport.md), and approvals or recipe reviews that covered only the old version. It ends in one of four recommendations:
+
+| Recommendation | Meaning |
+| --- | --- |
+| `blocked` | The plan can't be applied. The exit code is 3. |
+| `look-closely` | Something other than plain text changed. The reasons are listed. |
+| `read-changes` | Only text changed. Read it, because text is what an agent follows. |
+| `nothing-to-do` | Nothing changes |
+
+`--json` prints `dbg.impact/v1`. The findings catch some patterns only. A report without reasons does not show that an update is safe.
+
+## Check a repository in CI
+
+`dbg-skills verify` checks that the settings and the lock are valid, that every installed file matches the lock, that skill folders hold nothing else, and that no skill has a script or another ability that `dbg-skills.json` doesn't allow. It reads the installed bytes again and does not rely on the lock's own list. It uses no network, writes nothing, and exits with 3 when something is wrong.
+
+`--json` prints `dbg.proof/v1`. The same files always give the same document. It names the lock's hash, the pinned commits and the state of each check. A check that could not run says `not-checked`. That is normal for `revocations` in CI, where no signer is trusted.
+
+This repository has a GitHub action that runs it. It needs Node.js 22.18 or newer, read access to the code and no token:
+
+```yaml
+permissions:
+  contents: read
+steps:
+  - uses: actions/checkout@<full commit SHA>
+  - uses: actions/setup-node@<full commit SHA>
+    with:
+      node-version: 24
+  - uses: Atharv3142M/developers_became_god/actions/verify@<full commit SHA>
+```
+
+There is no release yet, so pin a commit that you have looked at. `verify` finds drift from the lock. Someone who can change the lock and the files together passes it, so review lock changes like code.
 
 ## Move from another installer
 
