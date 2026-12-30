@@ -85,8 +85,36 @@ export interface RawReference {
   line: number;
 }
 
-const LINK = /!?\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)/g;
+// Upstream text can be hostile, so links are matched in steps that each read a
+// character once. One regular expression for all of it takes minutes on "[[[[…".
+const LINK_OPEN = /\[[^[\]\n]*\]\(\s*/g;
+const LINK_TARGET_END = /[)\s>]/g;
+const LINK_CLOSE = />?(?:\s+["'][^"']*["'])?\s*\)/y;
 const BACKTICK_PATH = /`([A-Za-z0-9_./-]+\.(?:md|markdown|txt|json|ya?ml|toml|sh|ps1|cmd|js|cjs|mjs|ts|py|rb|dot|html|css|svg|png|jpg))`/g;
+
+/** Targets of `[text](target)`, `[text](<target>)` and `[text](target "title")` in one line. */
+export function linkTargets(line: string): string[] {
+  const found: string[] = [];
+  let end = -1; // end of the current target
+  let close = -1; // where the link that has this target ends, or -1
+  LINK_OPEN.lastIndex = 0;
+  while (LINK_OPEN.exec(line) !== null) {
+    let start = LINK_OPEN.lastIndex;
+    if (line[start] === '<' && start + 1 < line.length && !/[)\s>]/.test(line[start + 1])) start += 1;
+    if (start >= end) {
+      LINK_TARGET_END.lastIndex = start;
+      const stop = LINK_TARGET_END.exec(line);
+      if (stop === null) break; // nothing closes this link or a later one
+      end = stop.index;
+      LINK_CLOSE.lastIndex = end;
+      close = LINK_CLOSE.test(line) ? LINK_CLOSE.lastIndex : -1;
+    }
+    if (close === -1 || start === end) continue;
+    found.push(line.slice(start, end));
+    LINK_OPEN.lastIndex = close;
+  }
+  return found;
+}
 
 /**
  * Relative file references: Markdown links and backticked file paths.
@@ -103,9 +131,7 @@ export function findFileReferences(text: string): RawReference[] {
       return;
     }
     if (fence !== null) return;
-    for (const match of line.matchAll(LINK)) {
-      found.push({ kind: 'link', raw: match[1], line: index + 1 });
-    }
+    for (const raw of linkTargets(line)) found.push({ kind: 'link', raw, line: index + 1 });
     for (const match of line.matchAll(BACKTICK_PATH)) {
       found.push({ kind: 'path-mention', raw: match[1], line: index + 1 });
     }
