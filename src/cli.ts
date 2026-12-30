@@ -5,6 +5,7 @@ import { realpathSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { describePassport, makePassport } from './evidence/passport.ts';
 import { PROJECT_COMMANDS, PROJECT_USAGE, projectMain } from './project/cli.ts';
 import { GitHubProvider } from './providers/github.ts';
 import { main as registryMain } from './registry/cli.ts';
@@ -31,6 +32,14 @@ Usage: dbg-skills license <owner/name> --ref <branch|tag|sha> [--output <file>]
 Prints the license evidence found for each skill at one commit
 (dbg.license/v1). It reports evidence, not permission to use or share a skill.
 
+Usage: dbg-skills passport <owner/name> --ref <branch|tag|sha> --skill <name|path>
+         [--recipe <file>] [--json] [--output <file>]
+
+Shows everything known about one skill at one commit: digests, license evidence,
+what it does beyond instructions, static findings and what nobody has checked.
+--json and --output give dbg.passport/v1. A finding is a line to read, not proof
+of harm, and no finding is not proof of safety.
+
 ${PROJECT_USAGE}
 
 Registry commands: dbg-skills registry --help
@@ -51,6 +60,8 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
         select: { type: 'string' },
         previous: { type: 'string' },
         output: { type: 'string' },
+        skill: { type: 'string' },
+        json: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
     });
@@ -63,9 +74,15 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
     process.stdout.write(`${USAGE}\n`);
     return 0;
   }
+  const { skill, json } = parsed.values;
+  const passport = command === 'passport' && skill && !parsed.values.select && !parsed.values.previous;
+  if (!passport && (skill !== undefined || json)) {
+    process.stderr.write(`${USAGE}\n`);
+    return 2;
+  }
   const { recipe: withRecipe, select: withSelect, previous: withPrevious } = parsed.values;
   const licenseOnly = command === 'license' && !withRecipe && !withSelect && !withPrevious;
-  if ((command !== 'scan' && !licenseOnly) || !repository || rest.length > 0 || !parsed.values.ref) {
+  if ((command !== 'scan' && !licenseOnly && !passport) || !repository || rest.length > 0 || !parsed.values.ref) {
     process.stderr.write(`${USAGE}\n`);
     return 2;
   }
@@ -80,6 +97,17 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
       return 0;
     }
     const recipe = parsed.values.recipe ? ((await readJsonFile(parsed.values.recipe, 'recipe')) as Recipe) : null;
+    if (passport) {
+      const result = await makePassport({
+        provider: provider ?? new GitHubProvider({ token: process.env.GITHUB_TOKEN || undefined }),
+        repository,
+        ref: parsed.values.ref,
+        skill,
+        recipe,
+      });
+      await print(json || parsed.values.output ? `${JSON.stringify(result, null, 2)}\n` : describePassport(result), parsed.values.output);
+      return 0;
+    }
     const previous = parsed.values.previous ? ((await readJsonFile(parsed.values.previous, 'previous scan')) as ScanResult) : null;
     const select = parsed.values.select ? parsed.values.select.split(',').map((item) => item.trim()).filter(Boolean) : [];
     const result = await scanRepository({

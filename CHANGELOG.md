@@ -12,6 +12,7 @@ Nothing has been released yet. Version 0.1.0 in the manifests is a preview.
 - A draft recipe for the Superpowers v7.1.0 skills, in `recipes/`. A recipe can name the skill versions it was reviewed at, and its rules are not used for other versions.
 - A file that starts with `#!` counts as a script, even without a script extension or an executable bit.
 - `dbg-skills` project commands: `init`, `plan`, `apply`, `restore`, `revert`, `recover`, `list`, `check` and `doctor`, for Claude Code and Codex.
+- `dbg-skills passport`: everything known about one skill at one commit in one document, with static checks for lines worth reading.
 - `dbg-skills registry license` stores license evidence for ingested commits. The catalog shows it, and search can filter by license or evidence status.
 - `npm run demo`: a local registry and catalog with immutable versions, a change feed, version diffs and a read API.
 - `dbg-skills import` lists skills installed with `npx skills` or `gh skill` and suggests plans that would replace them. It changes nothing.
