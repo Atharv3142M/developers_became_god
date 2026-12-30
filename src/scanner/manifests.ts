@@ -12,7 +12,7 @@ export interface ManifestCandidate {
   kind: 'plugin' | 'marketplace' | 'portable-candidate';
 }
 
-const HOST_ALIASES: Record<string, string> = { claude: 'claude-code', codex: 'codex', cursor: 'cursor' };
+const HOST_ALIASES = new Map([['claude', 'claude-code']]);
 
 export function classifyManifestPath(path: string): ManifestCandidate | null {
   const name = basename(path);
@@ -20,11 +20,11 @@ export function classifyManifestPath(path: string): ManifestCandidate | null {
   const dirName = basename(dir);
   const hostDir = /^\.([a-z0-9-]+)-plugin$/.exec(dirName);
   if (hostDir && (name === 'plugin.json' || name === 'plugin.yaml' || name === 'plugin.yml')) {
-    const host = HOST_ALIASES[hostDir[1]] ?? hostDir[1];
+    const host = HOST_ALIASES.get(hostDir[1]) ?? hostDir[1];
     return { path, format: `${hostDir[1]}-plugin`, host, root: dirname(dir), kind: 'plugin' };
   }
   if (hostDir && name === 'marketplace.json') {
-    return { path, format: `${hostDir[1]}-marketplace`, host: HOST_ALIASES[hostDir[1]] ?? hostDir[1], root: dirname(dir), kind: 'marketplace' };
+    return { path, format: `${hostDir[1]}-marketplace`, host: HOST_ALIASES.get(hostDir[1]) ?? hostDir[1], root: dirname(dir), kind: 'marketplace' };
   }
   if (path === '.agents/plugins/marketplace.json' || path.endsWith('/.agents/plugins/marketplace.json')) {
     return { path, format: 'codex-marketplace', host: 'codex', root: dirname(dirname(dir)), kind: 'marketplace' };

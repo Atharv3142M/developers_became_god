@@ -8,6 +8,7 @@ import { writeFileAtomic } from '../fs/durable.ts';
 import { GitHubProvider } from '../providers/github.ts';
 import { ScanError, toSafeError } from '../scanner/errors.ts';
 import type { Recipe, SourceProvider } from '../scanner/types.ts';
+import { readTrust } from '../trust/store.ts';
 import { defaultCache } from './content.ts';
 import { HOST_IDS, HOSTS } from './hosts.ts';
 import { previewImport, type ImportPreview } from './import.ts';
@@ -89,7 +90,8 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
     });
     const provider = injected ?? new GitHubProvider({ token: process.env.GITHUB_TOKEN || undefined });
     const cache = defaultCache();
-    const writer = { root, cache, provider: values.offline ? null : provider };
+    const trust = ['plan', 'apply', 'restore', 'revert', 'doctor'].includes(command) ? await readTrust() : null;
+    const writer = { root, cache, trust, provider: values.offline ? null : provider };
     let output: Output;
     switch (command) {
       case 'init':
@@ -98,7 +100,7 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
       case 'plan': {
         const change = await parseChange(rest[0], values);
         if (typeof change === 'string') return usage(change);
-        const plan = await planChange({ root, cache, provider }, change);
+        const plan = await planChange({ root, cache, provider, trust }, change);
         if (values.output) await writeFile(values.output, `${JSON.stringify(plan, null, 2)}\n`, 'utf8');
         output = { code: plan.status === 'blocked' ? 3 : 0, json: plan, text: describePlan(plan, values.output) };
         break;
@@ -145,7 +147,7 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
         break;
       }
       default: {
-        const report = await doctor(root);
+        const report = await doctor(root, trust);
         const lines = [...report.problems.map((item) => `Problem: ${item.message}`), ...report.notes.map((note) => `Note: ${note}`)];
         output = { code: report.problems.length > 0 ? 3 : 0, json: report, text: [report.problems.length === 0 ? 'No problems found.' : null, ...lines].filter(Boolean).join('\n') };
       }

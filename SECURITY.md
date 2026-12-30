@@ -20,8 +20,11 @@ The installer adds these:
 
 - It writes only inside `.claude/skills/` and `.agents/skills/`, plus its own lock, settings and `.dbg-skills/` folder. It refuses linked folders.
 - Bytes are checked against the lock before they are written, whether they come from the cache or GitHub.
+- Skills revoked by a signer you [chose to trust](docs/trust.md) are refused. DBG does not publish a signed list yet, so by default nothing is revoked.
 - Skills with scripts, hooks, pre-approved tools or commands that run on load are blocked unless the project allows them.
 - A lock from a cloned repository is treated as untrusted.
+
+`dbg-skills passport` adds [static checks](docs/skill-passport.md#static-checks) that point at lines worth reading. They are easy to avoid for someone who tries.
 
 ## What it does not tell you
 
