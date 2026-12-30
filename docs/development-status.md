@@ -28,6 +28,7 @@ Updated 2026-12-30. Pull request descriptions hold the test output for each chan
 - `claude/impact-report`: `dbg-skills impact`, `dbg-skills verify` and the verify action.
 - `claude/intake`: `dbg-skills registry intake` and `withdraw`, and a faster search.
 - `claude/mcp-server`: `dbg-skills mcp`, a read-only MCP server for the local catalog.
+- `claude/portable-packages`: HTTP mode for that server, a separate plugin for a hosted catalog, a draft icon and a privacy draft.
 
 Older branches: `claude/project-thread-op2zvf` holds the original registry commit, which #4 keeps in its history. `claude/project-thread-l8c45t` has the same tree as the merge of #1, so nothing in it is missing from `main`.
 

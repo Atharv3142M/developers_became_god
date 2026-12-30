@@ -30,8 +30,8 @@ function readZip(zip: Buffer): Map<string, Buffer> {
 test('plugin archives hold only their manifests, license and skill files, byte for byte', async () => {
   const skills = ['skills/plan-project-skills/SKILL.md', 'skills/plan-project-skills/references/planning.md'];
   const expected: Record<string, string[]> = {
-    claude: ['.claude-plugin/plugin.json', 'LICENSE', ...skills],
-    openai: ['.codex-plugin/plugin.json', 'LICENSE', 'plugin.json', ...skills],
+    claude: ['.claude-plugin/plugin.json', 'LICENSE', 'README.md', 'assets/icon.png', ...skills],
+    openai: ['.codex-plugin/plugin.json', 'LICENSE', 'README.md', 'assets/icon.png', 'plugin.json', ...skills],
   };
   const archives = await buildArchives();
   assert.equal(archives.length, 2);
@@ -48,4 +48,41 @@ test('plugin archives hold only their manifests, license and skill files, byte f
 test('building the archives twice gives the same bytes', async () => {
   const digests = async () => (await buildArchives()).map((archive) => sha256Hex(archive.bytes));
   assert.deepEqual(await digests(), await digests());
+});
+
+test('the hosted variant is a separate plugin with one remote server and no local command', async () => {
+  const plain = await buildArchives();
+  const archives = await buildArchives({ mcpUrl: 'https://mcp.example.com/mcp' });
+  assert.deepEqual(archives.filter((archive) => !archive.name.includes('-catalog-')), plain, 'the skills-only archives do not change');
+  const hosted = archives.filter((archive) => archive.name.includes('-catalog-'));
+  assert.equal(hosted.length, 2);
+  for (const { name, bytes } of hosted) {
+    const files = readZip(bytes);
+    const read = (path: string) => JSON.parse((files.get(path) as Buffer).toString('utf8'));
+    const [manifests, file, type] = name.includes('-claude-')
+      ? [['.claude-plugin/plugin.json'], '.mcp.json', 'http']
+      : [['plugin.json', '.codex-plugin/plugin.json'], 'mcp.json', 'streamable-http'];
+    for (const path of manifests) assert.equal(read(path).name, 'developers-became-god-catalog');
+    const { mcpServers } = read(file);
+    assert.deepEqual(Object.keys(mcpServers), ['catalog']);
+    assert.deepEqual([mcpServers.catalog.type, mcpServers.catalog.url, mcpServers.catalog.command, mcpServers.catalog.headers], [type, 'https://mcp.example.com/mcp', undefined, undefined]);
+    assert.deepEqual([...files.keys()].filter((path) => /hook|\.(js|ts|sh|ps1)$/.test(path)), []);
+  }
+  for (const url of ['http://mcp.example.com/mcp', 'https://user:pass@mcp.example.com/', 'https://mcp.example.com/?key=1', 'mcp.example.com']) {
+    await assert.rejects(buildArchives({ mcpUrl: url }), /https/);
+  }
+});
+
+test('listing text and the icon fit the store limits', async () => {
+  for (const archive of (await buildArchives({ mcpUrl: 'https://mcp.example.com/mcp' })).filter(({ name }) => name.includes('-openai-'))) {
+    const files = readZip(archive.bytes);
+    const { interface: listing, name } = JSON.parse((files.get('.codex-plugin/plugin.json') as Buffer).toString('utf8'));
+    assert.match(name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+    assert.ok(name.length <= 64 && listing.displayName.length <= 30 && listing.shortDescription.length <= 30 && listing.longDescription.length <= 4000);
+    assert.ok(listing.defaultPrompt.length <= 3 && listing.defaultPrompt.every((prompt: string) => prompt.length <= 128));
+    const icon = files.get(listing.logo.slice(2)) as Buffer;
+    assert.equal(icon.toString('latin1', 1, 4), 'PNG');
+    assert.deepEqual([icon.readUInt32BE(16), icon.readUInt32BE(20)], [1024, 1024]);
+    assert.ok(icon.length < 2 * 1024 * 1024);
+  }
 });

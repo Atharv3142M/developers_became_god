@@ -6,5 +6,21 @@
     "name": "Atharv3142M"
   },
   "repository": "https://github.com/Atharv3142M/developers_became_god",
-  "skills": "./skills/"
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Developers Became God",
+    "shortDescription": "Plan your project's skills",
+    "longDescription": "Looks at your project and plans a small set of coding-agent skills, with a check for each one. It gives a plan. It does not install or change anything.",
+    "developerName": "Atharv3142M",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/Atharv3142M/developers_became_god",
+    "defaultPrompt": [
+      "Plan which coding-agent skills this project needs."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
 }

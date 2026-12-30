@@ -2,7 +2,7 @@
 
 `dbg-skills mcp` lets a coding agent look things up in your [local catalog](registry.md). It is a read-only [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-07-28) server that a host starts on your machine and talks to over stdin and stdout.
 
-It uses no network. It can't install, run or change anything, and it doesn't return the text of a skill.
+Over stdio it uses no network. It can't install, run or change anything, and it doesn't return the text of a skill.
 
 ## Set it up
 
@@ -38,7 +38,7 @@ Tools take skill ids from `search_skills` and digests. They take no URL, path or
 ## Safety
 
 - **Descriptions come from publishers.** An agent reads them, so a hostile description could try to give it orders. The server says that they are data, shows hidden characters as codes, and cuts text at 1,024 characters and lists at 50 entries. That doesn't make them safe. Keep your host's approval prompts on.
-- A message may have up to 1 MiB. Calls are answered one at a time.
+- Over stdio a message may have up to 1 MiB. Calls are answered one at a time.
 - An unexpected failure gives a general error without paths or details.
 - It reads the registry folder and the trust file, and writes neither. It notices when the registry changes.
 
@@ -48,11 +48,39 @@ It speaks 2026-07-28, where each request names its version, and 2025-11-25, 2025
 
 | Client | Tested on 2026-12-30, Linux | Result |
 | --- | --- | --- |
-| `@modelcontextprotocol/client` 2.6.0 | All six tools, with 2026-07-28 and with 2025-11-25 | Works |
+| `@modelcontextprotocol/client` 2.6.0 | All six tools, over stdio and over HTTP, with 2026-07-28 and with 2025-11-25 | Works |
 | Codex 0.180.0 | Connecting and listing tools, through `codex app-server` | Works, with 2026-07-28. A tool call by the model needs a signed-in account and was not tested. |
 | Claude Code 2.1.358 | | Not tested. It checks a server only in a folder that a person has trusted. |
-| ChatGPT and Claude on the web | | They need a hosted server, which does not exist |
+| ChatGPT and Claude on the web | | Not tested. They need a [public server](#run-it-for-others), which does not exist. |
 
-## Hosted variant
+## Run it for others
 
-Planned, and blocked on the owner, because it needs a public deployment. See [Distribution](distribution.md#hosted-variant). The tools don't depend on stdio, so a hosted server can use the same ones. It would also need HTTPS, request limits per client, and a catalog that may be shown in public.
+`--port` answers HTTP instead of stdin, at `/mcp`:
+
+```sh
+dbg-skills mcp --data /srv/dbg/catalog --port 8787 --public-host mcp.example.com
+```
+
+It listens on `127.0.0.1` only, so nothing outside the machine can reach it. To open it, put a proxy with a TLS certificate on the same machine and forward `https://mcp.example.com/mcp` to it. With [Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy), for example:
+
+```text
+mcp.example.com {
+    reverse_proxy 127.0.0.1:8787
+}
+```
+
+What the server does by itself:
+
+- answers only for the host name you give and for loopback names, and refuses requests from pages on other sites
+- takes messages of up to 64 KiB, and closes a request that takes over 10 seconds to arrive
+- answers 600 requests a minute for all callers together, then gives 429 with `Retry-After`
+- keeps no sessions, sends no streams and writes no request log
+
+What the proxy has to do:
+
+- TLS, and limits per caller. The server can't tell callers apart.
+- The well-known file that proves you own the domain, if a store asks for one.
+
+Everyone can call it, because it has no sign-in. Put only sources in the catalog that you may list in public. The revocation answers use the trust file of the account that runs it. Run it as an account of its own that can read the catalog and not write it. A new catalog is picked up without a restart.
+
+**This setup was tested on loopback with the official client, not behind a proxy or on a public address.** A public server is the owner's decision. See [Distribution](distribution.md#hosted-variant).

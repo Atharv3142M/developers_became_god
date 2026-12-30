@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { describePassport, makePassport } from './evidence/passport.ts';
+import { startMcpHttp } from './mcp/http.ts';
 import { localContext, serveStdio } from './mcp/server.ts';
 import { PROJECT_COMMANDS, PROJECT_USAGE, projectMain } from './project/cli.ts';
 import { GitHubProvider } from './providers/github.ts';
@@ -49,10 +50,11 @@ ${TRUST_USAGE}
 
 Registry commands: dbg-skills registry --help
 
-Usage: dbg-skills mcp [--data <dir>]
+Usage: dbg-skills mcp [--data <dir>] [--port <n> [--public-host <name>]]
 
 A read-only MCP server over stdin and stdout, for the local catalog. A host
-such as Claude Code or Codex starts it. See docs/mcp.md.
+such as Claude Code or Codex starts it. With --port it answers HTTP on
+127.0.0.1 instead, for a TLS proxy that forwards <name>. See docs/mcp.md.
 
 Set GITHUB_TOKEN to raise the GitHub API rate limit.`;
 
@@ -74,6 +76,8 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
         skill: { type: 'string' },
         json: { type: 'boolean' },
         data: { type: 'string' },
+        port: { type: 'string' },
+        'public-host': { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
     });
@@ -86,12 +90,26 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
     process.stdout.write(`${USAGE}\n`);
     return 0;
   }
-  const { data, ...others } = parsed.values;
+  const { data, port, 'public-host': publicHost, ...others } = parsed.values;
   if (command === 'mcp' && !repository && Object.keys(others).length === 0) {
-    await serveStdio(localContext(resolve(data ?? '.dbg-registry')));
-    return 0;
+    const context = localContext(resolve(data ?? '.dbg-registry'));
+    if (port === undefined && publicHost === undefined) {
+      await serveStdio(context);
+      return 0;
+    }
+    try {
+      if (!/^\d{1,5}$/.test(port ?? '') || Number(port) > 65535) throw new ScanError('invalid-input', '--port must be a number from 0 to 65535.');
+      await context(); // Fail now, not on the first request.
+      const { url } = await startMcpHttp(context, { port: Number(port), publicHost });
+      process.stdout.write(`MCP server: ${url}\nPress Ctrl+C to stop.\n`);
+    } catch (error) {
+      const busy = (error as NodeJS.ErrnoException).code === 'EADDRINUSE';
+      process.stderr.write(`dbg-skills: ${busy ? `port ${port} is already in use` : toSafeError(error).message}\n`);
+      return 1;
+    }
+    await new Promise(() => undefined);
   }
-  if (command === 'mcp' || data !== undefined) {
+  if (command === 'mcp' || data !== undefined || port !== undefined || publicHost !== undefined) {
     process.stderr.write(`${USAGE}\n`);
     return 2;
   }
