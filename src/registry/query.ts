@@ -4,6 +4,7 @@
 
 import { compareStrings } from '../scanner/hash.ts';
 import { ScanError } from '../scanner/errors.ts';
+import type { LicenseStatus } from '../scanner/license.ts';
 import { planSelection } from '../scanner/plan.ts';
 import type { DependencyRecord, ModuleRecord, PackageRecord, ScanResult, SelectionPlan } from '../scanner/types.ts';
 import type { Observation, Registry } from './store.ts';
@@ -34,6 +35,9 @@ export interface DependencySummary {
   blockers: Array<{ code: string; message: string }>;
 }
 
+/** Null means that no license evidence was recorded for this commit, so nothing is known. */
+export type LicenseSummary = { status: LicenseStatus; licenses: string[] } | null;
+
 export interface SkillHit {
   kind: 'skill';
   id: string;
@@ -46,6 +50,7 @@ export interface SkillHit {
   digest: string | null;
   versionState: VersionState;
   dependency: Pick<DependencySummary, 'status' | 'summary'>;
+  license: LicenseSummary;
   review: ReviewSummary | null;
   score: number;
 }
@@ -86,6 +91,10 @@ export interface SearchOptions {
   host?: string;
   /** Only skills with this dependency status. Packs have no single status, so they are left out. */
   dependency?: DependencyStatus;
+  /** Only skills whose recorded evidence names this SPDX license and no other. Packs are left out. */
+  license?: string;
+  /** Only skills with this evidence status, or `not-recorded`. Packs are left out. */
+  licenseStatus?: LicenseStatus | 'not-recorded';
   limit?: number;
   cursor?: string;
 }
@@ -143,8 +152,8 @@ export class CatalogQuery {
         if (score > 0) packs.push(this.packHit(observation, pack, members, score));
       }
     }
-    const hits = [...(options.kind === 'pack' ? [] : skills), ...(options.kind === 'skill' || options.dependency ? [] : packs)]
-      .filter((hit) => !options.dependency || (hit.kind === 'skill' && hit.dependency.status === options.dependency))
+    const hits = [...(options.kind === 'pack' ? [] : skills), ...(options.kind === 'skill' || options.dependency || options.license || options.licenseStatus ? [] : packs)]
+      .filter((hit) => hit.kind === 'pack' || matchesFilters(hit, options))
       .sort((a, b) => b.score - a.score || compareStrings(a.name, b.name) || compareStrings(a.id, b.id));
     const end = offset + limit;
     return {
@@ -190,6 +199,7 @@ export class CatalogQuery {
       supportingFiles,
       closureDigest: plan.closureDigest,
       dependency,
+      license: this.license(entry.module, scan),
       capabilities: entry.module.capabilities,
       capabilityHints: entry.module.capabilityHints.map((hint) => ({ capability: hint.capability, evidence: hint.evidence.slice(0, 3) })),
       references: entry.module.references.map((ref) => ({ from: ref.from, line: ref.line, raw: ref.raw, status: ref.status, module: ref.module })),
@@ -211,7 +221,7 @@ export class CatalogQuery {
       const skills = pack.modules.map((moduleId) => {
         const module = scan.modules.find((item) => item.id === moduleId) as ModuleRecord;
         const dependency = summarizePlan(scan, module, this.plan(observation, moduleId));
-        return { id: moduleId, name: module.name, description: module.description, dependency: { status: dependency.status, summary: dependency.summary } };
+        return { id: moduleId, name: module.name, description: module.description, dependency: { status: dependency.status, summary: dependency.summary }, license: summarizeLicense(this.license(module, scan)) };
       });
       return {
         kind: 'pack' as const,
@@ -301,6 +311,14 @@ export class CatalogQuery {
     if (!digest) return null;
     const matches = [...this.registry.reviews.values()].filter((review) => review.module === module && review.digest === digest);
     return matches.length > 0 ? matches[matches.length - 1] : null;
+  }
+
+  /** The evidence recorded for this skill at the scan's commit, or null. */
+  private license(module: ModuleRecord, scan: ScanResult) {
+    const found = this.registry.licenseOf(module, scan.revision.commit);
+    if (!found) return null;
+    const { status, licenses, declarations } = found.skill;
+    return { status, licenses, declarations, files: found.files.map(({ path, kind, spdx, unread }) => ({ path, kind, spdx, unread })), report: found.report };
   }
 
   // ---- Internals ------------------------------------------------------------
@@ -405,6 +423,7 @@ export class CatalogQuery {
       digest: entry.module.digest,
       versionState: entry.state,
       dependency: { status: dependency.status, summary: dependency.summary },
+      license: summarizeLicense(this.license(entry.module, scan)),
       review: summarizeReview(this.reviewFor(entry.module.id, entry.module.digest)),
       score: round(score),
     };
@@ -521,6 +540,18 @@ function revisionOf(observation: Observation): RevisionSummary {
 
 function summarizeReview(review: ReviewRecord | null): ReviewSummary | null {
   return review ? { decision: review.decision, reviewedBy: review.reviewedBy, distribution: review.distribution, notes: review.notes } : null;
+}
+
+function summarizeLicense(license: NonNullable<LicenseSummary> | null): LicenseSummary {
+  return license ? { status: license.status, licenses: license.licenses } : null;
+}
+
+/** Unclear or missing evidence never counts as a named license. */
+function matchesFilters(hit: SkillHit, options: SearchOptions): boolean {
+  if (options.dependency && hit.dependency.status !== options.dependency) return false;
+  if (options.licenseStatus && (hit.license?.status ?? 'not-recorded') !== options.licenseStatus) return false;
+  if (!options.license) return true;
+  return (hit.license?.status === 'consistent' || hit.license?.status === 'declared-only') && hit.license.licenses[0] === options.license;
 }
 
 const SUFFIXES = ['ging', 'ing', 'ers', 'ed', 'es', 's'];

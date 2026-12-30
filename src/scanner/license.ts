@@ -21,7 +21,8 @@ import {
 
 export const LICENSE_SCHEMA_VERSION = 'dbg.license/v1';
 
-export type LicenseStatus = 'consistent' | 'declared-only' | 'multiple' | 'unrecognized' | 'none-found' | 'incomplete';
+export const LICENSE_STATUSES = ['consistent', 'declared-only', 'multiple', 'unrecognized', 'none-found', 'incomplete'] as const;
+export type LicenseStatus = (typeof LICENSE_STATUSES)[number];
 
 export interface LicenseFile {
   path: string;
@@ -80,7 +81,7 @@ const NOTICE_NAME = /^(notice|third[-_]?party)([-_.].*)?$/i;
 const LICENSE_FOLDER = /(^|\/)licen[cs]es$/i;
 const CODE_NAME = /\.(js|cjs|mjs|ts|py|sh|rb|go|rs|java|json|ya?ml|html|css|png|svg)$/i;
 
-const KNOWN_IDS = [
+export const KNOWN_IDS = [
   '0BSD', 'AGPL-3.0-only', 'AGPL-3.0-or-later', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'BSL-1.0', 'CC-BY-4.0',
   'CC-BY-SA-4.0', 'CC0-1.0', 'EPL-2.0', 'GPL-2.0-only', 'GPL-2.0-or-later', 'GPL-3.0-only', 'GPL-3.0-or-later', 'ISC',
   'LGPL-2.1-only', 'LGPL-2.1-or-later', 'LGPL-3.0-only', 'LGPL-3.0-or-later', 'MIT', 'MIT-0', 'MPL-2.0', 'Unlicense', 'Zlib',
@@ -90,10 +91,23 @@ for (const name of ['mit license', 'the mit license']) DECLARED.set(name, 'MIT')
 for (const name of ['apache 2.0', 'apache license 2.0', 'apache license, version 2.0']) DECLARED.set(name, 'Apache-2.0');
 
 export async function collectLicenseEvidence(options: LicenseOptions): Promise<LicenseReport> {
-  const limits: ScanLimits = { ...DEFAULT_LIMITS, ...options.limits };
   const provider = remembering(options.provider);
   const scan = await scanRepository({ ...options, provider });
-  const tree = provider.tree();
+  return licenseEvidence(scan, provider.tree(), provider, { limits: options.limits });
+}
+
+/**
+ * The same evidence for a scan already made. `tree` is the listing that scan
+ * read. `only` limits the report to some skills, so fewer files are read.
+ */
+export async function licenseEvidence(
+  scan: ScanResult,
+  tree: TreeListing,
+  provider: SourceProvider,
+  options: { limits?: Partial<ScanLimits>; only?: ReadonlySet<string> } = {},
+): Promise<LicenseReport> {
+  const limits: ScanLimits = { ...DEFAULT_LIMITS, ...options.limits };
+  const reported = scan.modules.filter((module) => options.only?.has(module.id) ?? true);
   const [owner, name] = scan.source.alias.split('/');
   const entries = tree.entries.slice(0, limits.maxTreeEntries);
   const blobs = new Map(entries.map((entry) => [entry.path, entry]));
@@ -123,7 +137,7 @@ export async function collectLicenseEvidence(options: LicenseOptions): Promise<L
   // Folders whose license files can say something about a skill: its own, those
   // of files it links to, and every folder above them.
   const above = (path: string): string[] => (path === '' ? [''] : [path, ...above(dirname(path))]);
-  const reach = new Map(scan.modules.map((module) => [
+  const reach = new Map(reported.map((module) => [
     module.id,
     new Set([module.path, ...module.sharedFiles.map((file) => dirname(file.path))].flatMap(above)),
   ]));
@@ -133,7 +147,7 @@ export async function collectLicenseEvidence(options: LicenseOptions): Promise<L
     .sort((a, b) => b.path.length - a.path.length)[0];
 
   const files: LicenseFile[] = [];
-  const filesOf = new Map<string, string[]>(scan.modules.map((module) => [module.id, []]));
+  const filesOf = new Map<string, string[]>(reported.map((module) => [module.id, []]));
   for (const entry of [...blobs.values()].filter((item) => item.type !== 'tree').sort((a, b) => compareStrings(a.path, b.path))) {
     const file = basename(entry.path);
     const collected = LICENSE_FOLDER.test(dirname(entry.path));
@@ -142,7 +156,7 @@ export async function collectLicenseEvidence(options: LicenseOptions): Promise<L
     if (!kind) continue;
     const folder = collected ? dirname(dirname(entry.path)) : dirname(entry.path);
     const inside = insideSkill(entry.path);
-    const skills = scan.modules.filter((module) => module === inside || reach.get(module.id)?.has(folder));
+    const skills = reported.filter((module) => module === inside || reach.get(module.id)?.has(folder));
     if (skills.length === 0) continue;
     for (const skill of skills) filesOf.get(skill.id)?.push(entry.path);
     const bytes = await read(entry);
@@ -162,6 +176,7 @@ export async function collectLicenseEvidence(options: LicenseOptions): Promise<L
   const manifestDeclarations = new Map<string, LicenseDeclaration[]>();
   const unreadManifests = new Set<string>();
   for (const manifest of scan.manifests) {
+    if (!reported.some((module) => module.package === manifest.package)) continue;
     if (!manifest.path.endsWith('.json') || classifyManifestPath(manifest.path)?.kind === 'marketplace') continue;
     const text = await readText(manifest.path);
     if (text === null) unreadManifests.add(manifest.package);
@@ -175,7 +190,7 @@ export async function collectLicenseEvidence(options: LicenseOptions): Promise<L
 
   const byPath = new Map(files.map((file) => [file.path, file]));
   const skills: SkillLicense[] = [];
-  for (const module of scan.modules) {
+  for (const module of reported) {
     const skillPath = joinPath(module.path, 'SKILL.md');
     const text = await readText(skillPath);
     const own = text === null ? undefined : frontmatterScalars(text).values.get('license');

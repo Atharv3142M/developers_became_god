@@ -36,6 +36,7 @@ Commit `dbg-skills.json` and `dbg-skills.lock.json`. On another machine, `dbg-sk
 | `list` | Installed skills and whether their files match the lock. | No |
 | `check` | Asks GitHub whether locked branches or tags moved. | No |
 | `doctor` | Looks for missing, edited or linked files and same-named personal skills. | No |
+| `import` | Lists skills that other installers put here and suggests plans that would replace them. | No |
 
 Every command takes `--project <dir>` and `--json`. `--output` saves a plan so that `apply` can use it.
 
@@ -46,9 +47,27 @@ Every command takes `--project <dir>` and `--json`. `--output` saves a plan so t
 | 2 | Wrong usage |
 | 3 | A blocked plan, edited files, moved refs, or problems found |
 
+## Move from another installer
+
+`dbg-skills import` looks at the skills already in `.claude/skills` and `.agents/skills`. It is a preview: it changes nothing and uses no network.
+
+| Installed with | Where the source is recorded | What the preview knows |
+| --- | --- | --- |
+| [`npx skills`](https://www.npmjs.com/package/skills) | `skills-lock.json` | Repository, path, and the commit or ref. For version 2 of that file, also whether you edited the skill. |
+| [`gh skill install`](https://cli.github.com/manual/gh_skill_install) | `metadata` in the installed `SKILL.md` | Repository, path and ref. Local edits are shown as unknown, because the command rewrites `SKILL.md`. |
+
+To switch:
+
+1. Run `dbg-skills import` and note the suggested `plan` commands.
+2. Save any local changes you want to keep, then remove the old folders. A plan never replaces a folder that `dbg-skills` did not install.
+3. Run `dbg-skills init` if the project has no `dbg-skills.json`. Then run each `plan` command with `--output`, review it and apply it.
+4. Delete what is left of `skills-lock.json`.
+
+Skills from GitLab, other Git hosts, npm packages, downloads and local folders are listed without a plan. So are skills with no recorded source, and those at the top level of a repository.
+
 ## What blocks a plan
 
-- **An unreviewed dependency.** The skill mentions a sibling, and no [recipe](scanner-output.md#dependencies) says whether it is required. Pass one with `--recipe`. The lock keeps it for later updates.
+- **An unreviewed dependency.** The skill mentions a sibling, and no [recipe](scanner-output.md#dependencies) says whether it is required. Pass one with `--recipe`. The lock keeps it for later updates. The repository has one for [Superpowers](#superpowers-recipe).
 - **A missing or conflicting dependency, or a cycle.**
 - **More than instructions.** The skill carries a script, pre-approved tools, hooks, a command that runs on load, or settings this version does not recognize. Read the files it names. If you accept skills like that in this project, set `"allowPrivileged": true` in `dbg-skills.json`.
 - **A plugin in disguise, or files outside the skills folder.** Claude Code loads a skill folder that contains `.claude-plugin/` as a plugin. Hidden files, embedded manifests and shared files that would land outside the skills folder are refused. Use the publisher's native plugin.
@@ -56,6 +75,32 @@ Every command takes `--project <dir>` and `--json`. `--output` saves a plan so t
 - **Your own files.** An edited file that would be replaced, a folder that is already there, or a linked folder on the path.
 
 Plugin hooks and MCP servers are never installed. The plan names the ones it leaves out.
+
+## Superpowers recipe
+
+[`recipes/superpowers-7.1.0.recipe.json`](../recipes/superpowers-7.1.0.recipe.json) lets you install a Superpowers skill with only the siblings it needs:
+
+```sh
+dbg-skills plan obra/superpowers --ref v7.1.0 --skill systematic-debugging --recipe recipes/superpowers-7.1.0.recipe.json
+```
+
+| Skill | Installed with |
+| --- | --- |
+| `systematic-debugging` | `test-driven-development`, `verification-before-completion` |
+| `test-driven-development`, `requesting-code-review`, `dispatching-parallel-agents` | nothing else |
+| `writing-skills` | `test-driven-development` |
+| `subagent-driven-development` | `finishing-a-development-branch`, `requesting-code-review`, `using-git-worktrees` |
+| `executing-plans` | those four, `systematic-debugging` and its two siblings |
+| `writing-plans` | `executing-plans` and everything it needs |
+| `brainstorming` | `writing-plans` and everything it needs |
+
+A sibling is **required** when the skill tells the agent to use it as a step, or runs one of its files. It is only **recommended** when it is an alternative, background or an example. Recommended skills are not installed.
+
+- **An AI agent wrote this recipe after reading the full text of the skills. No person has confirmed it.** The plan says so. Read it before you rely on it.
+- It covers v7.1.0 only. If an update changes a skill, that skill needs a new review.
+- `writing-plans` offers two ways to run a plan. A recipe can't say "one of these", so both are installed.
+- `using-superpowers` is left out. It introduces the whole pack and is loaded by the plugin's startup hook, so use the native plugin for it.
+- Several of these skills contain scripts, so the plan is blocked until you read them and set `allowPrivileged`.
 
 ## Your edits
 
@@ -87,7 +132,7 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` so that Node.js uses `HTTPS_PROXY` (N
 
 ## What it does not prove
 
-A clean `doctor` means the files are right. It does not mean the host loaded the skill, that the skill is safe, or that it helps. `declaredLicense` is what the publisher wrote in `SKILL.md`, and nobody checked it.
+A clean `doctor` means the files are right. It does not mean the host loaded the skill, that the skill is safe, or that it helps. `declaredLicense` is what the publisher wrote in `SKILL.md`, and nobody checked it. `license` summarizes the [license evidence](license-evidence.md) at the locked commit. It is not permission to use or share the skill.
 
 Observed on 29 December 2026, on Linux, with `plan-project-skills` installed by `restore --offline` into a new project:
 

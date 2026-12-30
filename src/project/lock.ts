@@ -7,6 +7,7 @@ import { errno } from '../fs/durable.ts';
 import { ScanError } from '../scanner/errors.ts';
 import { compareStrings, sha256Hex } from '../scanner/hash.ts';
 import { parseRepository, validateRef } from '../scanner/input.ts';
+import { KNOWN_IDS, LICENSE_STATUSES } from '../scanner/license.ts';
 import { validateRecipe } from '../scanner/recipe.ts';
 import { installPathReason } from './content.ts';
 import { HOST_IDS, HOSTS, isHostId, type HostId } from './hosts.ts';
@@ -16,6 +17,7 @@ import {
   LOCK_FILE,
   LOCK_SCHEMA_VERSION,
   type LockFileEntry,
+  type LockLicense,
   type LockSkill,
   type LockSource,
   type ProjectConfig,
@@ -109,7 +111,7 @@ export function validateLock(value: unknown): ProjectLock {
       if (!isStringArray(skill.requires) || !skill.requires.every((id) => ids.has(id))) fail(`${skill.id} requires a skill that is not in the lock.`);
       if (!isStringArray(skill.privileges) || (skill.declaredLicense !== null && typeof skill.declaredLicense !== 'string')) fail(`${skill.id} is incomplete.`);
       const { id, name, digest, requested, requires, privileges, declaredLicense } = skill;
-      return { id, name, digest, requested, requires: [...requires].sort(compareStrings), privileges: [...privileges].sort(compareStrings), declaredLicense };
+      return { id, name, digest, requested, requires: [...requires].sort(compareStrings), privileges: [...privileges].sort(compareStrings), declaredLicense, license: checkLicense(skill.license ?? null, () => fail(`${id} has malformed license evidence.`)) };
     });
     const { id, alias, requestedRef, refKind, qualifiedRef, commit, scannerVersion } = source;
     return {
@@ -144,6 +146,12 @@ export function validateLock(value: unknown): ProjectLock {
     sources: sources.sort((a, b) => compareStrings(a.id, b.id)),
     files: files.sort((a, b) => compareStrings(a.path, b.path)),
   };
+}
+
+function checkLicense(value: LockLicense | null, fail: () => never): LockLicense | null {
+  if (value === null) return null;
+  if (!LICENSE_STATUSES.includes(value.status) || !isStringArray(value.licenses) || !value.licenses.every((id) => KNOWN_IDS.includes(id)) || !isStringArray(value.files)) return fail();
+  return { status: value.status, licenses: [...value.licenses].sort(compareStrings), files: [...value.files].sort(compareStrings) };
 }
 
 function isStringArray(value: unknown): value is string[] {

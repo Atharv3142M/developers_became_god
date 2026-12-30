@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "dbg.license/v1",
+  "scanner": {
+    "name": "dbg-skills-scanner",
+    "version": "0.1.0"
+  },
+  "source": {
+    "id": "github:1493740197",
+    "provider": "github",
+    "repositoryId": 1493740197,
+    "alias": "Atharv3142M/developers_became_god",
+    "url": "https://github.com/Atharv3142M/developers_became_god",
+    "defaultBranch": "main"
+  },
+  "revision": {
+    "requestedRef": "70a00bf76a55141bfebbc0ba99e36ad957a8d430",
+    "refKind": "commit",
+    "qualifiedRef": null,
+    "commit": "70a00bf76a55141bfebbc0ba99e36ad957a8d430",
+    "tree": "085012f7f909ec19d5eaa854d247f04ff16b529f",
+    "committedAt": "2026-12-29T18:08:10Z"
+  },
+  "coverage": {
+    "state": "complete",
+    "gaps": []
+  },
+  "files": [
+    {
+      "path": "LICENSE",
+      "kind": "license",
+      "blobSha": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "size": 11358,
+      "spdx": "Apache-2.0",
+      "unread": null
+    },
+    {
+      "path": "plugins/developers-became-god/LICENSE",
+      "kind": "license",
+      "blobSha": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "size": 11358,
+      "spdx": "Apache-2.0",
+      "unread": null
+    }
+  ],
+  "skills": [
+    {
+      "id": "github:1493740197:plugins/developers-became-god/skills/plan-project-skills",
+      "name": "plan-project-skills",
+      "path": "plugins/developers-became-god/skills/plan-project-skills",
+      "digest": "sha256:e1fc386e7114ade036d04375ae23bcf527553c1dad1a9ee209cd1c37e738bcc9",
+      "status": "consistent",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "declarations": [
+        {
+          "path": "plugins/developers-became-god/.claude-plugin/plugin.json",
+          "line": null,
+          "value": "Apache-2.0",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "plugins/developers-became-god/plugin.json",
+          "line": null,
+          "value": "Apache-2.0",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "files": [
+        "LICENSE",
+        "plugins/developers-became-god/LICENSE"
+      ]
+    }
+  ]
+}
