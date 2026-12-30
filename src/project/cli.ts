@@ -2,7 +2,7 @@
 // write to the project.
 
 import { realpath, readFile, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { visible } from '../evidence/findings.ts';
 import { writeFileAtomic } from '../fs/durable.ts';
@@ -10,16 +10,21 @@ import { GitHubProvider } from '../providers/github.ts';
 import { ScanError, toSafeError } from '../scanner/errors.ts';
 import type { Recipe, SourceProvider } from '../scanner/types.ts';
 import { readTrust } from '../trust/store.ts';
+import { KNOWN_IDS } from '../scanner/license.ts';
+import { CatalogQuery } from '../registry/query.ts';
+import { Registry } from '../registry/store.ts';
+import { takeInventory } from '../routing/inventory.ts';
+import { describeRecommendation, recommend } from '../routing/recommend.ts';
 import { defaultCache } from './content.ts';
 import { HOST_IDS, HOSTS } from './hosts.ts';
 import { previewImport, type ImportPreview } from './import.ts';
-import { checkHosts, parseJson, readLock, readProjectFile } from './lock.ts';
+import { checkHosts, parseJson, readConfig, readLock, readProjectFile } from './lock.ts';
 import { invocationHelp, licenseText, parsePlan, planChange, type Change } from './plan.ts';
 import { checkUpstream, detectHosts, doctor, fileStates } from './status.ts';
 import { applyPlan, recover, restore, revert, type ApplyResult } from './transaction.ts';
 import { CONFIG_FILE, CONFIG_SCHEMA_VERSION, type Operation, type ProjectConfig, type ProjectPlan } from './types.ts';
 
-export const PROJECT_COMMANDS = ['init', 'plan', 'apply', 'restore', 'revert', 'recover', 'list', 'check', 'doctor', 'import'];
+export const PROJECT_COMMANDS = ['init', 'plan', 'apply', 'restore', 'revert', 'recover', 'list', 'check', 'doctor', 'import', 'recommend'];
 
 export const PROJECT_USAGE = `Project commands (run in the project root, or pass --project <dir>):
   init [--host <ids>]        Write dbg-skills.json. Hosts: ${HOST_IDS.join(', ')}.
@@ -38,6 +43,10 @@ export const PROJECT_USAGE = `Project commands (run in the project root, or pass
   doctor                     Check the project's setup.
   import                     Show skills that other installers put here, and the
                              plans that would replace them. Changes nothing.
+  recommend <task> [--package <dir>] [--license <ids>] [--data <dir>]
+                             Suggest at most two skills from the local catalog
+                             for a task in plain words, or none. Works offline
+                             and changes nothing.
 
 --json prints machine-readable output. Exit codes: 0 done, 1 failed, 2 wrong
 usage, 3 blocked plan, edited files, moved refs or problems found.`;
@@ -67,6 +76,9 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
         offline: { type: 'boolean' },
         'dry-run': { type: 'boolean' },
         json: { type: 'boolean' },
+        package: { type: 'string' },
+        license: { type: 'string', multiple: true },
+        data: { type: 'string' },
       },
     });
   } catch (error) {
@@ -80,10 +92,11 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
     restore: ['offline'],
     apply: ['offline'],
     revert: ['dry-run', 'offline'],
+    recommend: ['package', 'license', 'data'],
   };
   const extra = Object.keys(values).find((name) => !['project', 'json', ...(allowed[command] ?? [])].includes(name));
   if (extra) return usage(`${command} does not take --${extra}.`);
-  if (rest.length > (command === 'plan' || command === 'apply' ? 1 : 0)) return usage(`Unexpected argument: ${rest.at(-1)}`);
+  if (rest.length > (['plan', 'apply', 'recommend'].includes(command) ? 1 : 0)) return usage(`Unexpected argument: ${rest.at(-1)}`);
 
   try {
     const root = await realpath(resolve(values.project ?? '.')).catch(() => {
@@ -91,7 +104,7 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
     });
     const provider = injected ?? new GitHubProvider({ token: process.env.GITHUB_TOKEN || undefined });
     const cache = defaultCache();
-    const trust = ['plan', 'apply', 'restore', 'revert', 'doctor'].includes(command) ? await readTrust() : null;
+    const trust = ['plan', 'apply', 'restore', 'revert', 'doctor', 'recommend'].includes(command) ? await readTrust() : null;
     const writer = { root, cache, trust, provider: values.offline ? null : provider };
     let output: Output;
     switch (command) {
@@ -140,6 +153,25 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
         const moved = sources.some((source) => !['current', 'pinned'].includes(source.state));
         const lines = sources.map((source) => `${source.repository} ${source.ref}: ${source.state}${source.upstream && source.upstream !== source.locked ? ` (${source.locked} -> ${source.upstream})` : ''}`);
         output = { code: moved ? 3 : 0, json: { sources }, text: lines.join('\n') || 'Nothing is installed in this project.' };
+        break;
+      }
+      case 'recommend': {
+        if (!rest[0]?.trim()) return usage('recommend needs a task, such as "write tests for the parser".');
+        const licenses = values.license === undefined ? null : split(values.license);
+        const unknown = licenses?.find((id) => !KNOWN_IDS.includes(id));
+        if (licenses?.length === 0 || unknown) return usage(`--license takes SPDX ids that dbg-skills can recognize: ${KNOWN_IDS.join(', ')}.`);
+        const registry = await Registry.open(resolve(values.data ?? '.dbg-registry'));
+        if (registry.generation === 0) throw new ScanError('not-found', 'There is no local catalog here. Make one with "dbg-skills registry ingest", or try "dbg-skills registry demo --no-serve".');
+        const config = (await readProjectFile(root, CONFIG_FILE)) === null ? null : await readConfig(root);
+        const result = recommend({
+          task: rest[0].slice(0, 2_000),
+          catalog: new CatalogQuery(registry),
+          policy: { hosts: config?.hosts ?? (await detectHosts(root)), allowPrivileged: config?.allowPrivileged ?? false, licenses },
+          inventory: await takeInventory(root, await packageFolder(root, values.package)),
+          lock: (await readLock(root)).lock,
+          trust,
+        });
+        output = { code: 0, json: result, text: describeRecommendation(result) };
         break;
       }
       case 'import': {
@@ -192,6 +224,16 @@ async function parseChange(
   if (values.ref || values.recipe) return '--ref and --recipe need a repository.';
   if (values.remove) return split(values.remove).length > 0 ? { kind: 'remove', skills: split(values.remove) } : '--remove needs a skill name.';
   return { kind: 'sync' };
+}
+
+/** `--package`, as a path inside the project. Links that lead outside are refused. */
+async function packageFolder(root: string, value: string | undefined): Promise<string> {
+  if (value === undefined) return '';
+  const inside = relative(root, await realpath(resolve(root, value)).catch(() => {
+    throw new ScanError('not-found', 'The --package folder does not exist.');
+  }));
+  if (isAbsolute(inside) || inside.split(sep)[0] === '..') throw new ScanError('invalid-input', '--package must be a folder inside the project.');
+  return inside.split(sep).join('/');
 }
 
 async function init(root: string, host: string | undefined): Promise<Output> {

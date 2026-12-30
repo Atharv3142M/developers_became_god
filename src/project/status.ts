@@ -9,7 +9,7 @@ import { sha256Hex } from '../scanner/hash.ts';
 import { parseRepository } from '../scanner/input.ts';
 import type { SourceProvider } from '../scanner/types.ts';
 import { inspectPath } from './disk.ts';
-import { HOST_IDS, HOSTS } from './hosts.ts';
+import { HOST_IDS, HOSTS, type HostId } from './hosts.ts';
 import { ownedFiles, readConfig, readLock } from './lock.ts';
 import type { TrustState } from '../trust/store.ts';
 import { revokedSkills } from './revoked.ts';
@@ -100,8 +100,8 @@ export async function checkUpstream(root: string, provider: SourceProvider): Pro
   return out;
 }
 
-export async function detectHosts(root: string) {
-  const found = [];
+export async function detectHosts(root: string): Promise<HostId[]> {
+  const found: HostId[] = [];
   for (const id of HOST_IDS) {
     for (const marker of HOSTS[id].markers) {
       if (await exists(join(root, marker))) {

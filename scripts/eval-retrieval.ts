@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { ingestSeed, SEED_MANIFEST } from '../src/registry/cli.ts';
 import { CatalogQuery, type SkillHit } from '../src/registry/query.ts';
 import { Registry } from '../src/registry/store.ts';
+import { decide } from '../src/routing/recommend.ts';
 import { rank } from '../src/routing/rank.ts';
 
 export interface Task {
@@ -107,6 +108,10 @@ export async function evaluate() {
     const rankers: Record<string, Ranker> = {
       'catalog search': (text) => query.search(text, { kind: 'skill', limit: 200 }).results.map((hit) => hit.id),
       'BM25': (text) => rank(text, skills).map((hit) => hit.id),
+      'recommend': (text) => {
+        const { primary, complementary } = decide(rank(text, skills), skills.length);
+        return [primary, complementary].flatMap((hit) => hit?.id ?? []);
+      },
     };
     return {
       skills: skills.length,

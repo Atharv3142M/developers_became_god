@@ -1,6 +1,6 @@
 # Development status
 
-Updated 2026-12-29. Pull request descriptions hold the test output for each change.
+Updated 2026-12-30. Pull request descriptions hold the test output for each change.
 
 ## On `main`
 
@@ -15,18 +15,24 @@ Updated 2026-12-29. Pull request descriptions hold the test output for each chan
 - License evidence in install plans and the lock (#9), and in the registry and its search (#10).
 - A draft recipe for the Superpowers v7.1.0 skills (#11). An AI agent wrote it and no person has confirmed it.
 - `dbg-skills import`, a read-only preview for skills installed with `npx skills` or `gh skill` (#12).
+- One macOS CI job for all Node.js versions (#14).
 
 ## In review
 
 - `claude/fuzz-tests` (#13): refuses damaged scans, recipes and locks, with fuzz tests.
-- `claude/macos-ci` (#14): one macOS CI job for all Node.js versions.
-- `claude/skill-passport`: `dbg-skills passport` with static checks.
+- `claude/skill-passport` (#15): `dbg-skills passport` with static checks.
+- `claude/signed-snapshots` (#16): `dbg-skills trust`, signed approvals and revocations. Nobody runs a signer.
+- `claude/retrieval-benchmark` (#17): an offline benchmark for finding the right skill.
+- `claude/threat-model`: the threat model, safe printing of file names and no redirects to other hosts.
+- `claude/recommend`: `dbg-skills recommend`.
 
 Older branches: `claude/project-thread-op2zvf` holds the original registry commit, which #4 keeps in its history. `claude/project-thread-l8c45t` has the same tree as the merge of #1, so nothing in it is missing from `main`.
 
 ## Blocked on the owner
 
 - Confirming the Superpowers recipe.
+- Deciding whether to run a signer for approvals and revocations.
+- Paid host runs, to compare work with and without a skill.
 - Approving a first release, including whether to publish to npm.
 - Turning on private vulnerability reporting, so `SECURITY.md` can point to it.
 
@@ -39,6 +45,6 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 
 ## Next
 
-1. Signed snapshots and a revocation list, with a local test key only.
-2. An evaluation harness with fixtures, and a first benchmark set.
-3. A threat model document.
+1. A change impact report for updates, and a repository check for CI.
+2. A larger catalog from more sources.
+3. A read-only MCP server and portable packages.

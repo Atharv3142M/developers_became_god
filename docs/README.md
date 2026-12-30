@@ -13,6 +13,7 @@
 | [Pack fixtures](pack-fixtures.md) | Synthetic and pinned test cases for dependency resolution | Works now, except the capability and installed-pack rows |
 | [Development status](development-status.md) | What is merged, in review, blocked and next | Updated each milestone |
 | [Evaluation](evaluation.md) | How well a ranking finds the right skill, with a baseline | Works now |
+| [Recommendations](recommendations.md) | How `dbg-skills recommend` picks a skill or stays silent | Reference |
 | [Threat model](threat-model.md) | Attackers, defences and what is left open | Reference |
 | [Release checklist](release-checklist.md) | Checks before a tag, and the owner's decisions | Reference |
 | [Implementation milestones](implementation.md) | The order of work | Plan |
