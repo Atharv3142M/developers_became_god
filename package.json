@@ -19,6 +19,8 @@
     "registry": "node src/registry/cli.ts",
     "seed:refresh": "node scripts/refresh-demo-seed.ts",
     "eval:retrieval": "node scripts/eval-retrieval.ts",
+    "demo:lifecycle": "node scripts/demo-lifecycle.ts",
+    "release:check": "node scripts/release-check.ts",
     "package": "node scripts/package-plugin.ts",
     "package:npm": "node scripts/build-npm.ts",
     "dbg": "node src/cli.ts"

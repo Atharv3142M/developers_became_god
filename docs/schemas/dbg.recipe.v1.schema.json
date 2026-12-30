@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A reviewed pack recipe (dbg.recipe/v1)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "reviewedBy",
+    "source",
+    "edges"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "dbg.recipe/v1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewedBy": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who read the skills. Say so when it was an AI agent."
+    },
+    "source": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "repositoryId": {
+          "type": "integer"
+        },
+        "alias": {
+          "type": "string"
+        }
+      }
+    },
+    "reviewedDigests": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "description": "Skill path to the digest that was read. The rules are not used for any other version."
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "type",
+          "scope"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Path of a skill folder, such as skills/debug."
+          },
+          "to": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "requires",
+              "recommends",
+              "conflicts"
+            ]
+          },
+          "scope": {
+            "const": "same-commit"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "hooks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "scope"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

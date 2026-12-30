@@ -29,6 +29,7 @@ Updated 2026-12-30. Pull request descriptions hold the test output for each chan
 - `claude/intake`: `dbg-skills registry intake` and `withdraw`, and a faster search.
 - `claude/mcp-server`: `dbg-skills mcp`, a read-only MCP server for the local catalog.
 - `claude/portable-packages`: HTTP mode for that server, a separate plugin for a hosted catalog, a draft icon and a privacy draft.
+- `claude/release-candidate`: format rules and schemas, runbooks, an offline lifecycle demo, a release check and draft release notes.
 
 Older branches: `claude/project-thread-op2zvf` holds the original registry commit, which #4 keeps in its history. `claude/project-thread-l8c45t` has the same tree as the merge of #1, so nothing in it is missing from `main`.
 
@@ -50,5 +51,5 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 
 ## Next
 
-1. A release candidate: a check of every documented command, install tests and release notes.
+1. After the owner approves a release: set the version, run the [release checklist](release-checklist.md) and tag it. The manifests still say 0.1.0.
 2. More curated sources in `demo/sources.json`. Each needs a look at its license and content first.

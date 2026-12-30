@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project settings, dbg-skills.json (dbg.project/v1)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "hosts",
+    "allowPrivileged"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "dbg.project/v1"
+    },
+    "hosts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "claude-code",
+          "codex"
+        ]
+      }
+    },
+    "allowPrivileged": {
+      "type": "boolean",
+      "description": "Allow skills that carry scripts, hooks, pre-approved tools or embedded commands."
+    }
+  }
+}
