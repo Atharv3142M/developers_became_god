@@ -7,12 +7,14 @@ import { licenseEvidence } from '../scanner/license.ts';
 import { basename, dirname, relativeTo, resolveRelative } from '../scanner/paths.ts';
 import { planSelection } from '../scanner/plan.ts';
 import { isOutdated } from '../scanner/recipe.ts';
+import type { TrustState } from '../trust/store.ts';
 import { scanRepository } from '../scanner/scan.ts';
 import type { ModuleRecord, Recipe, ScanResult, SourceProvider, TreeEntry, TreeListing } from '../scanner/types.ts';
 import { declaredLicense, installPathReason, privilegesOf, type ContentStore } from './content.ts';
 import { diffLocks } from './disk.ts';
 import { HOSTS } from './hosts.ts';
 import { lockHash, parseJson, readConfig, readLock, SKILL_NAME, validateLock } from './lock.ts';
+import { revokedSkills } from './revoked.ts';
 import { assertNoJournal } from './transaction.ts';
 import {
   LOCK_SCHEMA_VERSION,
@@ -39,6 +41,8 @@ export interface PlanContext {
   root: string;
   cache: ContentStore;
   provider: SourceProvider;
+  /** What this user's trusted signer revoked. Null when no signer is trusted. */
+  trust?: TrustState | null;
 }
 
 export async function planChange(context: PlanContext, change: Change): Promise<ProjectPlan> {
@@ -62,6 +66,8 @@ export async function planChange(context: PlanContext, change: Change): Promise<
       });
     }
   }
+
+  blockers.push(...revokedSkills(next, context.trust ?? null));
 
   let lock = next;
   let operations: ProjectPlan['operations'] = [];
