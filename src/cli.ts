@@ -12,6 +12,7 @@ import { main as registryMain } from './registry/cli.ts';
 import { ScanError, toSafeError } from './scanner/errors.ts';
 import { collectLicenseEvidence } from './scanner/license.ts';
 import { scanRepository, serializeScan } from './scanner/scan.ts';
+import { TRUST_USAGE, trustMain } from './trust/cli.ts';
 import type { Recipe, ScanResult, SourceProvider } from './scanner/types.ts';
 
 const USAGE = `Usage: dbg-skills scan <owner/name> --ref <branch|tag|sha> [options]
@@ -42,12 +43,15 @@ of harm, and no finding is not proof of safety.
 
 ${PROJECT_USAGE}
 
+${TRUST_USAGE}
+
 Registry commands: dbg-skills registry --help
 
 Set GITHUB_TOKEN to raise the GitHub API rate limit.`;
 
 export async function main(argv: string[], provider?: SourceProvider): Promise<number> {
   if (argv[0] === 'registry') return registryMain(argv.slice(1));
+  if (argv[0] === 'trust') return trustMain(argv.slice(1));
   if (PROJECT_COMMANDS.includes(argv[0]) && !argv.includes('--help') && !argv.includes('-h')) return projectMain(argv, provider);
   let parsed;
   try {

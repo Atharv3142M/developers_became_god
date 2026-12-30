@@ -71,6 +71,7 @@ Skills from GitLab, other Git hosts, npm packages, downloads and local folders a
 - **A missing or conflicting dependency, or a cycle.**
 - **More than instructions.** The skill carries a script, pre-approved tools, hooks, a command that runs on load, or settings this version does not recognize. Read the files it names. If you accept skills like that in this project, set `"allowPrivileged": true` in `dbg-skills.json`.
 - **A plugin in disguise, or files outside the skills folder.** Claude Code loads a skill folder that contains `.claude-plugin/` as a plugin. Hidden files, embedded manifests and shared files that would land outside the skills folder are refused. Use the publisher's native plugin.
+- **A revoked skill.** A signer you trust revoked it. See [Signed approvals and revocations](trust.md). This also stops `apply`, `restore` and `revert`.
 - **A moved tag.** The tag you locked now names another commit. Review it, then plan with the full commit SHA.
 - **Your own files.** An edited file that would be replaced, a folder that is already there, or a linked folder on the path.
 

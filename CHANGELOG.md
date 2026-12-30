@@ -15,6 +15,7 @@ Nothing has been released yet. Version 0.1.0 in the manifests is a preview.
 - `dbg-skills passport`: everything known about one skill at one commit in one document, with static checks for lines worth reading.
 - `dbg-skills registry license` stores license evidence for ingested commits. The catalog shows it, and search can filter by license or evidence status.
 - `npm run demo`: a local registry and catalog with immutable versions, a change feed, version diffs and a read API.
+- `dbg-skills trust`: accept signed lists of approved and revoked skills. A revoked skill can't be planned, applied, restored or brought back by `revert`. DBG publishes no such list yet.
 - `dbg-skills import` lists skills installed with `npx skills` or `gh skill` and suggests plans that would replace them. It changes nothing.
 - Registry storage survives an interrupted write and allows one writer at a time.
 - The registry checks every field of a scan that it shows before storing it. A damaged scan used to be stored and then broke the catalog.
