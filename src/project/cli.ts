@@ -4,6 +4,7 @@
 import { realpath, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { visible } from '../evidence/findings.ts';
 import { writeFileAtomic } from '../fs/durable.ts';
 import { GitHubProvider } from '../providers/github.ts';
 import { ScanError, toSafeError } from '../scanner/errors.ts';
@@ -152,11 +153,11 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
         output = { code: report.problems.length > 0 ? 3 : 0, json: report, text: [report.problems.length === 0 ? 'No problems found.' : null, ...lines].filter(Boolean).join('\n') };
       }
     }
-    process.stdout.write(values.json ? `${JSON.stringify(output.json, null, 2)}\n` : `${output.text}\n`);
+    process.stdout.write(values.json ? `${JSON.stringify(output.json, null, 2)}\n` : `${output.text.split('\n').map(visible).join('\n')}\n`);
     return output.code;
   } catch (error) {
     const safe = error instanceof ScanError ? toSafeError(error) : { code: 'internal', message: `Unexpected failure${(error as NodeJS.ErrnoException)?.code ? ` (${(error as NodeJS.ErrnoException).code})` : ''}.` };
-    process.stderr.write(values.json ? `${JSON.stringify({ schemaVersion: 'dbg.error/v1', error: safe })}\n` : `${safe.message}\n`);
+    process.stderr.write(values.json ? `${JSON.stringify({ schemaVersion: 'dbg.error/v1', error: safe })}\n` : `${visible(safe.message)}\n`);
     return 1;
   }
 }

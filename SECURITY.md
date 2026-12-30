@@ -8,6 +8,8 @@ Only the current `main` branch is supported. There are no releases yet.
 
 ## What DBG protects against
 
+The [threat model](docs/threat-model.md) has the full list, with what is left open.
+
 DBG reads repositories that anyone can publish, so it treats every upstream byte as untrusted.
 
 - The scanner accepts `github.com` repositories only. It reads from GitHub's API and raw file host, and does not follow URLs found in content.

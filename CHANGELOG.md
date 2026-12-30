@@ -13,6 +13,8 @@ Nothing has been released yet. Version 0.1.0 in the manifests is a preview.
 - A file that starts with `#!` counts as a script, even without a script extension or an executable bit.
 - `dbg-skills` project commands: `init`, `plan`, `apply`, `restore`, `revert`, `recover`, `list`, `check` and `doctor`, for Claude Code and Codex.
 - `dbg-skills passport`: everything known about one skill at one commit in one document, with static checks for lines worth reading.
+- A skill file whose name hides or reverses text can't be installed, and project commands print such characters as codes. Before, a script could look like an image in a plan.
+- The GitHub client refuses redirects to another host.
 - `dbg-skills registry license` stores license evidence for ingested commits. The catalog shows it, and search can filter by license or evidence status.
 - `npm run eval:retrieval`: a benchmark of 48 tasks that measures how well a ranking finds the right skill.
 - `npm run demo`: a local registry and catalog with immutable versions, a change feed, version diffs and a read API.
