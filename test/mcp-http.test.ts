@@ -82,7 +82,7 @@ test('other sites, hosts, methods, types, paths and sizes are refused', async ()
   assert.equal(await status({ origin: 'https://mcp.example.com' }), 200);
   assert.equal(await status({ 'content-type': 'text/plain' }), 415);
   assert.equal(await status({}, { path: '/mcp?x=1' }), 404);
-  assert.equal(await status({}, { method: 'DELETE' }), 405);
+  assert.equal(await status({}, { method: 'DELETE' }, ''), 405);
   assert.equal(await status({}, { method: 'GET' }, ''), 405);
   assert.equal(await status({}, {}, 'not json'), 400);
   assert.equal(await status({}, {}, '[]'), 400);
