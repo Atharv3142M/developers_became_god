@@ -126,7 +126,14 @@ export function dependencyGraph(skill: CatalogSkill): Markup {
 </ul>`;
 }
 
-export function passport(site: Site, skill: CatalogSkill, { compact = false }: { compact?: boolean } = {}): Markup {
+/** On the skill's own page the reason is named here and the full list is linked, not sent elsewhere. */
+function onPageNext(skill: CatalogSkill, ready: { key: Overall; next: string }): Markup {
+  if (ready.key === 'no-known-blocker') return html`${ready.next}`;
+  const main = skill.dependency.blockers[0]?.message ?? skill.attention[0] ?? ready.next;
+  return html`Main reason: ${main} <a href="#overview-title">See every reason in the Overview</a>.`;
+}
+
+export function passport(site: Site, skill: CatalogSkill, { compact = false, onSkillPage = false }: { compact?: boolean; onSkillPage?: boolean } = {}): Markup {
   const source = sourceOf(site, skill);
   const scan = scanKey(skill, site.model.catalog);
   const ready = readiness(skill, scan);
@@ -138,8 +145,8 @@ export function passport(site: Site, skill: CatalogSkill, { compact = false }: {
   return html`<section class="passport${compact ? ' passport--compact' : ''}" aria-labelledby="${id}">
 <div class="pp-verdict pp-verdict--${ready.tone}">
 <p class="pp-verdict-line">${verdictMark(ready.tone)} <strong id="${id}">${ready.label}</strong></p>
-<p class="pp-reason">${ready.reason}</p>
-<p class="pp-next"><span>Next</span> ${ready.next}</p>
+<p class="pp-reason">${onSkillPage && ready.key !== 'no-known-blocker' ? 'Every reason is listed under Overview.' : ready.reason}</p>
+<p class="pp-next"><span>Next</span> ${onSkillPage ? onPageNext(skill, ready) : ready.next}</p>
 </div>
 <h2 class="pp-title">Skill Passport</h2>
 <dl class="pp-id">

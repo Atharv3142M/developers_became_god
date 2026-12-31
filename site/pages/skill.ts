@@ -197,7 +197,7 @@ ${skill.scripts.length > 0 ? html`<details><summary>Show the ${count(skill.scrip
 </section>
 </div>
 <aside class="detail-side" aria-label="Skill Passport">
-${passport(site, skill)}
+${passport(site, skill, { onSkillPage: true })}
 </aside>
 </div>
 </div>`,
