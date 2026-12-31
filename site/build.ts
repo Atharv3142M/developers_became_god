@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { buildModel, readCatalog, readDistinct, scanKey } from './model.ts';
+import { docsIndex } from './docs-index.ts';
 import { changes, explore, home, topicPages, topics } from './pages/catalog.ts';
 import { compare, security } from './pages/security.ts';
 import { skillPages } from './pages/skill.ts';
@@ -75,6 +76,9 @@ export async function buildSite(options: BuildOptions): Promise<{ files: Files; 
   }
   data.push(['index.json', JSON.stringify({ ...model.meta, chunks })]);
   for (const skill of catalog.skills) data.push([`skills/${skill.slug}.json`, JSON.stringify({ ...skill, sourceAlias: model.sources.get(skill.source)?.alias, scan: scanKey(skill, catalog) })]);
+  // The search index for the docs. It is part of the data, so it changes the folder name when a page changes.
+  const probe: Site = { model, distinct, base, origin, indexable: options.indexable ?? false, snapshot: '', assets, data: '' };
+  data.push(['docs.json', JSON.stringify(docsIndex(textPages(probe, options.notices.replaceAll('\r\n', '\n'))))]);
   const folder = `data-${fingerprint(data.flat())}`;
   for (const [name, text] of data) put(`${folder}/${name}`, text);
 

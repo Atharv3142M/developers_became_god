@@ -3,6 +3,7 @@
 // and the tests check it once for both.
 
 import { freshnessAt } from './freshness.js';
+import { inspectCommand as sharedInspect } from './commands.js';
 import { FRESHNESS, HOSTS, licenseLabel, NEEDS, REVIEW, SCAN, COVERAGE, VERSION } from './words.js';
 
 export const INDEX_VERSION = 3;
@@ -61,16 +62,18 @@ export function decode(meta, rows, now = Date.now()) {
   // A name used twice in one source (two folders, one skill each) is marked, so both rows can say where they are.
   const named = new Map();
   for (const [, name, , source] of rows) named.set(`${source}|${name}`, (named.get(`${source}|${name}`) ?? 0) + 1);
-  return rows.map(([slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, states, scan, changed, evidence, commit, copy = 0]) => {
+  return rows.map(([slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, states, scan, changed, evidence, commit, copy = 0, argument = '', ref = '']) => {
     const checked = freshnessAt(meta.sources[source][3] ?? null, now);
     const shown = checked === 'stale' ? 'stale' : checked === 'unknown' ? 'check-unknown' : null;
     const names = states.map((at) => STATES[at]).filter((state) => !BUILD_FRESHNESS.includes(state));
-    return decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, copy, ambiguous: (named.get(`${source}|${name}`) ?? 0) > 1 }, shown ? [...names, shown] : names);
+    return decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, copy, argument, ref, ambiguous: (named.get(`${source}|${name}`) ?? 0) > 1 }, shown ? [...names, shown] : names);
   });
 }
 
-function decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, copy, ambiguous }, states) {
+function decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, copy, argument, ref, ambiguous }, states) {
   return {
+    /** The inspect command, the same one the skill page shows. */
+    inspect: sharedInspect(meta.sources[source][1], ref, argument),
     slug,
     name,
     description,
@@ -138,8 +141,13 @@ export function near(a, b, max) {
   return previous[b.length] <= max;
 }
 
+/** The words as typed, before endings are dropped. A name that has the same word wins. */
+export function exactWords(query) {
+  return words(query.slice(0, MAX_QUERY)).filter((word) => word.length >= 3);
+}
+
 /** 0 when a term is missing. A name counts most, then topics, then the description. A typo in a name still counts, for less. */
-export function score(row, wanted) {
+export function score(row, wanted, exact = []) {
   let total = 0;
   for (const term of wanted) {
     // A word of one or two letters, such as `ci`, has to match a whole word.
@@ -155,6 +163,8 @@ export function score(row, wanted) {
     if (points === 0) return 0;
     total += points;
   }
+  // The word as typed is a whole word of the name, so `debugging` beats `debug-guides`.
+  if (total > 0 && exact.some((word) => row.text.parts.includes(word))) total += 6;
   return total;
 }
 
@@ -199,7 +209,7 @@ export function suggest(rows, query, { skills = 6, topics = 4 } = {}) {
   if (wanted.length === 0) return { skills: [], topics: [] };
   const best = rows
     .filter((row) => row.copy >= 0)
-    .map((row) => ({ row, points: score(row, wanted) }))
+    .map((row) => ({ row, points: score(row, wanted, exactWords(query)) }))
     .filter((item) => item.points > 0)
     .sort((a, b) => b.points - a.points || byName(a.row, b.row));
   const found = new Set();
@@ -223,7 +233,7 @@ export function search(rows, state, size = PAGE_SIZE) {
   for (const row of hopeless ? [] : rows) {
     // A copy of a skill that another row shows is not listed.
     if (row.copy < 0) continue;
-    const points = wanted.length === 0 ? 1 : score(row, wanted);
+    const points = wanted.length === 0 ? 1 : score(row, wanted, exactWords(state.q));
     if (points === 0) continue;
     // A facet's numbers ignore its own choice, so they show what else is there.
     let failed = -1;
