@@ -362,3 +362,18 @@ td > ul.plain { margin: 0; }
 .start h2 { font-size: 1.2rem; }
 .start .command { margin-top: 0; }
 @media (max-width: 899px) { .start { grid-template-columns: minmax(0, 1fr); } }
+
+/* Home: a dense sample of the registry */
+.table-wrap { overflow-x: auto; margin-bottom: 0.75rem; }
+.dense { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+.dense th, .dense td { text-align: left; padding: 0.55rem 0.7rem 0.55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.dense thead th { font-size: 0.82rem; color: var(--quiet); font-weight: 600; }
+.dense tbody th { font-weight: 600; }
+.dense code { font-size: 0.85rem; }
+.dense tr.needs th { box-shadow: inset 3px 0 0 var(--rule); padding-left: 0.6rem; }
+.search input { border: 1px solid var(--edge); border-right: 0; }
+.search input:focus { border-color: var(--text); }
+.search button { background: var(--text); color: var(--page); border: 1px solid var(--text); }
+.search button:hover { background: var(--quiet); }
+@media (max-width: 66rem) { .palette-open { margin-left: auto; } .theme { margin-left: 0; } }
+.dense .path { display: block; font-family: var(--mono); font-size: 0.8rem; font-weight: 400; }

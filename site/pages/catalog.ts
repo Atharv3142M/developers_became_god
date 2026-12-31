@@ -4,8 +4,8 @@ import type { CatalogChange } from '../../src/catalog/types.ts';
 import { html, sitePath, type Markup } from '../client/html.js';
 import { facetList, pager, skillRow, sortOptions } from '../client/rows.js';
 import { parseState, search } from '../client/search.js';
-import { CHANGE, count, HOSTS } from '../client/words.js';
-import { planCommand, skillArgument } from '../model.ts';
+import { CHANGE, count, HOSTS, LICENSE, needsLabel, SCAN } from '../client/words.js';
+import { planCommand, scanKey, skillArgument } from '../model.ts';
 import { command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
 
 export function searchForm(site: Site, { value = '', big = false } = {}): Markup {
@@ -53,6 +53,21 @@ ${starters.length === 0 ? html`<p class="quiet">None of the skills has a recorde
 ${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .\ndbg-skills init${plan ? `\n${plan}\ndbg-skills apply plan.json` : ''}`, 'Copy commands')}
 <p class="hint"><a href="${sitePath(base, 'docs')}">Quickstart</a>. <code>dbg-skills revert</code> undoes the last change.</p>
 </div>
+</section>
+<section class="wide section">
+<h2>Browse the registry</h2>
+<p class="hint">The first eight skills by name. ${count(counts.skills, 'skill')} in all, each pinned to one commit.</p>
+<div class="table-wrap"><table class="dense">
+<caption class="unseen">Eight skills with their version, license, dependencies and scan result</caption>
+<thead><tr><th scope="col">Skill</th><th scope="col">Publisher</th><th scope="col">Version</th><th scope="col">License</th><th scope="col">Dependencies</th><th scope="col">Scan</th></tr></thead>
+<tbody>${[...catalog.skills].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)).slice(0, 8).map((skill) => {
+    const scan = scanKey(skill, catalog);
+    const version = skill.revision.refKind === 'tag' ? skill.revision.ref.replace('refs/tags/', '') : skill.revision.commit.slice(0, 10);
+    const license = skill.license ? (skill.license.licenses[0] ?? LICENSE[skill.license.status]?.label ?? skill.license.status) : 'Not recorded';
+    return html`<tr${skill.attention.length > 0 ? html` class="needs"` : ''}><th scope="row">${skillLink(site, skill.id, skill.name)}<span class="path quiet">${skill.path}</span></th><td>${sourceLink(site, sourceOf(site, skill))}</td><td><code>${version}</code></td><td>${license}</td><td>${needsLabel(skill.dependency.status, skill.dependency.requires.length)}</td><td>${SCAN[scan].label}</td></tr>`;
+  })}</tbody>
+</table></div>
+<p><a href="${sitePath(base, 'explore')}">Browse all ${count(counts.skills, 'skill')}</a></p>
 </section>
 <section class="band"><div class="wide split">
 <div>
