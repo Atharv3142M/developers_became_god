@@ -42,7 +42,7 @@ jobs:
           node-version: '24'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Build the release files and write SHA256SUMS
         run: npm run release:check
