@@ -80,7 +80,7 @@ export function exportCatalog(registry: Registry, options: ExportOptions = {}): 
   const names = listed.map((hit) => {
     const path = pathOf(hit.id, hit.source.id);
     const base = sourceSlugs.get(hit.source.id) as string;
-    return { id: hit.id, wanted: `${base}/${segment(hit.name)}`, fallback: path === '' ? null : `${base}/${path.split('/').map(segment).join('/')}` };
+    return { id: hit.id, wanted: `${base}/${segment(hit.name)}`, fallback: folderSlug(base, path) };
   });
   const skillSlugs = uniqueSlugs(names);
 
@@ -112,7 +112,7 @@ export function exportCatalog(registry: Registry, options: ExportOptions = {}): 
       supportingFiles: detail.supportingFiles.filter((file) => file.owner !== 'this skill').map((file) => ({ path: clip(file.path, LIMITS.path), size: file.size, sha256: file.sha256 })),
       dependency: {
         status: detail.dependency.status,
-        requires: detail.dependency.requiredSiblings.map((item) => ({ skill: clip(item.id, LIMITS.id), name: clip(item.name, LIMITS.name), reason: clip(item.reason, LIMITS.text) })),
+        requires: detail.dependency.requiredSiblings.filter((item) => listedIds.has(item.id)).map((item) => ({ skill: clip(item.id, LIMITS.id), name: clip(item.name, LIMITS.name), reason: clip(item.reason, LIMITS.text) })),
         unresolved: detail.dependency.unresolved.map((item) => ({
           target: clip(item.target, LIMITS.text),
           explanation: clip(item.explanation, LIMITS.text),
@@ -136,7 +136,11 @@ export function exportCatalog(registry: Registry, options: ExportOptions = {}): 
       hosts: HOSTS.map((host) => ({ host, evidence: 'untested', tested: null, nativePlugin: detail.installTargets.some((target) => target.target === 'native-plugin' && target.host === host) })),
       security,
       review,
-      attention: attentionFor(detail, revision, review?.decision === 'rejected', security.some((item) => item.decision === 'blocked')),
+      attention: attentionFor(detail, revision, {
+        rejected: review?.decision === 'rejected',
+        blocked: security.some((item) => item.decision === 'blocked'),
+        unlisted: detail.dependency.requiredSiblings.filter((item) => !listedIds.has(item.id)).map((item) => item.name),
+      }),
       versions: versionsOf(query, detail, (id) => revisionOf(observationOf(id))),
     };
   }).sort((a, b) => compareStrings(a.slug, b.slug));
@@ -200,13 +204,14 @@ function freshnessOf(registry: Registry, observation: Observation, check: Source
   return asOf - Date.parse(check.checkedAt) <= (check.target ?? DEFAULT_TARGET) ? 'fresh' : 'stale';
 }
 
-function attentionFor(detail: Detail, revision: CatalogRevision, rejected: boolean, blocked: boolean): string[] {
+function attentionFor(detail: Detail, revision: CatalogRevision, known: { rejected: boolean; blocked: boolean; unlisted: string[] }): string[] {
   const reasons = new Set<string>();
   if (detail.versionState === 'removed-upstream') reasons.add('The publisher removed this skill. This is its last version that DBG saw.');
   else if (revision.coverage === 'partial') reasons.add('DBG could not read all of the source at this commit, so something may be missing.');
   else if (detail.versionState === 'not-current') reasons.add('This version is not the current one of its source.');
-  if (rejected) reasons.add('A reviewer rejected this version.');
-  if (blocked) reasons.add('A security check has a finding that stops an install.');
+  if (known.rejected) reasons.add('A reviewer rejected this version.');
+  if (known.blocked) reasons.add('A security check has a finding that stops an install.');
+  for (const name of known.unlisted) reasons.add(`It needs the skill "${name}", which this catalog leaves out.`);
   for (const item of detail.dependency.blockers) reasons.add(item.message);
   for (const item of detail.dependency.unresolved) reasons.add(item.explanation);
   const list = [...new Set([...reasons].map((item) => clip(item, LIMITS.text)))];
@@ -243,7 +248,7 @@ function packsOf(
   const all = shown.flatMap((observation) => observation.scan.packages.filter((pack) => packIds.has(pack.id)).map((pack) => ({ observation, pack })));
   const slugs = uniqueSlugs(all.map(({ observation, pack }) => {
     const base = sourceSlugs.get(observation.scan.source.id) as string;
-    return { id: pack.id, wanted: `${base}/${segment(pack.name)}`, fallback: pack.path === '' ? null : `${base}/${pack.path.split('/').map(segment).join('/')}` };
+    return { id: pack.id, wanted: `${base}/${segment(pack.name)}`, fallback: folderSlug(base, pack.path) };
   }));
   return all.map(({ observation, pack }): CatalogPack => {
     const { scan } = observation;
@@ -326,6 +331,13 @@ function pathOf(id: string, source: string): string {
 }
 
 const MAX_SEGMENT = 100;
+const MAX_DEPTH = 40;
+
+/** The folder path as an address, or null when it is the root or too deep for one. */
+function folderSlug(base: string, path: string): string | null {
+  const parts = path.split('/');
+  return path === '' || parts.length > MAX_DEPTH ? null : `${base}/${parts.map(segment).join('/')}`;
+}
 
 /** A part of a URL and of a file name on every system. */
 function segment(text: string): string {
