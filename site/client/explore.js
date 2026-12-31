@@ -81,15 +81,17 @@ function render() {
   put(facets, facetList(result.facets));
   for (const item of facets.querySelectorAll('details')) if (opened.includes(item.dataset.more)) item.open = true;
   if (focused?.name) [...facets.elements].find((item) => item.name === focused.name && item.value === focused.value)?.focus({ preventScroll: true });
-  put(results, html`${result.items.map((row) => skillRow(row, base, { stars: state.sort === 'stars', picked: picks.includes(row.slug) }))}`);
+  // Once one listed skill has a complete scan, every row shows its scan state, "Not scanned" included.
+  const scanShown = rows.some((row) => row.scan === 'complete');
+  put(results, html`${result.items.map((row) => skillRow(row, base, { stars: state.sort === 'stars', picked: picks.includes(row.slug), scanned: scanShown }))}`);
   renderBrowse();
   renderTray();
   put(pages, pager(result, state));
   put(sort, sortOptions(state));
   const distinct = count(rows.length, 'distinct skill');
   const listings = listedCount > rows.length ? ` from ${count(listedCount, 'listing', 'listings')}` : '';
-  const scanned = rows.filter((row) => row.scan !== 'none').length;
-  scanNote.textContent = `${scanned.toLocaleString('en-US')} of ${rows.length.toLocaleString('en-US')} have a security scan`;
+  const complete = rows.filter((row) => row.scan === 'complete').length;
+  scanNote.textContent = `${complete.toLocaleString('en-US')} of ${rows.length.toLocaleString('en-US')} have a complete security scan`;
   total.textContent = result.total === rows.length ? `${distinct}${listings}` : `${result.total.toLocaleString('en-US')} of ${distinct}${listings}`;
   const chosen = FACETS.reduce((sum, { key }) => sum + (state.filters[key]?.length ?? 0), 0);
   filterCount.textContent = chosen > 0 ? `(${chosen})` : '';

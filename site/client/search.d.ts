@@ -63,6 +63,8 @@ export function publisherOf(alias: string): string;
 export const FACETS: Array<{ key: string; label: string; values(row: Row): string[]; text(value: string): string; order?: string[] }>;
 export const SORTS: Record<string, string>;
 export const STATES: string[];
+/** The three exclusive overall states: every skill has exactly one. */
+export const OVERALL_STATES: string[];
 export function decode(meta: IndexMeta, rows: IndexRow[], now?: number): Row[];
 export function terms(query: string): string[];
 export function typos(term: string): number;

@@ -23,9 +23,16 @@ export const OVERALL = {
 export const DEPENDENCY = {
   standalone: { label: 'None needed' },
   'needs-siblings': { label: 'Needs other skills' },
-  'needs-review': { label: 'Mention not reviewed' },
+  'needs-review': { label: 'Mentions another skill' },
   blocked: { label: 'Blocked' },
 };
+
+/** The one rule for a skill's overall state. Every page and count uses this, so a state means the same thing everywhere. */
+export function overallOf({ blocked = false, needsReview = false } = {}) {
+  if (blocked) return 'blocked';
+  if (needsReview) return 'needs-review';
+  return 'no-known-blocker';
+}
 
 /** "Needs 2 skills", with the count, for a dependency that is not reviewed as blocked. */
 export function dependencyLabel(status, requiredCount = 0) {

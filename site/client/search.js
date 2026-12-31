@@ -33,12 +33,18 @@ const STATE_TEXT = {
   'check-unknown': FRESHNESS.unknown.label,
   'not-current': VERSION['not-current'].label,
   'removed-upstream': VERSION['removed-upstream'].label,
+  blocked: OVERALL.blocked.label,
 };
+
+/** The three exclusive states: every skill has exactly one of them. */
+export const OVERALL_STATES = ['plannable', 'attention', 'blocked'];
 
 export const FACETS = [
   { key: 'topic', label: 'Topic', values: (row) => row.topics, text: (value) => value },
   { key: 'needs', label: 'Other skills', values: (row) => [row.needs], text: (value) => textOf(NEEDS, value), order: Object.keys(NEEDS) },
-  { key: 'state', label: 'Status', values: (row) => row.states, text: (value) => textOf(STATE_TEXT, value), order: Object.keys(STATE_TEXT) },
+  { key: 'state', label: 'Status', values: (row) => row.states.filter((state) => OVERALL_STATES.includes(state)), text: (value) => textOf(STATE_TEXT, value), order: OVERALL_STATES },
+  // Reviews and checks answer other questions, so they are a group of their own, folded by default.
+  { key: 'review', label: 'Human review and checks', values: (row) => row.states.filter((state) => !OVERALL_STATES.includes(state)), text: (value) => textOf(STATE_TEXT, value), order: Object.keys(STATE_TEXT).filter((state) => !OVERALL_STATES.includes(state)) },
   { key: 'scan', label: 'Security scan', values: (row) => [row.scan], text: (value) => textOf(SCAN, value), order: Object.keys(SCAN) },
   { key: 'license', label: 'License evidence', values: (row) => [row.license], text: licenseLabel },
   { key: 'host', label: 'Hosts', values: (row) => row.hosts, text: hostText },
