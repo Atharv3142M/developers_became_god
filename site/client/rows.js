@@ -49,6 +49,7 @@ export function skillRow(row, base, { stars = false } = {}) {
 <p class="skill-from"><bdi>${row.source.alias}</bdi>${stars ? html` <span class="quiet">${row.source.stars === null ? 'stars not recorded' : count(row.source.stars, 'repository star')}</span>` : ''}</p>
 <p class="skill-about">${row.description === null ? html`<span class="quiet">The publisher gave no description.</span>` : html`<bdi>${row.description}</bdi>`}</p>
 ${notes.length > 0 ? html`<p class="skill-notes">${notes.map((note) => html`<span class="tag">${note}</span> `)}</p>` : ''}
+<p class="skill-links"><a href="${sitePath(base, 'skills', row.slug)}">Details<span class="visually-hidden"> for ${row.name}</span></a> <a href="${sitePath(base, 'compare')}?a=${encodeURIComponent(row.slug)}">Compare<span class="visually-hidden"> ${row.name}</span></a></p>
 </div>
 <dl class="skill-facts">
 <div><dt>Other skills</dt><dd class="needs-${row.needs}" title="${NEEDS[row.needs].why}">${needsLabel(row.needs, row.requires)}</dd></div>

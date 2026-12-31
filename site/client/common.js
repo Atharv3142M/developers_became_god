@@ -28,6 +28,10 @@ status.setAttribute('role', 'status');
 document.body.append(status);
 
 document.addEventListener('click', async (event) => {
+  if (event.target instanceof Element && event.target.closest('[data-palette-open]')) {
+    openPalette();
+    return;
+  }
   const copy = event.target instanceof Element ? event.target.closest('[data-copy]') : null;
   if (!copy) return;
   const label = copy.dataset.label ?? copy.textContent;
