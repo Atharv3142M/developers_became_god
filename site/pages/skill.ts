@@ -8,7 +8,7 @@ import { count, COVERAGE, DECISION, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVID
 import { inspectFor, isExpired, isHeld, planCommand, scanKey, skillArgument } from '../model.ts';
 import { command, commitLink, crumbs, day, facts, issueLink, list, outside, refName, size, skillLink, sourceLink, sourceOf, stack, table, word, type Page, type Site } from '../ui.ts';
 import { HOST_IDS, HOSTS as ADAPTERS } from '../../src/project/hosts.ts';
-import { dependencyGraph, passport } from '../passport.ts';
+import { dependencyGraph, passport, readiness } from '../passport.ts';
 import { feed } from './catalog.ts';
 
 const short = (digest: string | null) => (digest ? html`<code title="${digest}">${digest.replace('sha256:', '').slice(0, 16)}</code>` : null);
@@ -60,7 +60,7 @@ ${crumbs([[sitePath(base, 'explore'), 'Skills'], [sitePath(base, 'sources', sour
 <p class="skill-from">From <a href="${sitePath(base, 'sources', source.slug)}"><bdi>${source.alias}</bdi></a> at <code title="${skill.revision.commit}">${skill.revision.commit.slice(0, 10)}</code></p>
 <h1><bdi>${skill.name}</bdi></h1>
 <p class="skill-version">${refName(skill.revision)}, committed ${day(skill.revision.committedAt)}</p>
-${stopped ? html`<p class="skill-blocked" role="status"><strong>${headline}.</strong> ${nextStep(skill, open > 0, onlyScripts, removed)}</p>` : html`<p class="skill-clear"><strong>${headline}.</strong></p>`}
+${stopped ? html`<p class="${readiness(skill, scanKey(skill, model.catalog)).key === 'blocked' ? 'skill-blocked' : 'skill-review'}" role="status"><strong>${headline}.</strong> ${nextStep(skill, open > 0, onlyScripts, removed)}</p>` : html`<p class="skill-clear"><strong>${headline}.</strong></p>`}
 <ul class="skill-status" aria-label="Status of this skill">
 <li><a href="#dependencies"><span>Dependencies</span> ${NEEDS[dependency.status].label}</a></li>
 <li><a href="#security"><span>Security</span> ${scan.label}</a></li>

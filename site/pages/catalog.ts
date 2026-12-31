@@ -78,11 +78,10 @@ export function home(site: Site): Page {
     body: html`<section class="hero wide">
 <div class="hero-text">
 <h1>Discover better skills. Know what you install.</h1>
-<p class="lead">Search ${count(counts.skills, 'listing')} of coding-agent skills. Each one is pinned to a commit and shows what it needs, what its license says and what has been scanned.</p>
+<p class="lead">Search ${count(counts.skills, 'listing')} of coding-agent skills. Each one is pinned to a commit and shows what it needs, what its license says, what has been scanned, and whether a person has reviewed it.</p>
 ${searchForm(site, { big: true })}
 <p class="hint">Try: ${topicChips(site, categories.slice(0, 4))}</p>
 <p class="hero-actions"><a class="button" href="${sitePath(base, 'docs', 'get-started')}">Get started</a> <a class="button button-quiet" href="${REPO}">GitHub</a></p>
-<p class="quiet hero-note">Each card checks what a skill needs, what has been scanned, and whether a person has reviewed it.</p>
 </div>
 ${demos.length > 0 ? passportDemos(site, demos) : ''}
 </section>

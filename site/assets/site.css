@@ -230,6 +230,7 @@ main > .wide > h2 { margin-top: 2.5rem; }
 .skill-command p { margin: 0 0 0.5rem; }
 .skill-about { margin-top: 0; }
 .skill-blocked { border-left: 4px solid var(--bad); padding: 0.6rem 0.9rem; margin: 0 0 1rem; color: var(--text); }
+.skill-review { border-left: 4px solid var(--amber); padding: 0.6rem 0.9rem; margin: 0 0 1rem; color: var(--text); }
 .skill-clear { color: var(--quiet); margin: 0 0 1rem; }
 .passport { display: grid; gap: 0.9rem; }
 .pp-verdict { border: 1px solid var(--line); border-left: 4px solid var(--edge); border-radius: 8px; padding: 0.8rem 0.95rem; }
@@ -711,3 +712,6 @@ td > ul.plain { margin: 0; }
 .home-demo .passport .pp-checks { gap: 0.4rem; }
 .hero { align-items: center; }
 .hero-note { margin: 1rem 0 0; max-width: 34rem; font-size: 0.95rem; }
+
+/* Skill page: a normal gap between the Overview description and the box below it */
+.skill-about { margin-bottom: 1.25rem; }
