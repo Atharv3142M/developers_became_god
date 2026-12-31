@@ -68,7 +68,9 @@ Files are in [host-evidence](host-evidence), as `dbg.host-evidence/v1`. The form
 | Codex 0.180.0 | Windows x64 (GitHub runner) | Yes | Yes | Not tested |
 | Codex 0.180.0 | macOS arm64 (GitHub runner) | Yes | Yes | Not tested |
 
-These are listings with a synthetic skill, not the skill catalog. They say nothing about any published skill, and the catalog still shows every host as `untested` for each skill.
+These are listings with a synthetic skill, not the skill catalog. They say nothing about any published skill, and the catalog still shows every host as `untested` for each skill. The four prompt checks above were not run in CI, so the table says `Not tested` for them.
+
+One earlier manual run did test an explicit call, with a different skill and no `dbg.host-evidence/v1` file. On 29 December 2026, on Linux, Claude Code 2.1.358 ran the `plan-project-skills` skill after [`restore --offline`](project.md) installed it, and read its reference file and answered with a plan. Codex 0.180.0 was listed but its explicit call was not tested, because it needs a signed-in account. Neither host was tested on Windows or macOS with that installer, and the raw output was not saved. Treat that run as a note, not as recorded evidence. See [project.md](project.md#what-it-does-not-prove).
 
 An earlier manual test with another skill is in [project.md](project.md#what-it-does-not-prove).
 
