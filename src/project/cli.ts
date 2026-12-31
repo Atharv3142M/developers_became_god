@@ -16,6 +16,7 @@ import { Registry } from '../registry/store.ts';
 import { takeInventory } from '../routing/inventory.ts';
 import { describeRecommendation, recommend } from '../routing/recommend.ts';
 import { defaultCache } from './content.ts';
+import { describeExplanation, explainPack } from './explain.ts';
 import { HOST_IDS, HOSTS } from './hosts.ts';
 import { describeImpact, planImpact } from './impact.ts';
 import { previewImport, type ImportPreview } from './import.ts';
@@ -26,7 +27,7 @@ import { describeProof, verifyProject } from './verify.ts';
 import { applyPlan, recover, restore, revert, type ApplyResult } from './transaction.ts';
 import { CONFIG_FILE, CONFIG_SCHEMA_VERSION, type Operation, type ProjectConfig, type ProjectPlan } from './types.ts';
 
-export const PROJECT_COMMANDS = ['init', 'plan', 'apply', 'restore', 'revert', 'recover', 'list', 'check', 'doctor', 'import', 'recommend', 'impact', 'verify'];
+export const PROJECT_COMMANDS = ['init', 'plan', 'apply', 'restore', 'revert', 'recover', 'list', 'check', 'doctor', 'import', 'recommend', 'impact', 'verify', 'explain'];
 
 export const PROJECT_USAGE = `Project commands (run in the project root, or pass --project <dir>):
   init [--host <ids>]        Write dbg-skills.json. Hosts: ${HOST_IDS.join(', ')}.
@@ -36,6 +37,9 @@ export const PROJECT_USAGE = `Project commands (run in the project root, or pass
   plan --remove <names>
   plan --sync                Follow a changed host list and put back missing files.
                              Add --output <file> to any plan to save it.
+  explain <owner/name> --ref <ref> --skill <names> [--recipe <file>]
+                             Show what a skill needs from its pack and why, and
+                             whether it can be installed without the rest.
   impact <plan file> [--offline]
                              Show what a saved plan changes about each skill.
   apply <plan file>          Apply exactly that plan, or nothing.
@@ -98,11 +102,12 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
     apply: ['offline'],
     revert: ['dry-run', 'offline'],
     impact: ['offline'],
+    explain: ['ref', 'skill', 'recipe'],
     recommend: ['package', 'license', 'data'],
   };
   const extra = Object.keys(values).find((name) => !['project', 'json', ...(allowed[command] ?? [])].includes(name));
   if (extra) return usage(`${command} does not take --${extra}.`);
-  if (rest.length > (['plan', 'apply', 'impact', 'recommend'].includes(command) ? 1 : 0)) return usage(`Unexpected argument: ${rest.at(-1)}`);
+  if (rest.length > (['plan', 'apply', 'impact', 'recommend', 'explain'].includes(command) ? 1 : 0)) return usage(`Unexpected argument: ${rest.at(-1)}`);
 
   try {
     const root = await realpath(resolve(values.project ?? '.')).catch(() => {
@@ -110,7 +115,7 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
     });
     const provider = injected ?? new GitHubProvider({ token: process.env.GITHUB_TOKEN || undefined });
     const cache = defaultCache();
-    const trust = ['plan', 'apply', 'restore', 'revert', 'doctor', 'recommend', 'impact', 'verify'].includes(command) ? await readTrust() : null;
+    const trust = ['plan', 'apply', 'restore', 'revert', 'doctor', 'recommend', 'impact', 'verify', 'explain'].includes(command) ? await readTrust() : null;
     const writer = { root, cache, trust, provider: values.offline ? null : provider };
     let output: Output;
     switch (command) {
@@ -137,6 +142,13 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
         if (!rest[0]) return usage('impact needs a plan file.');
         const impact = await planImpact({ root, cache, trust, provider: writer.provider, now: new Date() }, await readPlan(rest[0]));
         output = { code: impact.recommendation === 'blocked' ? 3 : 0, json: impact, text: describeImpact(impact) };
+        break;
+      }
+      case 'explain': {
+        const skills = split(values.skill);
+        if (!rest[0] || !values.ref || skills.length === 0) return usage('explain needs <owner/name>, --ref and --skill.');
+        const result = await explainPack({ provider, repository: rest[0], ref: values.ref, skills, recipe: await readRecipe(values.recipe), trust });
+        output = { code: ['installable', 'needs-consent'].includes(result.verdict) ? 0 : 3, json: result, text: describeExplanation(result) };
         break;
       }
       case 'verify': {
@@ -221,23 +233,24 @@ async function parseChange(
 ): Promise<Change | string> {
   const kinds = [repository, values.update, values.remove, values.sync].filter((item) => item !== undefined).length;
   if (kinds !== 1) return 'plan needs exactly one of: <owner/name>, --update, --remove or --sync.';
-  const recipe = async (): Promise<Recipe | undefined> => {
-    if (values.recipe === undefined) return undefined;
-    const text = await readFile(values.recipe, 'utf8').catch(() => {
-      throw new ScanError('not-found', 'Could not read the recipe file.');
-    });
-    return parseJson(text, 'The recipe') as Recipe;
-  };
   if (repository !== undefined) {
     const skills = split(values.skill);
     if (!values.ref || skills.length === 0) return 'plan <owner/name> needs --ref and --skill.';
-    return { kind: 'add', repository, ref: values.ref, skills, recipe: await recipe() };
+    return { kind: 'add', repository, ref: values.ref, skills, recipe: await readRecipe(values.recipe) };
   }
   if (values.skill) return '--skill only goes with plan <owner/name>.';
-  if (values.update !== undefined) return { kind: 'update', repository: values.update, ref: values.ref, recipe: await recipe() };
+  if (values.update !== undefined) return { kind: 'update', repository: values.update, ref: values.ref, recipe: await readRecipe(values.recipe) };
   if (values.ref || values.recipe) return '--ref and --recipe need a repository.';
   if (values.remove) return split(values.remove).length > 0 ? { kind: 'remove', skills: split(values.remove) } : '--remove needs a skill name.';
   return { kind: 'sync' };
+}
+
+async function readRecipe(path: string | undefined): Promise<Recipe | undefined> {
+  if (path === undefined) return undefined;
+  const text = await readFile(path, 'utf8').catch(() => {
+    throw new ScanError('not-found', 'Could not read the recipe file.');
+  });
+  return parseJson(text, 'The recipe') as Recipe;
 }
 
 async function readPlan(path: string): Promise<ProjectPlan> {
