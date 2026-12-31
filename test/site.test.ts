@@ -245,6 +245,17 @@ test('a check older than 14 days is stale on the visitor\'s own date', () => {
   assert.equal(freshnessAt('2027-02-01T00:00:00Z', now), 'unknown', 'a check in the future is not fresh');
 });
 
+test('the freshness filter follows the visitor\'s date, not the build\'s', () => {
+  const model = buildModel(syntheticCatalog());
+  const old = decode({ ...model.meta, chunks: [] }, model.index, Date.parse('2035-01-01T00:00:00Z'));
+  const dated = old.filter((row) => row.source.checkedAt !== null);
+  assert.ok(dated.length > 0);
+  for (const row of dated) assert.ok(row.states.includes('stale'), row.slug);
+  const undated = old.filter((row) => row.source.checkedAt === null);
+  for (const row of undated) assert.ok(row.states.includes('check-unknown') && !row.states.includes('stale'), row.slug);
+  assert.equal(search(old, parseState(new URLSearchParams('state=stale'))).total, old.length - undated.length);
+});
+
 test('a large index is split, stays complete and stays small', async () => {
   const site = await build(syntheticCatalog(CHUNK + 5));
   const folder = [...site.files.keys()].find((path) => path.endsWith('/index.json')) as string;
@@ -253,7 +264,7 @@ test('a large index is split, stays complete and stays small', async () => {
   const rows = decode(meta, meta.chunks.flatMap((name) => JSON.parse(text(site.files, folder.replace('index.json', name))) as IndexRow[]));
   assert.equal(rows.length, CHUNK + 5);
   assert.equal(new Set(rows.map((row) => row.slug)).size, rows.length);
-  assert.equal(text(site.files, 'explore/index.html').match(/<li class="skill">/g)?.length, 40);
+  assert.equal(text(site.files, 'explore/index.html').match(/<li class="skill[ "]/g)?.length, 40);
   assert.ok(weigh(site.files).scripts < 40 * 1024, 'the browse path should stay far below 250 KB of scripts');
 });
 

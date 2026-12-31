@@ -2,9 +2,10 @@
 // for the pages that work without JavaScript, the browser for everything else,
 // and the tests check it once for both.
 
+import { freshnessAt } from './freshness.js';
 import { FRESHNESS, HOSTS, licenseLabel, NEEDS, REVIEW, SCAN, COVERAGE, VERSION } from './words.js';
 
-export const INDEX_VERSION = 1;
+export const INDEX_VERSION = 2;
 export const PAGE_SIZE = 40;
 const MAX_QUERY = 200;
 const SUFFIXES = ['ing', 'ers', 'er', 'ed', 'es', 's'];
@@ -53,12 +54,24 @@ export const SORTS = {
 /** The states that a row can have besides its dependencies, license and scan. */
 export const STATES = Object.keys(STATE_TEXT);
 
-export function decode(meta, rows) {
-  return rows.map(([slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, states, scan, changed, evidence, commit]) => ({
+/** Freshness is judged on the visitor's date, so the build-time labels are replaced. */
+const BUILD_FRESHNESS = ['stale', 'check-unknown'];
+
+export function decode(meta, rows, now = Date.now()) {
+  return rows.map(([slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, states, scan, changed, evidence, commit]) => {
+    const checked = freshnessAt(meta.sources[source][3] ?? null, now);
+    const shown = checked === 'stale' ? 'stale' : checked === 'unknown' ? 'check-unknown' : null;
+    const names = states.map((at) => STATES[at]).filter((state) => !BUILD_FRESHNESS.includes(state));
+    return decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit }, shown ? [...names, shown] : names);
+  });
+}
+
+function decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit }, states) {
+  return {
     slug,
     name,
     description,
-    source: { slug: meta.sources[source][0], alias: meta.sources[source][1], stars: meta.sources[source][2] },
+    source: { slug: meta.sources[source][0], alias: meta.sources[source][1], stars: meta.sources[source][2], checkedAt: meta.sources[source][3] ?? null },
     topics: topics.map((at) => meta.topics[at]),
     pack: pack < 0 ? null : meta.packs[pack],
     needs: FACETS[1].order[needs],
@@ -66,7 +79,7 @@ export function decode(meta, rows) {
     unresolved,
     license,
     hosts: hosts.length === 0 ? ['untested'] : hosts,
-    states: states.map((at) => STATES[at]),
+    states,
     scan,
     changed,
     evidence,
@@ -78,7 +91,7 @@ export function decode(meta, rows) {
       topics: spaced(topics.map((at) => meta.topics[at]).join(' ')),
       from: spaced(`${meta.sources[source][1]} ${pack < 0 ? '' : meta.packs[pack]}`),
     },
-  }));
+  };
 }
 
 const words = (text) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);

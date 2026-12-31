@@ -10,7 +10,7 @@ export type IndexRow = [
 export interface IndexMeta {
   version: number;
   skills: number;
-  sources: Array<[slug: string, alias: string, stars: number | null]>;
+  sources: Array<[slug: string, alias: string, stars: number | null, checkedAt: string | null]>;
   topics: string[];
   packs: string[];
   /** File names of the rows, next to this file. */
@@ -20,7 +20,7 @@ export interface Row {
   slug: string;
   name: string;
   description: string | null;
-  source: { slug: string; alias: string; stars: number | null };
+  source: { slug: string; alias: string; stars: number | null; checkedAt: string | null };
   topics: string[];
   pack: string | null;
   needs: DependencyStatus;
@@ -57,7 +57,7 @@ export const PAGE_SIZE: number;
 export const FACETS: Array<{ key: string; label: string; values(row: Row): string[]; text(value: string): string; order?: string[] }>;
 export const SORTS: Record<string, string>;
 export const STATES: string[];
-export function decode(meta: IndexMeta, rows: IndexRow[]): Row[];
+export function decode(meta: IndexMeta, rows: IndexRow[], now?: number): Row[];
 export function terms(query: string): string[];
 export function typos(term: string): number;
 export function near(a: string, b: string, max: number): boolean;

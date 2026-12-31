@@ -278,7 +278,7 @@ export function buildModel(catalog: Catalog): Model {
   const meta: Model['meta'] = {
     version: INDEX_VERSION,
     skills: catalog.skills.length,
-    sources: catalog.sources.map((source) => [source.slug, source.alias, source.stars]),
+    sources: catalog.sources.map((source) => [source.slug, source.alias, source.stars, source.checkedAt]),
     topics: names,
     packs: catalog.packs.map((pack) => pack.name),
   };

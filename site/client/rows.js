@@ -42,7 +42,8 @@ export function skillRow(row, base, { stars = false } = {}) {
   const removed = row.states.includes('removed-upstream');
   const partly = row.states.includes('read-partly');
   const notes = [removed && 'Removed upstream', stale && 'Check overdue', partly && 'Read partly', row.states.includes('reviewed') && 'Reviewed by a person'].filter(Boolean);
-  return html`<li class="skill">
+  const tone = row.needs === 'blocked' ? ' skill--blocked' : stopped ? ' skill--held' : '';
+  return html`<li class="skill${tone}">
 <div class="skill-figure">${blocks({ needs: row.needs, requires: row.requires, unresolved: row.unresolved, stopped })}</div>
 <div class="skill-main">
 <h3 class="skill-name"><a href="${sitePath(base, 'skills', row.slug)}"><bdi>${row.name}</bdi></a></h3>
