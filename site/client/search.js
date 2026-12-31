@@ -3,6 +3,7 @@
 // and the tests check it once for both.
 
 import { freshnessAt } from './freshness.js';
+import { inspectCommand as sharedInspect } from './commands.js';
 import { FRESHNESS, HOSTS, licenseLabel, NEEDS, REVIEW, SCAN, COVERAGE, VERSION } from './words.js';
 
 export const INDEX_VERSION = 3;
@@ -61,16 +62,18 @@ export function decode(meta, rows, now = Date.now()) {
   // A name used twice in one source (two folders, one skill each) is marked, so both rows can say where they are.
   const named = new Map();
   for (const [, name, , source] of rows) named.set(`${source}|${name}`, (named.get(`${source}|${name}`) ?? 0) + 1);
-  return rows.map(([slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, states, scan, changed, evidence, commit, copy = 0]) => {
+  return rows.map(([slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, states, scan, changed, evidence, commit, copy = 0, argument = '', ref = '']) => {
     const checked = freshnessAt(meta.sources[source][3] ?? null, now);
     const shown = checked === 'stale' ? 'stale' : checked === 'unknown' ? 'check-unknown' : null;
     const names = states.map((at) => STATES[at]).filter((state) => !BUILD_FRESHNESS.includes(state));
-    return decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, copy, ambiguous: (named.get(`${source}|${name}`) ?? 0) > 1 }, shown ? [...names, shown] : names);
+    return decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, copy, argument, ref, ambiguous: (named.get(`${source}|${name}`) ?? 0) > 1 }, shown ? [...names, shown] : names);
   });
 }
 
-function decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, copy, ambiguous }, states) {
+function decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, copy, argument, ref, ambiguous }, states) {
   return {
+    /** The inspect command, the same one the skill page shows. */
+    inspect: sharedInspect(meta.sources[source][1], ref, argument),
     slug,
     name,
     description,

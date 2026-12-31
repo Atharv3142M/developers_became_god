@@ -3,6 +3,7 @@
 // half of one.
 
 import { CATALOG_SCHEMA_VERSION, type Catalog, type CatalogPack, type CatalogSkill, type CatalogSource } from '../src/catalog/types.ts';
+import { inspectCommand as sharedInspect, planCommand as sharedPlan } from './client/commands.js';
 import { decode, hostValues, INDEX_VERSION, STATES, type IndexMeta, type IndexRow, type Row } from './client/search.js';
 import { CHANGE, COVERAGE, DECISION, FRESHNESS, HOST_EVIDENCE, HOSTS, LICENSE, licenseKey, NEEDS, PROVIDERS, PROVIDER_STATE, SEVERITIES, VERSION, type ScanKey } from './client/words.js';
 
@@ -258,6 +259,10 @@ export function buildModel(catalog: Catalog, copies: ReadonlyMap<string, number>
   const skills = new Map(catalog.skills.map((skill) => [skill.id, skill]));
   const packs = new Map(catalog.packs.map((pack) => [pack.id, pack]));
 
+  const sameName = new Map<string, number>();
+  for (const item of catalog.skills) sameName.set(`${item.source}|${item.name}`, (sameName.get(`${item.source}|${item.name}`) ?? 0) + 1);
+  // The same rule as skillArgument, from the snapshot alone.
+  const argumentOf = (skill: CatalogSkill) => ((sameName.get(`${skill.source}|${skill.name}`) ?? 0) > 1 && skill.path !== '' ? skill.path : skill.name);
   const names = [...new Set(catalog.skills.flatMap((skill) => skill.topics))].sort((a, b) => (a < b ? -1 : 1));
   const used = new Set<string>();
   const topics: Model['topics'] = new Map(names.map((name) => {
@@ -294,7 +299,7 @@ export function buildModel(catalog: Catalog, copies: ReadonlyMap<string, number>
     return [
       skill.slug, skill.name, shorten(skill.description), sourceAt.get(skill.source) as number, skill.topics.map((name) => topicAt.get(name) as number),
       skill.pack === null ? -1 : packAt.get(skill.pack) ?? -1, needs.indexOf(skill.dependency.status), skill.dependency.requires.length, skill.dependency.unresolved.length,
-      licenseKey(skill.license), hostValues(skill.hosts), states.map((state) => STATES.indexOf(state)), scanKey(skill, catalog), latest.get(skill.id) ?? 0, evidenceOf(skill), skill.revision.commit.slice(0, 7), copies.get(skill.id) ?? 0,
+      licenseKey(skill.license), hostValues(skill.hosts), states.map((state) => STATES.indexOf(state)), scanKey(skill, catalog), latest.get(skill.id) ?? 0, evidenceOf(skill), skill.revision.commit.slice(0, 7), copies.get(skill.id) ?? 0, argumentOf(skill), skill.revision.commit,
     ];
   });
   const rows = decode({ ...meta, chunks: [] }, index);
@@ -307,13 +312,14 @@ function shorten(text: string | null): string | null {
   return `${cut.replace(/\s+\S*$/, '') || cut}…`;
 }
 
-const REPOSITORY = /^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+$/;
-const ARGUMENT = /^[A-Za-z0-9.][A-Za-z0-9._/-]*$/;
-
 /** Null when a name could mean something else to a shell. It is then left to the reader. */
 export function planCommand(source: CatalogSource, commit: string, skills: string[]): string | null {
-  if (!REPOSITORY.test(source.alias) || skills.length === 0 || !skills.every((name) => ARGUMENT.test(name))) return null;
-  return `dbg-skills plan ${source.alias} --ref ${commit} --skill ${skills.join(',')} --output plan.json`;
+  return sharedPlan(source.alias, commit, skills);
+}
+
+/** The inspect command for a skill, the same one its page shows. */
+export function inspectFor(source: CatalogSource, commit: string, argument: string): string | null {
+  return sharedInspect(source.alias, commit, argument);
 }
 
 /** The name when it is unique in its repository, otherwise the folder. */

@@ -63,3 +63,10 @@ test('sorting by evidence puts the most evidence first, and ties sort by name', 
     if (before.evidence === after.evidence) assert.ok(before.name <= after.name, 'ties are in name order');
   }
 });
+
+test('every row offers the inspect command the skill page shows, or none when a name is unsafe', () => {
+  const { rows } = buildModel(syntheticCatalog());
+  const shown = rows.filter((row) => row.inspect !== null);
+  assert.ok(shown.length > 0);
+  for (const row of shown) assert.match(row.inspect as string, /^dbg-skills passport [A-Za-z0-9-]+\/[A-Za-z0-9._-]+ --ref [0-9a-f]{7,40} --skill [A-Za-z0-9.][A-Za-z0-9._/-]*$/, row.slug);
+});
