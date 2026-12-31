@@ -63,3 +63,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Curated catalog
+
+The curated catalog (`catalog/`) quotes names and descriptions from the repositories listed in [`catalog/sources.json`](catalog/sources.json). The license texts that go with them are in [`catalog/NOTICES.md`](catalog/NOTICES.md), not repeated here, because that file is generated from the pinned commits and would otherwise be copied by hand. Read it with every copy of `catalog.json`.

@@ -41,13 +41,22 @@ export class GitHubProvider implements SourceProvider {
   }
 
   async getRepository(repo: RepoCoordinates): Promise<RepositoryInfo> {
+    return (await this.describeRepository(repo)).info;
+  }
+
+  /** One answer with the identity of a repository and what a catalog shows about it. */
+  async describeRepository(repo: RepoCoordinates): Promise<{ info: RepositoryInfo; stars: number | null; archived: boolean }> {
     const data = await this.api(`/repos/${seg(repo.owner)}/${seg(repo.name)}`, 'repository');
     return {
-      id: num(data.id),
-      fullName: str(data.full_name),
-      defaultBranch: str(data.default_branch),
-      private: data.private === true || data.visibility === 'private' || data.visibility === 'internal',
-      htmlUrl: `https://github.com/${str(data.full_name)}`,
+      info: {
+        id: num(data.id),
+        fullName: str(data.full_name),
+        defaultBranch: str(data.default_branch),
+        private: data.private === true || data.visibility === 'private' || data.visibility === 'internal',
+        htmlUrl: `https://github.com/${str(data.full_name)}`,
+      },
+      stars: typeof data.stargazers_count === 'number' ? data.stargazers_count : null,
+      archived: data.archived === true,
     };
   }
 
