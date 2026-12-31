@@ -203,6 +203,12 @@ main > .wide > h2 { margin-top: 2.5rem; }
 .facts ul.plain { margin: 0.3rem 0 0; }
 .detail-side .facts div:first-child { border-top: 0; padding-top: 0; }
 .detail-side .hint { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+.skill-sections { margin: 1.2rem 0 0; border-block: 1px solid var(--line); }
+.skill-sections ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; margin: 0; padding: 0.6rem 0; font-size: 0.95rem; }
+.skill-sections a { text-decoration-color: transparent; }
+.skill-sections a:hover, .skill-sections a:focus-visible { text-decoration-color: var(--rule); }
+.detail-main section[id] { scroll-margin-top: 1.5rem; }
+.detail-main .verdict h3 { margin-top: 0; }
 .detail-main .facts div, .report .facts div { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: 1rem; padding: 0.45rem 0; }
 .report { border: 1px solid var(--line); border-radius: 8px; padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
 .report h3 { margin-top: 0; }

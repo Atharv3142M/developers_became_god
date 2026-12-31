@@ -25,7 +25,7 @@ export const SCAN = {
   partial: { label: 'Partly scanned', why: 'The scan did not cover every file, so its result says little.' },
   failed: { label: 'Scan gave no result', why: 'The scanner failed or was not available. That is not a clean result.' },
   expired: { label: 'Scan out of date', why: 'The result had expired when the sources were last checked.' },
-  none: { label: 'No scan recorded', why: 'Nobody has recorded a security scan of this version.' },
+  none: { label: 'Not scanned', why: 'Nobody has recorded a security scan of this version. That is neither good nor bad.' },
 };
 
 export const VERSION = {

@@ -41,7 +41,7 @@ ${command('dbg-skills passport obra/superpowers --ref v7.1.0 --skill systematic-
 <ul class="prose-list">
 <li>A complete scan without findings is not proof that a skill is safe.</li>
 <li>No scanner runs the skill, so nobody sees what it does in practice.</li>
-<li>“No scan recorded” means exactly that. It’s neither good nor bad.</li>
+<li>“Not scanned” means exactly that. It’s neither good nor bad.</li>
 <li>A result belongs to one version. A new version starts without one.</li>
 <li>Nobody checks who is behind a publisher’s GitHub account.</li>
 </ul></section>
