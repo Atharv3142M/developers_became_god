@@ -2,4 +2,6 @@ test/browser/site.mjs
 test/site.test.ts
 test/site-docs.test.ts
 test/site-search-quality.test.ts
+test/site-status-states.test.ts
+test/site-scan-state.test.ts
 test/fixtures/site/synthetic.ts
