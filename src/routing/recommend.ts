@@ -7,19 +7,24 @@ import type { ProjectLock } from '../project/types.ts';
 import type { CatalogQuery, LicenseSummary, SkillHit } from '../registry/query.ts';
 import { revocationOf, type TrustState } from '../trust/store.ts';
 import { technologiesIn, type Inventory } from './inventory.ts';
-import { rank, terms, type Ranked } from './rank.ts';
+import { rankByFields } from './match.ts';
+import { terms, type Ranked } from './rank.ts';
 
 export const RECOMMENDATION_SCHEMA_VERSION = 'dbg.recommendation/v1';
 
-/**
- * Chosen with the `tune` tasks only (docs/evaluation.md). Strength is the score
- * divided by the weight of a word that one skill has, so that it means the same
- * in a small and a large catalog.
- */
-export const MIN_STRENGTH = 1.5;
+export interface Limits {
+  /**
+   * The score divided by the weight of a word that one skill has, so that it
+   * means the same in a small and a large catalog.
+   */
+  strength: number;
+  /** The best skill must score this many times the next one. */
+  lead: number;
+}
+
+/** Chosen with the `tune` and `tune-extra` tasks only (docs/evaluation.md). */
+export const LIMITS: Limits = { strength: 1.4, lead: 1.1 };
 export const MIN_WORDS = 2;
-/** The best skill must score this many times the next one. */
-export const MIN_LEAD = 1.2;
 
 export interface Decision {
   status: 'match' | 'unsure' | 'no-match';
@@ -29,20 +34,23 @@ export interface Decision {
   others: Ranked[];
 }
 
-export function isStrong(item: Ranked, catalogSize: number): boolean {
+export function isStrong(item: Ranked, catalogSize: number, limits = LIMITS): boolean {
   const rare = Math.log(1 + (catalogSize - 0.5) / 1.5);
-  return item.matched.length >= MIN_WORDS && item.score / rare >= MIN_STRENGTH;
+  return (item.clear || item.matched.join(' ').split(' ').length >= MIN_WORDS) && item.score / rare >= limits.strength;
 }
 
+/** Packs often carry their own version of one skill, under one folder name. */
+const folderOf = (item: Ranked): string => item.id.slice(item.id.lastIndexOf('/') + 1).toLowerCase();
+
 /** `ranked` is best first, over a catalog of `catalogSize` skills. */
-export function decide(ranked: readonly Ranked[], catalogSize: number): Decision {
-  const strong = ranked.filter((item) => isStrong(item, catalogSize));
+export function decide(ranked: readonly Ranked[], catalogSize: number, limits = LIMITS): Decision {
+  const strong = ranked.filter((item) => isStrong(item, catalogSize, limits));
   if (strong.length === 0) return { status: 'no-match', primary: null, complementary: null, others: [] };
   const [primary, ...rest] = strong;
-  const next = ranked.find((item) => item !== primary);
-  if (next && primary.score < next.score * MIN_LEAD) return { status: 'unsure', primary: null, complementary: null, others: strong };
+  const next = ranked.find((item) => item !== primary && folderOf(item) !== folderOf(primary));
+  if (next && primary.score < next.score * limits.lead) return { status: 'unsure', primary: null, complementary: null, others: strong };
   // A second skill has to cover a part of the task that the first does not.
-  const complementary = rest.find((item) => item.matched.some((word) => !primary.matched.includes(word))) ?? null;
+  const complementary = rest.find((item) => folderOf(item) !== folderOf(primary) && item.matched.some((word) => !primary.matched.includes(word))) ?? null;
   return { status: 'match', primary, complementary, others: rest.filter((item) => item !== complementary) };
 }
 
@@ -129,13 +137,13 @@ export function recommend(input: {
   };
 
   // Scores come from the whole catalog, so a policy changes who may be chosen, not the scores.
-  const ranked = rank(task, skills);
+  const ranked = rankByFields(task, skills);
   const rejected: Rejection[] = [];
   const eligible = ranked.filter((item) => {
     if (!isStrong(item, skills.length)) return true;
     const hit = byId.get(item.id) as SkillHit;
     const reasons = reasonsAgainst(hit);
-    if (reasons.length > 0) rejected.push({ ...item, name: hit.name, reasons });
+    if (reasons.length > 0) rejected.push({ id: item.id, name: hit.name, matched: item.matched, score: item.score, reasons });
     return reasons.length === 0;
   });
   const decision = decide(eligible, skills.length);

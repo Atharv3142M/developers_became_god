@@ -4,6 +4,7 @@ import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { errno } from '../fs/durable.ts';
 import { compareStrings, sha256Hex } from '../scanner/hash.ts';
+import { foldPath } from './content.ts';
 import { ownedFiles } from './lock.ts';
 import type { Operation, Problem, ProjectLock } from './types.ts';
 
@@ -44,6 +45,7 @@ export interface Changes {
 export async function diffLocks(root: string, from: ProjectLock | null, to: ProjectLock | null): Promise<Changes> {
   const before = ownedFiles(from);
   const after = ownedFiles(to);
+  const spelled = new Map([...before.keys()].map((path) => [foldPath(path), path]));
   const operations: Operation[] = [];
   const keptEdits: string[] = [];
   const conflicts = new Map<string, Problem>();
@@ -58,6 +60,11 @@ export async function diffLocks(root: string, from: ProjectLock | null, to: Proj
       continue;
     }
     const current = disk.kind === 'file' ? disk.sha256 : null;
+    const other = spelled.get(foldPath(path));
+    if (current !== null && !old && other !== undefined && (await sameFile(root, path, other))) {
+      conflict(path, 'case-rename', `${other} becomes ${path}, and this disk treats both names as one file. Remove the skill first, then install the new version.`);
+      continue;
+    }
     if (current === (next?.sha256 ?? null)) {
       if (next && !old) conflict(path, 'unowned-file', `${path} already exists and was not installed by dbg-skills.`);
       continue;
@@ -81,6 +88,11 @@ export async function diffLocks(root: string, from: ProjectLock | null, to: Proj
     if (entries.length > 0) conflict(folder, 'folder-in-use', `${folder} already exists and was not installed by dbg-skills.`);
   }
   return { operations, keptEdits, conflicts: [...conflicts.values()] };
+}
+
+async function sameFile(root: string, one: string, two: string): Promise<boolean> {
+  const [a, b] = await Promise.all([one, two].map((path) => lstat(join(root, path), { bigint: true }).catch(() => null)));
+  return a !== null && b !== null && a.dev === b.dev && a.ino === b.ino;
 }
 
 /** `.claude/skills/debug/references/x.md` → `.claude/skills/debug`. */

@@ -1,5 +1,5 @@
-// Ranks skills for a task written in plain words: BM25 over the skill name and
-// description. No model, no network, and the same input gives the same order.
+// Plain BM25 over the skill name and description. The benchmark compares
+// match.ts, which makes the recommendations, with it (docs/evaluation.md).
 
 import { compareStrings } from '../scanner/hash.ts';
 import { tokenize } from '../registry/query.ts';
@@ -13,8 +13,10 @@ export interface Rankable {
 export interface Ranked {
   id: string;
   score: number;
-  /** Query terms that the skill's name or description contains. */
+  /** Words of the task that the skill's name or description contains, or that share a topic with it. */
   matched: string[];
+  /** One of the words is technical and hard to mistake, so it is enough alone. */
+  clear?: boolean;
 }
 
 const K1 = 1.2;
@@ -23,12 +25,14 @@ const B = 0.75;
 const NAME_WEIGHT = 3;
 
 /** Words that say nothing about the task. Descriptions are full of "use when". */
-const STOP = new Set(tokenize(`
+const FILLER = `
   a about after all also am an and any are as at be been before but by can could did do does doing done don for from
   get had has have how if in into is it its just like make me my need no not of on one or our out over please should
   so some that the their them then there these they this those to too up us use used using user want was we were what
   when where which while who why will with without would you your
-`));
+`;
+const STOP = new Set(tokenize(FILLER));
+export const STOP_WORDS = new Set(FILLER.trim().split(/\s+/));
 
 export function terms(text: string): string[] {
   return tokenize(text).filter((term) => !STOP.has(term));

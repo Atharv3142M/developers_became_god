@@ -83,7 +83,7 @@ export async function revert(context: ApplyContext, options: { dryRun?: boolean 
   const plan = async () => {
     const saved = await readProjectFile(context.root, PREVIOUS);
     if (saved === null) throw new ScanError('not-found', 'There is no earlier change to undo on this machine.');
-    const target = (parseJson(saved, PREVIOUS) as { lock?: unknown }).lock;
+    const target = (parseJson(saved, PREVIOUS) as { lock?: unknown } | null)?.lock;
     if (target !== null && typeof target !== 'string') throw new ScanError('invalid-input', `${PREVIOUS} is damaged.`);
     const { text, lock } = await readLock(context.root);
     const next = target === null ? null : validateLock(parseJson(target, PREVIOUS));
@@ -126,13 +126,16 @@ function assertNotRevoked(context: ApplyContext, lock: ProjectLock): void {
 async function exclusive<T>(context: ApplyContext, work: (recovered: boolean) => Promise<T>): Promise<T> {
   const { root } = context;
   if (!(await stateDir(root))) {
-    await mkdir(join(root, STATE_DIR));
+    await mkdir(join(root, STATE_DIR)).catch(async (error: unknown) => {
+      // Another process can make the folder first. The lock below decides who continues.
+      if (errno(error) !== 'EEXIST' || !(await stateDir(root))) throw error;
+    });
     await syncDirectory(root);
   }
-  // Keeps this machine's state out of version control without editing the user's files.
-  if ((await readProjectFile(root, `${STATE_DIR}/.gitignore`)) === null) await writeFileAtomic(join(root, STATE_DIR, '.gitignore'), '*\n');
   const lock = await acquireLock(join(root, STATE_DIR, 'apply.lock'), 'this project');
   try {
+    // Keeps this machine's state out of version control without editing the user's files.
+    if ((await readProjectFile(root, `${STATE_DIR}/.gitignore`)) === null) await writeFileAtomic(join(root, STATE_DIR, '.gitignore'), '*\n');
     const recovered = await finishInterrupted(root);
     return await work(recovered);
   } finally {
@@ -191,7 +194,7 @@ async function run(context: ApplyContext, oldLock: string | null, newLock: strin
     }
     await writeLock(root, newLock);
   } catch (error) {
-    await finishInterrupted(root);
+    await finishInterrupted(root, undefined, true);
     throw error;
   }
   step('lock');
@@ -236,7 +239,8 @@ async function writeLock(root: string, text: string | null): Promise<void> {
   else await writeFileAtomic(join(root, LOCK_FILE), text);
 }
 
-async function finishInterrupted(root: string, step: (name: string) => void = () => undefined): Promise<boolean> {
+/** `failed` undoes a restore as well. Its lock stays the same, so the lock can't tell how far it came. */
+async function finishInterrupted(root: string, step: (name: string) => void = () => undefined, failed = false): Promise<boolean> {
   const text = await readProjectFile(root, JOURNAL);
   if (text === null) return false;
   const journal = checkJournal(parseJson(text, JOURNAL));
@@ -248,7 +252,7 @@ async function finishInterrupted(root: string, step: (name: string) => void = ()
     for (const name of await readdir(join(root, parent)).catch(() => [])) if (isTemporaryFor(name, target)) await rm(join(root, parent, name), { force: true });
   }
 
-  const committed = (await readProjectFile(root, LOCK_FILE)) === journal.newLock;
+  const committed = (await readProjectFile(root, LOCK_FILE)) === journal.newLock && !(failed && journal.oldLock === journal.newLock);
   if (!committed) {
     const original = ownedFiles(journal.oldLock === null ? null : validateLock(parseJson(journal.oldLock, JOURNAL)));
     for (const operation of [...journal.operations].reverse()) {
@@ -270,11 +274,16 @@ async function finishInterrupted(root: string, step: (name: string) => void = ()
   return true;
 }
 
-/** Keeps only the bytes `revert` needs. */
+/** Keeps only the bytes `revert` needs, or everything when its record can't be read. */
 async function collectObjects(root: string): Promise<void> {
-  const saved = await readProjectFile(root, PREVIOUS);
-  const target = saved === null ? null : (parseJson(saved, PREVIOUS) as { lock?: string | null }).lock;
-  const keep = new Set(target ? validateLock(parseJson(target, PREVIOUS)).files.map((file) => file.sha256) : []);
+  let keep = new Set<string>();
+  try {
+    const saved = await readProjectFile(root, PREVIOUS);
+    const target = saved === null ? null : (parseJson(saved, PREVIOUS) as { lock: string | null }).lock;
+    if (target !== null) keep = new Set(validateLock(parseJson(target, PREVIOUS)).files.map((file) => file.sha256));
+  } catch {
+    return; // The change itself is done. `revert` reports the damage.
+  }
   const dir = join(root, STATE_DIR, 'objects');
   for (const name of await readdir(dir).catch(() => [])) if (!keep.has(name)) await rm(join(dir, name), { force: true });
 }
