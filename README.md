@@ -1,6 +1,8 @@
 # Developers Became God
 
-Install coding-agent skills into a project the way a package manager installs libraries: pinned to exact bytes, shown before anything is written, the same on every machine, and easy to undo. Works with Claude Code and Codex.
+![Developers Became God: a D with a pin, and the tagline Discover better skills. Know what you install.](brand/png/readme-banner.png)
+
+Install coding-agent skills into a project the way a package manager installs libraries: pinned to exact bytes, shown before anything is written, the same on every machine, and easy to undo. Lists installed skills in Claude Code and Codex, on Linux, Windows and macOS. One skill was run in Claude Code, once, on Linux.
 
 **Status: preview of 1.0.0. Version 1.0.0-rc.1 is on GitHub; 1.0.0 is not released yet.** Everything below works from a clone. There is no public catalog website and no npm package yet, and file formats can change before 1.0.0.
 
@@ -85,4 +87,4 @@ codex plugin add developers-became-god@developers-became-god
 - [Threat model](docs/threat-model.md), and how to [report a security problem](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 
-Licensed under the [Apache License 2.0](LICENSE). Skills you install with it keep their own licenses. The demo catalog holds short pieces of two MIT-licensed projects, listed in the [notices](THIRD_PARTY_NOTICES.md).
+Licensed under the [Apache License 2.0](LICENSE). Skills you install with it keep their own licenses. The demo catalog holds short pieces of two MIT-licensed projects and of DBG itself, listed in the [notices](THIRD_PARTY_NOTICES.md).

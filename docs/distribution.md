@@ -28,7 +28,7 @@ For local installation, pass the repository root to `claude plugin marketplace a
 - Keep `main` safe for people who register the default source. Direct testers to a specific release ref when supported. A GitHub repo URL adds a marketplace source. It does not submit the plugin to a vendor’s official review queue.
 - `npm run package` creates two skills-only ZIPs under `dist/`, for Claude and for OpenAI, and prints their SHA-256 digests. The same commit gives the same bytes on every platform. Test the archive from a fresh profile.
 - Before an official submission, add final branding assets, support information and the required listing metadata. Confirm publisher identity, organization permissions, permitted release terms, host support, and the vendor's review requirements.
-- `claude plugin validate <folder> --profile directory` runs a part of the Claude directory's checks. The skills-only package passes them. The icon is a draft: the directory takes it once, at the first submission, so the owner should approve it first.
+- `claude plugin validate <folder> --profile directory` runs a part of the Claude directory's checks. The skills-only package passes them. The icon is the Pinned D mark. The directory takes it once, at the first submission, so the owner should approve it first.
 - For OpenAI, bundle the hosted MCP dependency on the initial submission if the intended listing will use it. A skills-only starter can be tested and distributed through GitHub now. An MCP-backed workspace import can be labeled desktop-only, so test ChatGPT web support through the intended release path. [OpenAI submission requirements](https://developers.openai.com/plugins/deploy/submission) · [Workspace import notes](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github)
 
 ## Hosted variant
@@ -52,7 +52,7 @@ Read from [OpenAI's submission page](https://developers.openai.com/plugins/deplo
 | Needed | Skills-only | Hosted | State |
 | --- | --- | --- | --- |
 | Verified publisher identity, and the right to submit | Yes | Yes | Owner |
-| ZIP with valid manifests, README, license and icon | Yes | Yes | Made by `npm run package`. The icon is a draft. |
+| ZIP with valid manifests, README, license and icon | Yes | Yes | Made by `npm run package`. The icon is the Pinned D mark, awaiting owner approval. |
 | Listing names and texts within the limits | Yes | Yes | Drafted in the manifests and tested against the limits |
 | Skill scan by the store | Yes | Yes | Runs after upload |
 | Website, support, privacy policy and terms addresses, all HTTPS and from the same publisher | Check the form | Yes | Owner. There is a [privacy draft](privacy.md) and no terms. |

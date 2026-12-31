@@ -1,0 +1,84 @@
+name: Pages
+
+# Publishes the website that lives on the branch `website`. Nothing here holds
+# website code: the build is `pages-build.yml` on that branch. Merging this file
+# deploys nothing. Only a manual run does, and the deploy job waits for approval
+# in the `github-pages` environment.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'website, or the full 40-character commit of a version that is in the website branch history. Use an older commit to roll back.'
+        required: true
+        default: 'website'
+        type: string
+
+permissions:
+  contents: read
+
+# One publish at a time, and a running one is never cancelled half way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: check the ref
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.resolve.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: website
+      - name: Resolve the ref to a commit in the website history
+        id: resolve
+        env:
+          # The input is untrusted. It only ever reaches the shell as an
+          # environment variable, and is checked against a strict pattern first.
+          REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" = "website" ]; then
+            commit="$(git rev-parse --verify origin/website 2>/dev/null || git rev-parse --verify HEAD)"
+          elif [[ "$REF" =~ ^[0-9a-f]{40}$ ]]; then
+            commit="$REF"
+          else
+            echo "::error::ref must be website or a full 40-character commit SHA, not: $REF"
+            exit 1
+          fi
+          if ! git cat-file -e "$commit^{commit}" 2>/dev/null; then
+            echo "::error::$commit is not a commit in this repository."
+            exit 1
+          fi
+          # website is the branch tip; the commit must be part of its history.
+          if ! git merge-base --is-ancestor "$commit" HEAD; then
+            echo "::error::$commit is not in the history of the website branch. Only commits that were merged into website can be published."
+            exit 1
+          fi
+          echo "Publishing $commit"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    uses: Atharv3142M/developers_became_god/.github/workflows/pages-build.yml@website
+    with:
+      ref: ${{ needs.check.outputs.commit }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
