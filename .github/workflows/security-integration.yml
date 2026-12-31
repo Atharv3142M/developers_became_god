@@ -1,0 +1,39 @@
+# The real SkillSpector on synthetic skills. Manual only: it installs 75 Python
+# packages, and a problem with one of them should not fail a pull request.
+name: SkillSpector check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  skillspector:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install SkillSpector with checked hashes
+        run: |
+          python -m venv "$RUNNER_TEMP/skillspector"
+          "$RUNNER_TEMP/skillspector/bin/pip" install --require-hashes --only-binary :all: -r test/fixtures/security/skillspector-2.14.0.lock.txt
+      - name: Scan the synthetic skills
+        run: node scripts/security-integration.ts
+        env:
+          DBG_SKILLSPECTOR: ${{ runner.temp }}/skillspector/bin/skillspector
+      # The wrapper from docs/security-scanning.md. Ubuntu needs a setting for it.
+      - name: Scan them again without a network
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          printf '#!/bin/sh\nulimit -v 4194304\nulimit -t 120\nexec unshare --user --map-root-user --net -- "%s" "$@"\n' "$RUNNER_TEMP/skillspector/bin/skillspector" > "$RUNNER_TEMP/isolated"
+          chmod +x "$RUNNER_TEMP/isolated"
+          DBG_SKILLSPECTOR="$RUNNER_TEMP/isolated" node scripts/security-integration.ts

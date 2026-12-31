@@ -114,4 +114,8 @@ It covers every finding of that rule in that file. It ends when the `expires` da
 
 A complete SkillSpector result is kept for up to 30 days in `~/.cache/dbg-skills/security`, or in the `security` folder of `DBG_CACHE_DIR`. A change to the files, options or advisory snapshot starts a new scan. The policy and your exceptions are applied again each time.
 
+## Check a new version of the scanner
+
+The normal tests use a fake scanner. `node scripts/security-integration.ts` runs the real one on made-up skills and compares the results with what DBG expects. The **SkillSpector check** workflow does the same on GitHub, once more without a network. Someone has to start it by hand.
+
 Why it works this way is in [decision 5](adr/0005-external-skill-scanner.md).
