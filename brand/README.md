@@ -32,7 +32,7 @@ All geometry and colours are in `source/mark.json`. To change the mark, edit tha
 | `svg/logomark-light.svg`, `svg/logomark-dark.svg` | Mark on light and dark pages. |
 | `svg/logomark-mono.svg` | One colour via `currentColor`, no tile. |
 | `svg/favicon.svg` | Ink tile with a page-coloured D and amber pin. Favicon, touch icon and app-icon master. |
-| `svg/lockup-horizontal-*.svg`, `svg/wordmark-*.svg` | Name lockups. The SVG text is live text in Atkinson, not outlines. |
+| `svg/lockup-horizontal-*.svg`, `svg/wordmark-*.svg` | Name lockups with outlined text, so no font is needed to render them. |
 | `png/` | Exports from 16 to 1024 px, `favicon.ico`, `apple-touch-icon-180.png`, `og-image.png` (1200×630), `social-preview.png` (1280×640), `readme-banner.png` (1600×400). |
 | `github/` | Avatar (512 px), social preview, and the owner steps in `github/STEPS.md`. |
 | `concept-sheet.png` | Refinement comparison at 16 to 48 px in light, dark and mono. |
@@ -45,10 +45,11 @@ The amber pin is about 2:1 against the light page. The outline is there to carry
 
 ## Visual similarity check (not a trademark clearance)
 
-I did not compare the mark side by side with real developer-tool logos in this round. A D monogram is a common letter form, and the amber pin is the only distinguishing element. Before adoption, someone must compare it with the marks of GitHub, Vercel, Linear, npm, Docker and similar tools, and run a trademark search. This is not a legal clearance.
+Checked side by side at the same 64 px, in colour and in one colour, against 16 developer-tool marks: Docker, Datadog, Deno, DigitalOcean, Dropbox, D-Wave, GitHub, Vercel, Linear, npm, Agent Skills, Dependabot, DuckDB, Dart, Dynatrace and Django. The marks came from Simple Icons, and the sheet is kept outside the repository, in the project files.
+
+Result: none is close. The pinned D shares no silhouette with them. The nearest ideas are D-Wave's dots and Dart's angled facets, but neither is close. This is a visual check on 16 marks, not a search of every D monogram, and it is not a trademark clearance. A trademark search is still needed before adoption.
 
 ## Not done
 
-- The side-by-side similarity check and trademark search above.
-- The outlined wordmark for print.
+- A trademark search.
 - Owner approval of the final mark.

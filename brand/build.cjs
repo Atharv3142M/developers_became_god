@@ -24,15 +24,18 @@ files['logomark-mono.svg'] = svg('0 0 64 64', `<path fill="currentColor" fill-ru
 // App icon and favicon: the ink tile with a page-coloured letter and an amber pin. Holds at 16 px.
 files['favicon.svg'] = svg('0 0 64 64', `<rect width="64" height="64" rx="12" fill="${P.light.ink}"/><path fill="${P.light.page}" fill-rule="evenodd" d="${letter}"/><rect x="${pin.x}" y="${pin.y}" width="${pin.w}" height="${pin.h}" fill="${P.light.pin}"/>`);
 
+// Wordmark and tagline are outlines from source/wordmark-paths.json (brand/tools/outline.py), so no font is needed.
+const WP = JSON.parse(fs.readFileSync(path.join(__dirname, 'source', 'wordmark-paths.json'), 'utf8'));
+const path_ = (d, fill, x, y) => `<path transform="translate(${x} ${y})" fill="${fill}" d="${d}"/>`;
 function lockup(c, sub) {
   return svg('0 0 560 96', `<g transform="scale(1.5)">${letterSvg(c, { tile: false })}</g>
-  <text x="112" y="46" font-family="${SANS}" font-weight="700" font-size="34" letter-spacing="-0.5" fill="${c.ink}">${src.type.name}</text>
-  <text x="112" y="74" font-family="${SANS}" font-weight="400" font-size="20" fill="${sub}">${src.type.tagline}</text>`);
+  ${path_(WP.name_lockup.d, c.ink, 112, 46)}
+  ${path_(WP.tagline_lockup.d, sub, 112, 74)}`);
 }
 files['lockup-horizontal-light.svg'] = lockup(P.light, P.light.quiet);
 files['lockup-horizontal-dark.svg'] = lockup(P.dark, P.dark.quiet);
 files['lockup-horizontal-mono.svg'] = lockup({ ink: 'currentColor', pin: 'currentColor' }, 'currentColor');
-const word = (c) => svg('0 0 460 60', `<text x="0" y="44" font-family="${SANS}" font-weight="700" font-size="44" letter-spacing="-0.8" fill="${c.ink}">${src.type.name}</text>`);
+const word = (c) => svg('0 0 ' + Math.ceil(WP.name.width) + ' 60', path_(WP.name.d, c.ink, 0, 44));
 files['wordmark-light.svg'] = word(P.light);
 files['wordmark-dark.svg'] = word(P.dark);
 
