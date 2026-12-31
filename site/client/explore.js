@@ -10,6 +10,9 @@ import { count } from './words.js';
 const page = document.querySelector('[data-explore]');
 const part = (name) => page.querySelector(`[data-${name}]`);
 const [facets, results, total, pages, message, sort, reset, filters, filterCount] = ['facets', 'results', 'total', 'pager', 'message', 'sort', 'reset', 'filters', 'filter-count'].map(part);
+const scanNote = document.createElement('p');
+scanNote.className = 'quiet scan-note';
+total.after(scanNote);
 const form = page.querySelector('form[role="search"]');
 const input = form.querySelector('#q');
 const base = document.documentElement.dataset.base;
@@ -85,6 +88,8 @@ function render() {
   put(sort, sortOptions(state));
   const distinct = count(rows.length, 'distinct skill');
   const listings = listedCount > rows.length ? ` from ${count(listedCount, 'listing', 'listings')}` : '';
+  const scanned = rows.filter((row) => row.scan !== 'none').length;
+  scanNote.textContent = `${scanned.toLocaleString('en-US')} of ${rows.length.toLocaleString('en-US')} have a security scan`;
   total.textContent = result.total === rows.length ? `${distinct}${listings}` : `${result.total.toLocaleString('en-US')} of ${distinct}${listings}`;
   const chosen = FACETS.reduce((sum, { key }) => sum + (state.filters[key]?.length ?? 0), 0);
   filterCount.textContent = chosen > 0 ? `(${chosen})` : '';
