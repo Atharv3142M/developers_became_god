@@ -8,7 +8,7 @@ import { after, test } from 'node:test';
 import { ContentStore, installPathReason } from '../src/project/content.ts';
 import { readLock, validateLock } from '../src/project/lock.ts';
 import { planChange, type Change } from '../src/project/plan.ts';
-import { applyPlan } from '../src/project/transaction.ts';
+import { applyPlan, restore, revert } from '../src/project/transaction.ts';
 import type { ProjectLock } from '../src/project/types.ts';
 import { FixtureProvider, textBytes } from '../src/providers/fixture.ts';
 
@@ -92,4 +92,17 @@ test('file names that some system cannot hold are refused before anything is wri
   const { root, add, install } = await setup({ 'skills/a/SKILL.md': skill('a'), [`skills/a/${name}`]: 'long' });
   await install(add('a'));
   assert.equal(await readFile(join(root, '.claude/skills/a', name), 'utf8'), 'long');
+});
+
+test('a damaged undo record does not turn a finished restore into a failure', async () => {
+  const { root, context, add, install } = await setup({ 'skills/a/SKILL.md': skill('a') });
+  await install(add('a'));
+  for (const damage of ['not json', '{"lock":"not json"}', '{"lock":7}', 'null']) {
+    await writeFile(join(root, '.dbg-skills/previous.json'), damage);
+    await rm(join(root, '.claude/skills/a/SKILL.md'));
+    assert.equal((await restore(context)).operations.length, 1, damage);
+    assert.equal(await readFile(join(root, '.claude/skills/a/SKILL.md'), 'utf8'), skill('a'));
+  }
+  await writeFile(join(root, '.dbg-skills/previous.json'), 'null');
+  await assert.rejects(revert(context), { code: 'invalid-input' });
 });

@@ -83,7 +83,7 @@ export async function revert(context: ApplyContext, options: { dryRun?: boolean 
   const plan = async () => {
     const saved = await readProjectFile(context.root, PREVIOUS);
     if (saved === null) throw new ScanError('not-found', 'There is no earlier change to undo on this machine.');
-    const target = (parseJson(saved, PREVIOUS) as { lock?: unknown }).lock;
+    const target = (parseJson(saved, PREVIOUS) as { lock?: unknown } | null)?.lock;
     if (target !== null && typeof target !== 'string') throw new ScanError('invalid-input', `${PREVIOUS} is damaged.`);
     const { text, lock } = await readLock(context.root);
     const next = target === null ? null : validateLock(parseJson(target, PREVIOUS));
@@ -273,11 +273,16 @@ async function finishInterrupted(root: string, step: (name: string) => void = ()
   return true;
 }
 
-/** Keeps only the bytes `revert` needs. */
+/** Keeps only the bytes `revert` needs, or everything when its record can't be read. */
 async function collectObjects(root: string): Promise<void> {
-  const saved = await readProjectFile(root, PREVIOUS);
-  const target = saved === null ? null : (parseJson(saved, PREVIOUS) as { lock?: string | null }).lock;
-  const keep = new Set(target ? validateLock(parseJson(target, PREVIOUS)).files.map((file) => file.sha256) : []);
+  let keep = new Set<string>();
+  try {
+    const saved = await readProjectFile(root, PREVIOUS);
+    const target = saved === null ? null : (parseJson(saved, PREVIOUS) as { lock: string | null }).lock;
+    if (target !== null) keep = new Set(validateLock(parseJson(target, PREVIOUS)).files.map((file) => file.sha256));
+  } catch {
+    return; // The change itself is done. `revert` reports the damage.
+  }
   const dir = join(root, STATE_DIR, 'objects');
   for (const name of await readdir(dir).catch(() => [])) if (!keep.has(name)) await rm(join(dir, name), { force: true });
 }
