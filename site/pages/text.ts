@@ -9,11 +9,16 @@ const doc = (file: string, label: string): Markup => html`<a href="${REPO}/blob/
 /** The side navigation of every docs page. The first entry is the docs index. */
 export const DOCS: Array<[path: string, label: string]> = [['docs', 'Overview'], ['docs/get-started', 'Get started'], ['docs/cli', 'Commands'], ['docs/configuration', 'Configuration'], ['docs/troubleshooting', 'Troubleshooting'], ['docs/api', 'Read API'], ['docs/mcp', 'MCP server'], ['docs/security-model', 'Security model'], ['docs/submit', 'Submit a skill'], ['docs/migration', 'Migration'], ['docs/versions', 'Versions'], ['docs/faq', 'Questions']];
 
+/** A search box for the docs. It needs JavaScript; without it, the side navigation is the way in. */
+function docSearch(): Markup {
+  return html`<form class="search docs-search js-only" role="search" data-docs-search><label for="docs-q">Search the docs</label><div class="search-row"><input id="docs-q" name="q" type="search" maxlength="200" autocomplete="off"><button type="submit">Search</button></div><p class="quiet" data-docs-status aria-live="polite"></p><ul class="docs-results" data-docs-results></ul></form>`;
+}
+
 function docs(site: Site, path: string, title: string, description: string, body: Renderable): Page {
   return {
-    path: `${path}/`, section: 'docs', title, description,
+    path: `${path}/`, section: 'docs', title, description, scripts: ['docs-search.js'],
     body: html`<div class="wide docs"><nav class="docs-nav" aria-label="Documentation"><ul>${DOCS.map(([to, label]) => html`<li><a href="${sitePath(site.base, to)}"${to === path ? html` aria-current="page"` : ''}>${label}</a></li>`)}</ul></nav>
-<article class="prose"><h1>${title}</h1>${body}</article></div>`,
+<article class="prose"><h1>${title}</h1>${docSearch()}${body}</article></div>`,
   };
 }
 
@@ -33,8 +38,8 @@ export const COMMANDS: Array<[group: string, items: Array<[command: string, abou
   ]],
   ['Change a project', [
     ['init', 'Writes the settings file. Choose the agents with --host.'],
-    ['plan', 'Works out an install, update or removal, and changes nothing.'],
-    ['impact', 'Shows what a saved plan changes about each skill.'],
+    ['plan', 'Works out an install, update or removal, and changes nothing. --remove takes skills out; --sync follows a changed host list and puts back missing files.'],
+    ['impact', 'Shows what a saved plan changes about each skill. Only a plan made for the project as it is now works; an older one is refused.'],
     ['apply', 'Carries out exactly that plan, or nothing.'],
     ['revert', 'Undoes the last change made on this computer.'],
     ['recover', 'Cleans up after an interrupted change.'],

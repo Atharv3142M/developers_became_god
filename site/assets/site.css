@@ -467,3 +467,11 @@ td > ul.plain { margin: 0; }
 .compare-band { border: 1px solid var(--line); border-radius: 8px; padding: 1.25rem; margin: 1.5rem 0; background: var(--band); max-width: 58rem; }
 /* Home: headings inside a band sit clear of the text above them */
 .band .split > div > h2:not(:first-child) { margin-top: 2rem; }
+
+/* Docs search: a box above the page, results below it as plain lines. */
+.docs-search { margin: 0 0 2rem; max-width: 40rem; }
+.docs-results { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+.docs-results li { border-top: 1px solid var(--line); padding: 0.6rem 0; }
+.docs-results li:last-child { border-bottom: 1px solid var(--line); }
+.docs-results a { font-weight: 700; }
+.docs-results span { display: block; color: var(--quiet); font-size: 0.95rem; }
