@@ -2,12 +2,12 @@
 
 The public website shows the catalog: which skills exist, what each one needs, what checks found and what nobody has checked. It is made of static files. **It is not published anywhere yet.** Publishing is the owner's decision.
 
-The code lives on the branch `Website`, not on `main`.
+The code lives on the branch `website`, not on `main`.
 
 ## Run it
 
 ```sh
-git switch Website
+git switch website
 node scripts/build-site.ts --serve
 ```
 
@@ -42,7 +42,7 @@ A snapshot that doesn't hold together is refused as a whole, and the last built 
 
 ## Publish it
 
-Nothing here publishes by itself. The workflow `site.yml` builds and tests each change to `Website`, and keeps the built site as a download for 14 days.
+Nothing here publishes by itself. The workflow `site.yml` builds and tests each change to `website`, and keeps the built site as a download for 14 days.
 
 GitHub Pages fits: the repository is public and the site is static. Once the owner agrees:
 
