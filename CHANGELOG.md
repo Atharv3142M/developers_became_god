@@ -4,10 +4,14 @@
 
 ## 1.0.0 (not released yet)
 
+- Locks: a dead owner's lock is recovered, and a live owner keeps its lock against other processes. Checked in CI on Linux, Windows and macOS, and on a Windows PC. The limits are in the release notes.
+- Installer guards: a manifest or an applied plan refuses what it should. A shared file that differs only in letter case is refused across sources.
+- Host evidence: Codex 0.149.1 on Windows, from manual host calls.
+- The DBG mark (Pinned D) and its icon exports.
 - `dbg-skills plan`, `apply`, `impact`, `doctor` and the Passport read saved security reports. A plan now has a `security` field, so plans made before this version must be made again.
 - `dbg-skills explain`: which other skills of its pack a skill needs, why, and whether it can be installed without the rest.
 - `dbg-skills security`: static analysis of one skill and everything it needs, with NVIDIA SkillSpector 2.14.0 as an optional scanner that you install yourself. A missing, failed or partial scan never counts as a pass.
-- `dbg-skills recommend` finds the right skill about twice as often on unseen tasks: 18 of 47, before 9 of 47. It put a wrong skill first in 5 of them, as before.
+- `dbg-skills recommend` is experimental. On `held-out-4`, on the 597-skill snapshot, it put the right skill first in 48% of requests with a fitting skill. It is not production-grade. See [Evaluation](docs/evaluation.md).
 - The MCP server and the read API have limits for each caller, health checks and an orderly stop, for use behind a proxy. Every successful tool answer starts with a notice that its text is untrusted.
 - A hosting setup in `deploy/`, tried behind a TLS proxy on one machine, and `scripts/staging-check.ts` to check it. Nothing is online.
 - `npm run catalog` writes the public catalog as one checked file, `dbg.catalog/v1`.

@@ -1,6 +1,6 @@
 # Where the shipped files come from
 
-Audited on 2026-12-31 for 1.0.0-rc.1, by an AI agent working for the owner. This is a record of what was checked, not legal advice.
+Audited on 2026-12-31 for 1.0.0-rc.1, by an AI agent working for the owner. This is a record of what was checked, not legal advice. Anything added after that audit, such as a new skill source or dependency, is not covered until it is checked.
 
 ## Who wrote the repository
 

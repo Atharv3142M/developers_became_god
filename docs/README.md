@@ -23,7 +23,7 @@
 | [Runbooks](operations.md) | Running a registry, backups, releases and security reports | Reference |
 | [Privacy](privacy.md) | What leaves your computer. A draft for the owner. | Draft |
 | [Threat model](threat-model.md) | Attackers, defences and what is left open | Reference |
-| [Release notes](release-notes.md) | Text for 1.0.0-rc.1 | Current |
+| [Release notes](release-notes.md) | Text for 1.0.0 | Current |
 | [Where the shipped files come from](provenance.md) | Third-party material, licenses and ownership | Record |
 | [Release checklist](release-checklist.md) | Checks before a tag, and the owner's decisions | Reference |
 | [Implementation milestones](implementation.md) | The order of work | Plan |

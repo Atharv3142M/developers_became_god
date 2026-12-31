@@ -4,7 +4,7 @@
 
 Install coding-agent skills into a project the way a package manager installs libraries: pinned to exact bytes, shown before anything is written, the same on every machine, and easy to undo. Lists installed skills in Claude Code and Codex, on Linux, Windows and macOS. One skill was run in Claude Code, once, on Linux.
 
-**Status: preview of 1.0.0. Version 1.0.0-rc.1 is on GitHub; 1.0.0 is not released yet.** Everything below works from a clone. There is no public catalog website and no npm package yet, and file formats can change before 1.0.0.
+**Status: 1.0.0 is prepared, not yet tagged. The preview 1.0.0-rc.1 is on GitHub.** Everything below works from a clone. There is no public catalog website and no npm package, and file formats are versioned.
 
 DBG does not tell you that a skill is safe. It shows you what a skill contains and what nobody has checked.
 
@@ -53,7 +53,7 @@ dbg-skills explain <owner/name> --ref <ref> --skill <name>
 npm run demo
 ```
 
-This opens a small local catalog at http://127.0.0.1:4173/ with 42 skills from three repositories. It needs no account and no network. After that:
+This opens a small local catalog at http://127.0.0.1:4173/ with skills from three repositories. It needs no account and no network. After that:
 
 - `dbg-skills recommend "<task>"` suggests at most two skills for a task, or none when nothing clearly fits. See [Recommendations](docs/recommendations.md).
 - `dbg-skills mcp` lets your agent search the catalog, read-only. See [MCP server](docs/mcp.md).
