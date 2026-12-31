@@ -8,6 +8,7 @@ import { count, COVERAGE, DECISION, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVID
 import { isExpired, isHeld, planCommand, scanKey, skillArgument } from '../model.ts';
 import { command, commitLink, crumbs, day, facts, issueLink, list, outside, refName, size, skillLink, sourceLink, sourceOf, stack, table, word, type Page, type Site } from '../ui.ts';
 import { HOST_IDS, HOSTS as ADAPTERS } from '../../src/project/hosts.ts';
+import { passport } from '../passport.ts';
 import { feed } from './catalog.ts';
 
 const short = (digest: string | null) => (digest ? html`<code title="${digest}">${digest.replace('sha256:', '').slice(0, 16)}</code>` : null);
@@ -41,11 +42,12 @@ function skillPage(site: Site, skill: CatalogSkill): Page {
   const open = dependency.unresolved.length;
   const names = [...new Set(dependency.unresolved.map((edge) => edge.target))];
   const usedBy = model.catalog.skills.filter((other) => other.dependency.requires.some((edge) => edge.skill === skill.id));
-  const headline = removed ? 'Removed upstream'
-    : onlyScripts ? 'Scripts need your approval'
-      : open > 0 && stopped ? 'Blocked: a mentioned skill has no recorded decision'
-        : stopped ? 'Blocked: see the reasons below'
-          : 'Nothing recorded blocks a plan';
+  const blocked = removed || dependency.status === 'blocked';
+  const headline = blocked ? 'Blocked: see the reasons below'
+    : onlyScripts ? 'Needs review: scripts need your approval'
+      : open > 0 && stopped ? 'Needs review: a mention is not reviewed'
+        : stopped ? 'Needs review: see the reasons below'
+          : 'No known blocker';
   return {
     path: `skills/${skill.slug}/`,
     section: 'explore',
@@ -71,6 +73,14 @@ ${plan === null || inspect === null ? html`<p class="note">This name has charact
 <p class="skill-links">${outside(skill.sourceUrl, 'Read the skill on GitHub')} <a href="${sitePath(base, 'compare')}?${new URLSearchParams({ a: skill.slug })}">Compare with another skill</a></p>
 </header>
 <nav class="skill-sections" aria-label="Sections of this skill"><ul>${SECTIONS.map(([id, label]) => html`<li><a href="#${id}">${label}</a></li>`)}</ul></nav>
+<section class="check-first" aria-labelledby="check-first-title">
+<h2 id="check-first-title">What to check first</h2>
+<ol class="plain">
+<li>${headline}.${stopped ? html` ${nextStep(skill, open > 0, onlyScripts, removed)}` : ''}</li>
+<li><a href="#security">Security</a>: ${scan.label}.</li>
+<li><a href="#versions">Versions</a>: ${VERSION[skill.versionState].label}.</li>
+</ol>
+</section>
 <div class="detail">
 <div class="detail-main">
 <section id="overview" aria-labelledby="overview-title">
@@ -81,7 +91,7 @@ ${stack(site, skill)}
 <div>
 <h3>${headline}</h3>
 ${open > 0 ? html`<p>It mentions ${names.length <= 3 ? html`${names.map((name, i) => html`${i === 0 ? '' : i === names.length - 1 ? ' and ' : ', '}<bdi>${name}</bdi>`)}` : count(names.length, 'other skill')}, and nobody has recorded whether that is required. DBG refuses to guess, so a plan stays blocked until a reviewed recipe answers it.</p>` : ''}
-${reasons.length > 0 ? list(reasons, '') : ''}
+${reasons.length > 0 ? groupedLines(reasons) : ''}
 ${stopped && !onlyScripts ? '' : html`<p>${NEEDS[dependency.status].why} That is not a statement about quality or safety.</p>`}
 ${skill.scripts.length > 0 ? html`<p>It comes with ${count(skill.scripts.length, 'script')}. A plan stays blocked until you have read ${skill.scripts.length === 1 ? 'it' : 'them'} and set <code>"allowPrivileged": true</code> in your project’s <code>dbg-skills.json</code>.</p>` : ''}
 <p>Security: ${scan.label.toLowerCase()}. <a href="#security">See the security results</a>.</p>
@@ -92,17 +102,17 @@ ${skill.scripts.length > 0 ? html`<p>It comes with ${count(skill.scripts.length,
 <h2 id="installation-title">Installation</h2>
 ${plan === null || inspect === null ? html`<p>This name has characters that could mean something else to a shell, so no command is shown. Open the skill on GitHub instead.</p>` : stopped
     ? html`<p>This prints everything DBG can find out about the skill. It installs nothing. Copy the inspect command at the top of this page.</p>
-<details><summary>Plan it anyway</summary><p>The command below is valid, but it will report the plan as blocked${dependency.recipe ? '' : ' and exit with code 3'}. ${pack ? html`The publisher’s own plugin may be the better choice: see the pack <a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a>.` : ''}</p>${command(plan, 'Copy plan command')}</details>`
+<p>Next: review the mentions under Dependencies. A plan can be made once each one is decided. ${pack ? html`The publisher’s own plugin may be the better choice: see the pack <a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a>.` : ''}</p>`
     : html`<p>The plan command at the top of this page lists every file and writes only <code>plan.json</code>. Nothing in your project changes until you run <code>dbg-skills apply plan.json</code>.</p>
 <details><summary>Inspect it first</summary>${command(inspect, 'Copy inspect command')}</details>`}
 ${dependency.recipe ? html`<p class="note">This result uses the reviewed recipe <code>${dependency.recipe.id}</code>, reviewed by <bdi>${dependency.recipe.reviewedBy}</bdi>. To get the same plan, add <code>--recipe</code> with that recipe’s file.</p>` : ''}
 <h3>Where each host gets it</h3>
 <p>The plan command is the same for every host. Your project’s <code>dbg-skills.json</code> chooses the hosts, and <code>dbg-skills init --host</code> sets them to <code>claude-code</code>, <code>codex</code> or both. Each host has its own folder and its own way to call a skill.</p>
-${table(['Host', 'Folder the install writes to', 'How to call it', 'Tested for this version'], HOST_IDS.map((id) => {
+<details><summary>Host folders and calls</summary>${table(['Host', 'Folder the install writes to', 'How to call it', 'Tested for this version'], HOST_IDS.map((id) => {
     const host = ADAPTERS[id];
     const evidence = skill.hosts.find((item) => item.host === id);
     return [host.label, html`<code>${host.skillsDir}/${skill.name}/</code>`, html`<code>${host.invoke(skill.name)}</code>`, evidence ? word(HOST_EVIDENCE[evidence.evidence]) : 'Not recorded'];
-  }), 'Install folders and calls per host')}
+  }), 'Install folders and calls per host')}</details>
 <h3>Files an install would write</h3>
 <p>Taken from the recorded file list of this version. The plan command is the authority: it lists the exact files for your project and writes nothing until you apply it. Files outside this skill’s folder are placed by the plan, so they are not listed here.</p>
 ${HOST_IDS.map((id) => {
@@ -119,11 +129,12 @@ ${HOST_IDS.map((id) => {
 ${requiresTree(site, skill)}
 <h3>Required by</h3>
 ${list(usedBy.map((other) => html`${skillLink(site, other.id, other.name)}`), 'No other skill in this snapshot requires it.')}
-${open > 0 ? html`<h3>Mentions that nobody has reviewed</h3>
+${open > 0 ? html`<p class="note">What to do: open each mention below and decide whether that skill is required. Until a reviewed recipe records the answer, DBG keeps this plan blocked.</p>
+<h3>Mentions that nobody has reviewed</h3>
 ${table(['Skill', 'Where it is mentioned'], dependency.unresolved.map((edge) => [mentioned(site, skill, edge.target), edge.at ? html`${outside(`${source.url}/blob/${skill.revision.commit}/${edge.at.path.split('/').map(encodeURIComponent).join('/')}#L${edge.at.line}`, html`<code>${edge.at.path}</code>, line ${edge.at.line}`)}` : edge.explanation]), 'Mentions that nobody has reviewed')}` : ''}
-${dependency.blockers.length > 0 ? html`<h3>Blockers</h3>${list(dependency.blockers.map((blocker) => blocker.message), '')}` : ''}
+${dependency.blockers.length > 0 ? html`<h3>Blockers</h3>${blockerList(dependency.blockers)}` : ''}
 ${dependency.conflicts.length > 0 ? html`<h3>Conflicts with</h3>${list(dependency.conflicts.map((id) => skillLink(site, id, id)), '')}` : ''}
-${skill.supportingFiles.length > 0 ? html`<h3>Files from outside its folder</h3>${fileTable(skill.supportingFiles, 'Files from outside its folder')}` : ''}
+${skill.supportingFiles.length > 0 ? html`<details><summary>Files from outside its folder: ${count(skill.supportingFiles.length, 'file')}</summary>${fileTable(skill.supportingFiles, 'Files from outside its folder')}</details>` : ''}
 </section>
 <section id="security" aria-labelledby="security-title">
 <h2 id="security-title">Security</h2>
@@ -179,26 +190,14 @@ ${facts([
     ['Topics', skill.topics.length > 0 ? html`${skill.topics.map((name, i) => html`${i > 0 ? ', ' : ''}<a href="${sitePath(base, 'topics', model.topics.get(name)?.slug)}">${name}</a>`)}` : 'None'],
   ])}
 <h3>Files</h3>
-<p>${count(skill.files.length, 'file')}${skill.files.every((file) => file.size !== null) ? `, ${size(skill.files.reduce((sum, file) => sum + (file.size ?? 0), 0))} in total` : ''}. ${skill.scripts.length > 0 ? html`Scripts: ${skill.scripts.map((path, i) => html`${i > 0 ? ', ' : ''}<code>${below(skill, path)}</code>`)}.` : 'No scripts were found.'}</p>
+<p>${count(skill.files.length, 'file')}${skill.files.every((file) => file.size !== null) ? `, ${size(skill.files.reduce((sum, file) => sum + (file.size ?? 0), 0))} in total` : ''}. ${skill.scripts.length > 0 ? count(skill.scripts.length, 'script') : 'No scripts were found.'}</p>
+${skill.scripts.length > 0 ? html`<details><summary>Show the ${count(skill.scripts.length, 'script')}</summary><ul class="plain">${skill.scripts.map((path) => html`<li><code>${below(skill, path)}</code></li>`)}</ul></details>` : ''}
 <details><summary>Show files and hashes</summary>${fileTable(skill.files.map((file) => ({ ...file, path: below(skill, file.path) })), 'Files')}</details>
 <p class="hint"><a href="${issueLink(`Catalog entry: ${skill.slug}`, ['What is wrong, or what should be removed?', '', `Skill: ${skill.slug}`, `Commit: ${skill.revision.commit}`, `Digest: ${skill.digest ?? 'unknown'}`])}" rel="noreferrer">Report a wrong entry, or ask for its removal</a>. For a vulnerability, use the <a href="${sitePath(base, 'security')}#report">private route</a>.</p>
 </section>
 </div>
-<aside class="detail-side" aria-labelledby="passport-title">
-<h2 id="passport-title">Skill Passport</h2>
-${facts([
-    ['Skill', html`<bdi>${skill.name}</bdi>`],
-    ['Publisher', source.alias],
-    ['Exact version', refName(skill.revision)],
-    ['Commit', commitLink(source, skill.revision.commit)],
-    ['Version', word(VERSION[skill.versionState])],
-    ['Dependencies', word(NEEDS[dependency.status])],
-    ['Security', word(scan)],
-    ['License', license(skill)],
-    ['Review', word(REVIEW[skill.review?.decision ?? 'none'])],
-    ['Hosts tested', skill.hosts.some((host) => host.evidence !== 'untested') ? skill.hosts.filter((host) => host.evidence !== 'untested').map((host) => HOSTS[host.host]).join(', ') : 'None recorded'],
-  ])}
-<p class="hint"><a href="#provenance">Source, hashes and files</a></p>
+<aside class="detail-side" aria-label="Skill Passport">
+${passport(site, skill)}
 </aside>
 </div>
 </div>`,
@@ -296,6 +295,27 @@ function license(skill: CatalogSkill): Markup {
   if (!skill.license) return word(LICENSE['not-recorded']);
   const { licenses, files, status } = skill.license;
   return html`${licenses.length > 0 ? html`${licenses.join(', ')}. ` : ''}${word(LICENSE[status])}${files.length > 0 ? html` Found in ${files.map((path, i) => html`${i > 0 ? ', ' : ''}<code>${path}</code>`)}.` : ''}`;
+}
+
+/** Lines that say the same thing about different files are counted on one line, and the originals open on demand. */
+function groupedLines(lines: string[]): Markup {
+  const groups = new Map<string, string[]>();
+  for (const line of lines) {
+    const key = line.replace(/Link target \S+/g, 'Link target …');
+    groups.set(key, [...(groups.get(key) ?? []), line]);
+  }
+  return html`<ul class="plain">${[...groups].map(([key, members]) => members.length === 1
+    ? html`<li>${members[0]}</li>`
+    : html`<li><details><summary>${count(members.length, 'line')}: ${key}</summary><ul class="plain">${members.map((line) => html`<li>${line}</li>`)}</ul></details></li>`)}</ul>`;
+}
+
+/** Blockers with the same code are counted on one line, and their messages open on demand. */
+function blockerList(blockers: Array<{ code: string; message: string }>): Markup {
+  const groups = new Map<string, string[]>();
+  for (const blocker of blockers) groups.set(blocker.code, [...(groups.get(blocker.code) ?? []), blocker.message]);
+  return html`<ul class="plain">${[...groups].map(([code, messages]) => messages.length === 1
+    ? html`<li>${messages[0]}</li>`
+    : html`<li><details><summary>${count(messages.length, 'blocker')} of one kind (${code})</summary><ul class="plain">${messages.map((message) => html`<li>${message}</li>`)}</ul></details></li>`)}</ul>`;
 }
 
 function fileTable(files: Array<{ path: string; size: number | null; sha256: string | null; executable?: boolean }>, label: string): Markup {

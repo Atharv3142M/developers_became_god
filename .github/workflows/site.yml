@@ -3,9 +3,9 @@ name: Website
 # Builds and tests the website. It publishes nothing.
 on:
   push:
-    branches: [Website]
+    branches: [website]
   pull_request:
-    branches: [Website]
+    branches: [website]
 
 permissions:
   contents: read

@@ -139,7 +139,7 @@ test('a skill with scripts or an open question is never shown as ready', () => {
     const states = rowBySlug.get(skill.slug)?.states ?? [];
     assert.equal(states.includes('plannable'), skill.attention.length === 0 && skill.scripts.length === 0, skill.slug);
     const page = text(files, `skills/${skill.slug}/index.html`);
-    assert.equal(page.includes('<h3>Nothing recorded blocks a plan</h3>'), states.includes('plannable') && skill.versionState !== 'removed-upstream', skill.slug);
+    assert.equal(page.includes('<h3>No known blocker</h3>'), states.includes('plannable') && skill.versionState !== 'removed-upstream', skill.slug);
     assert.doesNotMatch(page, /Something stops|something stops/, skill.slug);
   }
 });
