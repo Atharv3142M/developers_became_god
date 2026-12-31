@@ -107,6 +107,7 @@ export function securityLists(site: Site): Page[] {
   const flagged = catalog.skills.filter((skill) => ['blocked', 'needs-review'].includes(keys.get(skill.id) as string));
   const risky = catalog.skills.filter((skill) => skill.dependency.status === 'blocked' || skill.dependency.status === 'needs-review');
   const back = crumbs([[sitePath(base, 'security'), 'Security']], 'Full list');
+  const scanned = catalog.skills.filter((skill) => skill.security.length > 0).length;
   return [
     {
       path: 'security/flagged/', section: 'security', title: 'Skills with findings to review or blocked',
@@ -114,7 +115,7 @@ export function securityLists(site: Site): Page[] {
       body: html`<div class="wide">${back}
 <h1>Skills with findings to review or blocked</h1>
 <p class="lead">${count(flagged.length, 'skill')} in this snapshot. A blocked or review state is a reason to read the scan, not a verdict on the skill.</p>
-${flagged.length === 0 ? html`<p class="quiet">No skill in this snapshot is blocked or needs review.</p>` : table(['Skill', 'Source', 'State'], flagged.map((skill) => [html`${skillLink(site, skill.id, skill.name)}`, sourceLink(site, sourceOf(site, skill)), SCAN[keys.get(skill.id) as ScanKey].label]), 'Skills with findings to review or blocked')}
+${flagged.length === 0 ? html`<p class="quiet">${scanned === 0 ? `No skill has a security scan yet: 0 of ${catalog.skills.length} skills have been scanned. That is not a clean result, and it is why no skill is listed here.` : `None of the ${scanned} scanned skills is blocked or needs review.`}</p>` : table(['Skill', 'Source', 'State'], flagged.map((skill) => [html`${skillLink(site, skill.id, skill.name)}`, sourceLink(site, sourceOf(site, skill)), SCAN[keys.get(skill.id) as ScanKey].label]), 'Skills with findings to review or blocked')}
 </div>`,
     },
     {
