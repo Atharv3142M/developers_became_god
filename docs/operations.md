@@ -56,7 +56,7 @@ To check a download: `sha256sum --check SHA256SUMS`.
 
 ## Handle a security report
 
-1. Move it out of public view. Private reporting is [not turned on yet](../SECURITY.md).
+1. Move it out of public view. Reports come in through [GitHub's private reporting](../SECURITY.md).
 2. Write a failing test with a synthetic fixture. Don't add the reporter's sample.
 3. Fix it, and add the case to the [threat model](threat-model.md).
 4. Say in the changelog who is affected and what to do.
