@@ -141,3 +141,31 @@ A complete SkillSpector result is kept for up to 30 days in `~/.cache/dbg-skills
 The normal tests use a fake scanner. `node scripts/security-integration.ts` runs the real one on made-up skills and compares the results with what DBG expects. The **SkillSpector check** workflow does the same on GitHub, once more without a network. Someone has to start it by hand.
 
 Why it works this way is in [decision 5](adr/0005-external-skill-scanner.md).
+
+## Scan the curated catalog
+
+`scripts/scan-security-catalog.ts` runs the built-in checks, and SkillSpector when `--skillspector` is given, on every standalone skill of the pinned curated sources. It writes one report per skill and provider to `dist/security-reports/` (not committed). Reports keep upstream excerpts, so they stay out of git. The public catalog only gets the form described in `src/catalog/security.ts`: provider, state, decision, reasons, counts, path and line of each finding, and dates. Excerpts are dropped.
+
+```sh
+node scripts/scan-security-catalog.ts
+DBG_SKILLSPECTOR=/path/to/skillspector node scripts/scan-security-catalog.ts --skillspector --advisories /path/to/osv
+node scripts/build-catalog.ts --security dist/security-reports --output dist/catalog.json
+```
+
+A stored report is reused only when its closure digest, provider version, provider settings and policy version all match the run. Anything else is scanned again. For SkillSpector the advisory snapshot is not part of the match yet. If you change `--advisories`, delete the SkillSpector reports first.
+
+Sources without a recorded GitHub id are skipped and named in the output, because the scan needs the id that `scripts/check-sources.ts` records.
+
+Scan states the catalog shows:
+
+| State | Meaning |
+|---|---|
+| not scanned | No report for this skill's digest and closure. Nothing is claimed. |
+| incomplete scan | The report is `partial` or `failed`. Some files or checks were not read. |
+| completed scan | The report is `complete`. Its decision still applies. |
+| needs review | Policy found high or medium findings, or an unknown severity result. |
+| blocked | Policy found a critical finding. A later review does not lift it in this catalog. |
+| stale evidence | `expiresAt` has passed. Reports expire 30 days after they finish. |
+| reviewed | A person recorded a review of this digest. The review is shown beside the scan, not in place of it. |
+
+`no-blocking-findings` is not an approval. A skill with no findings is still not guaranteed safe.
