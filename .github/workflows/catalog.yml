@@ -1,0 +1,29 @@
+# Reads the curated sources on GitHub with this job's token and uploads the
+# updated list. Manual only. A person reviews the file before it is merged.
+name: Catalog sources
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: node scripts/check-sources.ts --output "$RUNNER_TEMP/sources.json"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: catalog-sources
+          path: ${{ runner.temp }}/sources.json

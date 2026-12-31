@@ -28,6 +28,8 @@ The installer adds these:
 
 `dbg-skills passport` adds [static checks](docs/skill-passport.md#static-checks) that point at lines worth reading. They are easy to avoid for someone who tries.
 
+`dbg-skills security` can start one outside program, SkillSpector, and only if you install it and ask for it. Nothing else in the installed package starts a program. It is [not in a sandbox](docs/security-scanning.md#before-you-turn-skillspector-on).
+
 ## What it does not tell you
 
 A successful scan means the bytes match the commit. **It does not mean the skill is safe.** Skill text can instruct an agent to do harmful things. Read a skill before you use it.

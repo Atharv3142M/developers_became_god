@@ -6,7 +6,7 @@ DBG has no accounts, no telemetry and no ads. Nobody at the project receives any
 
 | What you use | What leaves your computer |
 | --- | --- |
-| `scan`, `license`, `passport`, `plan`, `check`, and the registry's `ingest` and `intake` | Requests to `api.github.com` and `raw.githubusercontent.com` for the repository you name. GitHub sees your address, and your token if you set `GITHUB_TOKEN`. |
+| `scan`, `license`, `passport`, `explain`, `security`, `plan`, `check`, and the registry's `ingest` and `intake` | Requests to `api.github.com` and `raw.githubusercontent.com` for the repository you name. GitHub sees your address, and your token if you set `GITHUB_TOKEN`. |
 | `apply`, `impact` and `restore` | The same requests, only for files that are not in the local cache. None with `--offline`. |
 | `recommend`, `verify`, `trust`, the local catalog page and the local MCP server | Nothing |
 | The preview plugin | Nothing by itself. Your coding agent handles the conversation under its own terms. |
@@ -15,4 +15,4 @@ DBG writes to the project you run it in, to its cache, to its trust file and to 
 
 ## A hosted catalog
 
-There is none. A hosted MCP server would receive search words, skill ids and version digests, together with the address of the caller. The server in this repository writes no request log. A proxy in front of it might. Before one opens, this page needs the operator's name, a contact, what the proxy logs and for how long.
+There is none. A hosted MCP server would receive search words, skill ids and version digests, together with the address of the caller. The server keeps the address in memory for up to a minute to count requests. It writes no request log unless the operator turns on `DBG_LOG`, which cuts addresses short and leaves out search words. A proxy in front of it might log more. Before one opens, this page needs the operator's name, a contact, what the proxy logs and for how long.

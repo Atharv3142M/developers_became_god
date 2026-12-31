@@ -317,3 +317,25 @@ td > ul.plain { margin: 0; }
 @media print {
   .top, .foot, .filters, .copy, .pager { display: none; }
 }
+
+/* Homepage sections (second pass) */
+.kicker { margin: 0 0 1rem; font-weight: 600; color: var(--quiet); }
+.section { padding-block: 3.5rem; }
+.section .split { padding-block: 0; }
+.agents { list-style: none; margin: 0 0 1rem; padding: 0; border-top: 1px solid var(--line); }
+.agents li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+.agents span { color: var(--quiet); text-align: right; }
+.starters li + li { margin-top: 0.4rem; }
+.explain { margin: 0 0 1rem; }
+.explain div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1rem; padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.explain dt { font-weight: 700; }
+.explain dd { margin: 0; }
+.lead-row p { margin: 0; }
+@media (max-width: 40rem) {
+  .explain div, .agents li { grid-template-columns: minmax(0, 1fr); display: block; }
+  .agents span { text-align: left; display: block; }
+}
+
+/* Targets at least 24 by 24 CSS pixels (WCAG 2.2 2.5.8), including inline chips and links */
+.topics a, .topic-list a, .tag, .pager a, .facet, .skill-links a, .docs-nav a, .foot li a { min-height: 24px; display: inline-flex; align-items: center; }
+.tag { padding-block: 0.1rem; }
