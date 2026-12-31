@@ -5,7 +5,7 @@ import { html, sitePath, type Markup } from '../client/html.js';
 import type { CatalogSkill } from '../../src/catalog/types.ts';
 import { count, NEEDS, PROVIDER_STATE, PROVIDERS, SCAN, SEVERITIES, type ScanKey } from '../client/words.js';
 import { scanKey } from '../model.ts';
-import { command, REPO, skillLink, sourceLink, sourceOf, table, type Page, type Site } from '../ui.ts';
+import { command, crumbs, REPO, skillLink, sourceLink, sourceOf, table, type Page, type Site } from '../ui.ts';
 import { feed } from './catalog.ts';
 
 export function security(site: Site): Page {
@@ -30,7 +30,7 @@ ${table(['Scanner', ...Object.values(PROVIDER_STATE).map((state) => state.label)
       const own = reports.filter((item) => item.report.provider === provider).map((item) => item.report);
       return [PROVIDERS[provider], ...Object.keys(PROVIDER_STATE).map((state) => own.filter((report) => report.state === state).length), ...SEVERITIES.map((severity) => own.reduce((sum, report) => sum + report.counts[severity], 0))];
     }), 'Reports and findings by scanner')}`}
-${flagged.length > 0 ? html`<h3>Skills with something to look at</h3><p class="quiet">${flagged.length > LIST_LIMIT ? `Showing ${LIST_LIMIT} of ${flagged.length}. ` : ''}The scan results of each skill are on its page.</p>${table(['Skill', 'Source', 'State'], flagged.slice(0, LIST_LIMIT).map((skill) => [html`${skillLink(site, skill.id, skill.name)}`, sourceLink(site, sourceOf(site, skill)), SCAN[keys.get(skill.id) as ScanKey].label]), 'Skills with something to look at')}${flagged.length > LIST_LIMIT ? html`<p><a href="${sitePath(site.base, 'explore')}">See all ${flagged.length} in Explore</a>.</p>` : ''}` : ''}
+${flagged.length > 0 ? html`<h3>Skills with something to look at</h3><p class="quiet">${flagged.length > LIST_LIMIT ? `Showing ${LIST_LIMIT} of ${flagged.length}. ` : ''}The scan results of each skill are on its page.</p>${table(['Skill', 'Source', 'State'], flagged.slice(0, LIST_LIMIT).map((skill) => [html`${skillLink(site, skill.id, skill.name)}`, sourceLink(site, sourceOf(site, skill)), SCAN[keys.get(skill.id) as ScanKey].label]), 'Skills with something to look at')}${flagged.length > LIST_LIMIT ? html`<p><a href="${sitePath(site.base, 'security', 'flagged')}">See all ${flagged.length} on their own page</a>.</p>` : ''}` : ''}
 </section>
 <section><h2>Review, freshness and dependency risks</h2>
 ${table(['Evidence', 'Skills', 'What it means'], [
@@ -74,7 +74,7 @@ function dependencyRisks(site: Site): Markup {
   const risky = site.model.catalog.skills.filter((skill) => skill.dependency.status === 'blocked' || skill.dependency.status === 'needs-review');
   if (risky.length === 0) return html`<p class="quiet">No skill in this snapshot has an unanswered dependency question.</p>`;
   const shown = risky.slice(0, LIST_LIMIT);
-  return html`<h3 id="dependency-risks">Dependency risks</h3><p class="quiet">${shown.length < risky.length ? `Showing ${shown.length} of ${risky.length}. ` : ''}Each skill page lists its own mentions.</p>${risky.length > shown.length ? html`<p><a href="${sitePath(site.base, 'explore')}">See all ${risky.length} in Explore</a>.</p>` : ''}${table(['Skill', 'State', 'Open mentions', 'Blockers'], shown.map((skill) => [
+  return html`<h3 id="dependency-risks">Dependency risks</h3><p class="quiet">${shown.length < risky.length ? `Showing ${shown.length} of ${risky.length}. ` : ''}Each skill page lists its own mentions.</p>${risky.length > shown.length ? html`<p><a href="${sitePath(site.base, 'security', 'dependency-risks')}">See all ${risky.length} on their own page</a>.</p>` : ''}${table(['Skill', 'State', 'Open mentions', 'Blockers'], shown.map((skill) => [
     skillLink(site, skill.id, skill.name),
     NEEDS[skill.dependency.status].label,
     String(skill.dependency.unresolved.length),
@@ -92,12 +92,46 @@ function summary(site: Site, keys: Map<string, ScanKey>, reports: Array<{ skill:
   return html`<section class="sec-summary" aria-label="Summary of scans">
 <div class="sec-cells">
 ${cell(`${sitePath(site.base, 'explore')}?scan=complete`, tally('complete'), 'skills with a complete scan and nothing blocking')}
-${cell(`${sitePath(site.base, 'explore')}?scan=needs-review`, tally('needs-review') + tally('blocked'), 'skills with findings to review or blocked')}
+${cell(sitePath(site.base, 'security', 'flagged'), tally('needs-review') + tally('blocked'), 'skills with findings to review or blocked')}
 ${cell(`${sitePath(site.base, 'explore')}?scan=none`, tally('none'), 'skills not scanned')}
 ${cell('#dependency-risks', risks, 'skills whose dependencies stop a plan')}
 </div>
 <p class="quiet">Findings by severity, across all reports: ${bySeverity.map(([severity, n], i) => html`${i > 0 ? ', ' : ''}${n.toLocaleString('en-US')} ${severity}`)}. A clean result is not a claim of safety.</p>
 </section>`;
+}
+
+/** Full lists, one page each, rendered as plain HTML so that they work without JavaScript. */
+export function securityLists(site: Site): Page[] {
+  const { model: { catalog }, base } = site;
+  const keys = new Map(catalog.skills.map((skill) => [skill.id, scanKey(skill, catalog)]));
+  const flagged = catalog.skills.filter((skill) => ['blocked', 'needs-review'].includes(keys.get(skill.id) as string));
+  const risky = catalog.skills.filter((skill) => skill.dependency.status === 'blocked' || skill.dependency.status === 'needs-review');
+  const back = crumbs([[sitePath(base, 'security'), 'Security']], 'Full list');
+  return [
+    {
+      path: 'security/flagged/', section: 'security', title: 'Skills with findings to review or blocked',
+      description: `All ${flagged.length} skills in this snapshot whose security scan is blocked or needs review.`,
+      body: html`<div class="wide">${back}
+<h1>Skills with findings to review or blocked</h1>
+<p class="lead">${count(flagged.length, 'skill')} in this snapshot. A blocked or review state is a reason to read the scan, not a verdict on the skill.</p>
+${flagged.length === 0 ? html`<p class="quiet">No skill in this snapshot is blocked or needs review.</p>` : table(['Skill', 'Source', 'State'], flagged.map((skill) => [html`${skillLink(site, skill.id, skill.name)}`, sourceLink(site, sourceOf(site, skill)), SCAN[keys.get(skill.id) as ScanKey].label]), 'Skills with findings to review or blocked')}
+</div>`,
+    },
+    {
+      path: 'security/dependency-risks/', section: 'security', title: 'Skills with dependency risks',
+      description: `All ${risky.length} skills in this snapshot whose dependency question is unanswered.`,
+      body: html`<div class="wide">${back}
+<h1>Skills with dependency risks</h1>
+<p class="lead">${count(risky.length, 'skill')} in this snapshot ${risky.length === 1 ? 'has' : 'have'} a mention or blocker that nobody has answered. Each skill page lists its own mentions.</p>
+${risky.length === 0 ? html`<p class="quiet">No skill in this snapshot has an unanswered dependency question.</p>` : table(['Skill', 'State', 'Open mentions', 'Blockers'], risky.map((skill) => [
+    skillLink(site, skill.id, skill.name),
+    NEEDS[skill.dependency.status].label,
+    String(skill.dependency.unresolved.length),
+    skill.dependency.blockers.length === 0 ? 'None recorded' : skill.dependency.blockers.map((blocker) => blocker.message).join(' '),
+  ]), 'Skills with dependency risks')}
+</div>`,
+    },
+  ];
 }
 
 export function compare(site: Site): Page {
