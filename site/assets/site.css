@@ -335,3 +335,7 @@ td > ul.plain { margin: 0; }
   .explain div, .agents li { grid-template-columns: minmax(0, 1fr); display: block; }
   .agents span { text-align: left; display: block; }
 }
+
+/* Targets at least 24 by 24 CSS pixels (WCAG 2.2 2.5.8), including inline chips and links */
+.topics a, .topic-list a, .tag, .pager a, .facet, .skill-links a, .docs-nav a, .foot li a { min-height: 24px; display: inline-flex; align-items: center; }
+.tag { padding-block: 0.1rem; }
