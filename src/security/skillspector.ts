@@ -112,6 +112,7 @@ export function skillSpectorProvider(options: SkillSpectorOptions): SecurityProv
       const unavailable = (version: string | null, code: string, message: string) => emptyAnalysis(describe(version, targets), 'unavailable', [{ code, message }], startedAt);
       if (!options.command) return unavailable(null, 'not-installed', 'SkillSpector was not found. Run "dbg-skills security status".');
       const version = await skillSpectorVersion(options.command, Math.min(timeoutMs, 30_000), signal);
+      if (signal?.aborted) return emptyAnalysis(describe(version, targets), 'failed', [{ code: 'aborted', message: 'The analysis was stopped.' }], startedAt);
       if (version === null) return unavailable(null, 'not-working', 'SkillSpector did not report a version.');
       if (version !== SKILLSPECTOR_VERSION) return unavailable(version, 'unsupported-version', `SkillSpector ${version} is not supported. DBG was checked with ${SKILLSPECTOR_VERSION} only.`);
       const provider = describe(version, targets);
@@ -123,7 +124,9 @@ export function skillSpectorProvider(options: SkillSpectorOptions): SecurityProv
         return emptyAnalysis(provider, 'failed', [reasonOf(error)], startedAt);
       }
       const key = { closureDigest: closure.subject.closureDigest, provider, advisories: advisories?.record ?? null };
-      const known = await options.cache?.get(key);
+      // Without a digest, two different closures would share one key.
+      const cache = closure.subject.closureDigest === null ? null : options.cache;
+      const known = await cache?.get(key);
       if (known) return known;
 
       const deadline = Date.now() + timeoutMs;
@@ -144,13 +147,14 @@ export function skillSpectorProvider(options: SkillSpectorOptions): SecurityProv
             break;
           }
         }
-        failure ??= await tamperedWith(stage, advisories);
+        // Checked after a failure as well, because earlier results of this run may still be used.
+        failure = (await tamperedWith(stage, advisories)) ?? failure;
         if (failure && (results.length === 0 || TRUST_LOST.has(failure.reason.code))) {
           return emptyAnalysis({ ...provider, usedModel: failure.usedModel }, 'failed', [failure.reason], startedAt);
         }
         return combine(provider, closure.files, targets, results, failure, advisories, startedAt);
       });
-      if (analysis.state === 'complete') await options.cache?.put(key, analysis);
+      if (analysis.state === 'complete') await cache?.put(key, analysis);
       return analysis;
     },
   };

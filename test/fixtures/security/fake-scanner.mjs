@@ -91,6 +91,7 @@ switch (mode) {
   case 'secrets': issues.push(issue(first, 'LOW', { finding: 'token = "ghp_abcdefghijklmnopqrstuvwx" \u202eabc', explanation: `Bearer abcdefghijklmnop ${'long '.repeat(200)}` })); break;
   case 'many': for (let i = 0; i < 1_200; i += 1) issues.push(issue(first, i === 1_199 ? 'HIGH' : 'LOW', { location: { file: first, start_line: i + 1 } })); break;
   case 'changes-files': chmodSync(join(root, first), 0o600); writeFileSync(join(root, first), 'changed'); break;
+  case 'changes-and-fails': chmodSync(join(root, first), 0o600); writeFileSync(join(root, first), 'changed'); process.exit(2); break;
   // The first folder works, the next one does not.
   case 'second-fails': if (readFileSync(log, 'utf8').trim().split('\n').length > 1) process.exit(2); else { issues.push(issue(first, 'CRITICAL')); code = 1; } break;
 }
