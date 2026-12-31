@@ -244,12 +244,17 @@ try {
     assert.deepEqual(await snapshot(one), {});
   });
 
-  await check('reads a repository: scan, license, passport', async () => {
+  await check('reads a repository: scan, license, passport, security', async () => {
     const scan = await expect(one, 0, 'scan', REPO, '--ref', 'main');
     assert.equal(JSON.parse(scan.out).schemaVersion, 'dbg.scan/v1');
     assert.equal((await expect(one, 0, 'scan', REPO, '--ref', 'main')).out, scan.out, 'two scans differ');
     assert.equal(JSON.parse((await expect(one, 0, 'license', REPO, '--ref', 'main')).out).schemaVersion, 'dbg.license/v1');
     assert.equal(JSON.parse((await expect(one, 0, 'passport', REPO, '--ref', 'main', '--skill', 'debug', '--json')).out).schemaVersion, 'dbg.passport/v1');
+    const reports = JSON.parse((await expect(one, 0, 'security', REPO, '--ref', 'main', '--skill', 'debug', '--recipe', recipe, '--provider', 'native', '--json')).out);
+    assert.deepEqual(reports.map((item: { schemaVersion: string }) => item.schemaVersion), ['dbg.security/v1']);
+    // 0 when the optional scanner is on this machine's PATH, 3 when it is not.
+    const status = await run(one, ['security', 'status', '--json']);
+    assert.equal(status.code, JSON.parse(status.out).state === 'ready' ? 0 : 3, status.out + status.err);
     assert.deepEqual(await snapshot(one), {});
   });
 
@@ -259,6 +264,7 @@ try {
     await refuse(one, 'conflict', 'init');
     await expect(one, 3, 'plan', REPO, '--ref', 'main', '--skill', 'debug');
     const before = await snapshot(one);
+    await expect(one, 0, 'explain', REPO, '--ref', 'main', '--skill', 'debug', '--recipe', recipe, '--json');
     const planned = await expect(one, 0, 'plan', REPO, '--ref', 'main', '--skill', 'debug', '--recipe', recipe, '--output', planFile('install'), '--json');
     assert.equal(JSON.parse(planned.out).operations.length, 4);
     await expect(one, 0, 'impact', planFile('install'));
