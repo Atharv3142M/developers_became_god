@@ -114,6 +114,7 @@ export async function loadSets(): Promise<Record<string, Task[]>> {
     'tune-extra': await readTasks('tune-extra'),
     'test': tasks.filter((task) => task.split === 'test'),
     'held-out-2': await readTasks('held-out-2'),
+    'held-out-3': await readTasks('held-out-3'),
   };
 }
 

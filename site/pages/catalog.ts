@@ -5,8 +5,8 @@ import { html, sitePath, type Markup } from '../client/html.js';
 import { facetList, pager, skillRow, sortOptions } from '../client/rows.js';
 import { parseState, search } from '../client/search.js';
 import { CHANGE, count, HOSTS, LICENSE, needsLabel, SCAN } from '../client/words.js';
-import { scanKey } from '../model.ts';
-import { commitLink, crumbs, day, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
+import { planCommand, scanKey, skillArgument } from '../model.ts';
+import { command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
 
 export function searchForm(site: Site, { value = '', big = false } = {}): Markup {
   return html`<form class="search${big ? ' search--big' : ''}" role="search" action="${sitePath(site.base, 'explore')}" method="get">
@@ -38,6 +38,8 @@ export function home(site: Site): Page {
   const starters = catalog.skills.filter((skill) => skill.review?.decision === 'approved-standalone' && skill.attention.length === 0);
   const recent = catalog.changes.filter((change) => change.at !== null).slice(0, 4);
   const categories = [...model.topics].sort((a, b) => b[1].skills.length - a[1].skills.length || (a[0] < b[0] ? -1 : 1)).slice(0, 10);
+  const first = starters[0] ?? catalog.skills.find((skill) => skill.attention.length === 0);
+  const plan = first ? planCommand(sourceOf(site, first), first.revision.commit, [skillArgument(first, model)]) : null;
   const coverage: Array<[label: string, n: number]> = [
     ['Source read completely', counts.completeScans], ['License text found', licensed], ['Security scan completed', counts.securityComplete], ['Reviewed by a person', counts.reviewed], ['Tested in a coding agent', tested],
   ];
@@ -48,7 +50,7 @@ export function home(site: Site): Page {
     body: html`<section class="hero wide">
 <div class="hero-text">
 <h1>Know what a skill needs before you install it</h1>
-<p class="lead">Search ${count(counts.skills, 'coding-agent skill')}. Each one is pinned to a commit, with its dependencies, license evidence and scan results.</p>
+<p class="lead">Search ${site.distinct ? html`${count(site.distinct.listed, 'listing', 'listings')}, which hold ${count(site.distinct.distinct, 'distinct skill')}` : count(counts.skills, 'coding-agent skill')}. Each one is pinned to a commit, with its dependencies, license evidence and scan results.</p>
 ${searchForm(site, { big: true })}
 <p class="hint">Or <a href="${sitePath(base, 'explore')}">browse all ${count(counts.skills, 'skill')}</a>, or <a href="${sitePath(base, 'packs')}">${count(counts.packs, 'pack')}</a>.</p>
 </div>
@@ -71,6 +73,7 @@ ${searchForm(site, { big: true })}
     return html`<tr><th scope="row">${skillLink(site, skill.id, skill.name)}<span class="path quiet">${skill.path}</span>${skill.attention.length > 0 ? html`<span class="flag">Needs attention</span>` : ''}</th><td>${sourceLink(site, sourceOf(site, skill))}</td><td><code>${version}</code></td><td>${license}</td><td>${needsLabel(skill.dependency.status, skill.dependency.requires.length)}</td><td>${SCAN[scan].label}</td></tr>`;
   })}</tbody>
 </table></div>
+<p class="hint">What the states mean. <strong>Mention not reviewed</strong>: the skill names another skill that nobody has reviewed yet. <strong>Needs no other skill</strong>: it runs alone. <strong>No scan recorded</strong>: no security scan has finished for this version.</p>
 <p><a href="${sitePath(base, 'explore')}">Browse all ${count(counts.skills, 'skill')}</a></p>
 </section>
 <section class="wide start">
@@ -81,7 +84,8 @@ ${starters.length === 0 ? html`<p class="quiet">None of the skills has a recorde
 </div>
 <div>
 <h2>Install from the command line</h2>
-<p>Run <code>dbg-skills</code> from a clone. It shows the plan first, then makes the change only when you apply it. <a href="${sitePath(base, 'docs')}">Get started</a></p>
+<p><code>dbg-skills</code> shows the plan first, then makes the change only when you apply it. <a href="${sitePath(base, 'docs')}">Get started</a></p>
+${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .\ndbg-skills init${plan ? `\n${plan}\ndbg-skills apply plan.json` : ''}`, 'Copy commands')}
 </div>
 </section>
 <section class="band"><div class="wide split">
