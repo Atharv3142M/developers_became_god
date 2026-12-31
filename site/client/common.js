@@ -32,6 +32,10 @@ status.setAttribute('role', 'status');
 document.body.append(status);
 
 document.addEventListener('click', async (event) => {
+  if (event.target instanceof Element && event.target.closest('[data-palette-open]')) {
+    openPalette();
+    return;
+  }
   const copy = event.target instanceof Element ? event.target.closest('[data-copy]') : null;
   if (!copy) return;
   const label = copy.dataset.label ?? copy.textContent;
@@ -66,6 +70,11 @@ document.addEventListener('click', (event) => {
 });
 
 document.addEventListener('keydown', (event) => {
+  if (event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    openPalette();
+    return;
+  }
   if (event.key === 'Escape' && menu?.open) {
     menu.open = false;
     menu.querySelector('summary').focus();
@@ -73,8 +82,18 @@ document.addEventListener('keydown', (event) => {
   if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
   const search = document.querySelector('#q');
-  if (!search) return;
+  // Pages without a search box open the command palette instead.
+  if (!search) {
+    event.preventDefault();
+    openPalette();
+    return;
+  }
   event.preventDefault();
   search.focus();
   search.select();
 });
+
+// The palette loads the first time it is needed.
+function openPalette() {
+  import('./palette.js').then((palette) => palette.open());
+}
