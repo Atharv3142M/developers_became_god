@@ -22,8 +22,8 @@ export interface Limits {
   lead: number;
 }
 
-/** Chosen with the `tune` tasks only (docs/evaluation.md). */
-export const LIMITS: Limits = { strength: 1.5, lead: 1.15 };
+/** Chosen with the `tune` and `tune-extra` tasks only (docs/evaluation.md). */
+export const LIMITS: Limits = { strength: 1.4, lead: 1.1 };
 export const MIN_WORDS = 2;
 
 export interface Decision {

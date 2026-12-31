@@ -7,8 +7,8 @@
  */
 export const TOPICS: Record<string, string[]> = {
   // Finding and fixing problems
-  debugging: ['debug', 'diagnose', 'troubleshoot', 'investigate', 'root cause', 'track down', 'stack trace', 'reproduce', 'crash', 'hang', 'exception', 'broken', 'broke', 'stopped working', 'error message', 'typeerror', 'segfault', 'flaky', 'intermittent', 'go wrong'],
-  failure: ['fail', 'failure', 'broken', 'break', 'broke', 'crash', 'bug', 'error', 'exception', 'throws', 'regression', 'stopped working', 'hang', 'typeerror', 'segfault', 'flaky', 'undefined', 'null pointer', 'freeze'],
+  debugging: ['debug', 'diagnose', 'troubleshoot', 'investigate', 'root cause', 'track down', 'stack trace', 'reproduce', 'hang', 'exception', 'broken', 'broke', 'stopped working', 'error message', 'typeerror', 'segfault', 'flaky', 'intermittent', 'go wrong'],
+  failure: ['fail', 'failure', 'broken', 'break', 'broke', 'crash', 'bug', 'error', 'exception', 'throws', 'regression', 'stopped working', 'hang', 'typeerror', 'segfault', 'flaky', 'undefined', 'freeze'],
   performance: ['performance', 'slow', 'fast', 'faster', 'speed', 'latency', 'optimize', 'profiling', 'bottleneck', 'lag', 'sluggish', 'load', 'web vitals', 'lighthouse', 'janky', 'jank', 'stutter', 'seconds', 'timeout', 'memory leak'],
   observability: ['observability', 'monitoring', 'logging', 'logs', 'metrics', 'tracing', 'alerting', 'telemetry', 'instrumentation', 'opentelemetry', 'prometheus', 'grafana', 'sentry', 'datadog', 'log line', 'trace id'],
   // Writing and checking code

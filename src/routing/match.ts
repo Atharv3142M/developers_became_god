@@ -103,22 +103,25 @@ export function rankByFields(task: string, skills: readonly Rankable[]): Ranked[
   };
   return documents
     .map((item) => {
-      const hits = new Map<string, { word: string; score: number; plain: boolean }>();
+      const hits = new Map<string, number>();
+      const matched: string[] = [];
+      let solid = 0;
       for (const token of wanted) {
-        const exact = value(token.stem, item) * (everyday.has(token.stem) ? EVERYDAY_WEIGHT : 1);
-        let best = { key: token.stem, score: exact };
+        const plain = everyday.has(token.stem);
+        let best = { key: token.stem, score: value(token.stem, item) * (plain ? EVERYDAY_WEIGHT : 1) };
         for (const topic of token.topics) {
           const score = RELATED * value(`#${topic}`, item);
           if (score > best.score) best = { key: `#${topic}`, score };
         }
-        // Two words of one topic are one piece of evidence.
-        if (best.score > (hits.get(best.key)?.score ?? 0)) hits.set(best.key, { word: token.word, score: best.score, plain: everyday.has(token.stem) });
+        if (best.score === 0) continue;
+        matched.push(token.word);
+        // A phrase or a technical word says as much as two other words.
+        if (!plain) solid += token.word.includes(' ') || technical.has(token.stem) ? 2 : 1;
+        // Two words of one topic add its weight once.
+        hits.set(best.key, Math.max(best.score, hits.get(best.key) ?? 0));
       }
-      // A phrase or a technical word says as much as two other words.
-      const solid = [...hits.values()].reduce((sum, hit) => sum + (hit.plain ? 0 : hit.word.includes(' ') || technical.has(stem(hit.word)) ? 2 : 1), 0);
-      const score = [...hits.values()].reduce((sum, hit) => sum + hit.score, 0) * (solid < 2 ? THIN : 1);
-      const matched = new Set([...hits.values()].map((hit) => hit.word));
-      return { id: item.id, score: Math.round(score * 1000) / 1000, matched: wanted.map((token) => token.word).filter((word) => matched.has(word)), clear: [...matched].some((word) => technical.has(stem(word))) };
+      const score = [...hits.values()].reduce((sum, hit) => sum + hit, 0) * (solid < 2 ? THIN : 1);
+      return { id: item.id, score: Math.round(score * 1000) / 1000, matched, clear: matched.some((word) => technical.has(stem(word))) };
     })
     .filter((item) => item.matched.length > 0)
     .sort((a, b) => b.score - a.score || compareStrings(a.id, b.id));
