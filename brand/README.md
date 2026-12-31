@@ -4,18 +4,18 @@ Status: **provisional.** The mark is the **Pinned D**, refined from round 2. Ath
 
 ## The mark
 
-A D monogram with an outlined amber pin inside its counter. The pin is a commit node: a pinned commit sits inside the name.
+A D monogram with an amber pin centred in its counter, with rounded corners that match the bowl. The pin is a commit node: a pinned commit sits inside the name.
 
-- Light: page `#fbfbfa`, ink `#1d2025`, amber pin `#fca311` with a 2-unit ink outline, which lifts the pin's edge contrast on the light page.
-- Dark: page `#0f1113`, ink `#ebe8e1`, amber pin `#f2b35a`, no outline.
+- Light: page `#fbfbfa`, ink `#1d2025`, amber pin `#fca311`. The counter's clear gap (about 5 units on every side) separates the pin from the letter, so no outline is needed.
+- Dark: page `#0f1113`, ink `#ebe8e1`, amber pin `#f2b35a`.
 - Type: Atkinson Hyperlegible Next. Atkinson Hyperlegible Mono is for commands and hashes only.
 - Amber is the only accent. Nothing is green.
 
 ## Refinements considered
 
-- `refinements/r1-larger-pin-ring.svg`: **chosen.** The pin is larger and outlined on light. It holds at 16 px and keeps the D's silhouette.
-- `refinements/r2-amber-knockout.svg`: rejected. An amber D with a knocked-out pin loses the pin entirely, and reads as a plain D.
-- `refinements/r3-pin-on-stem.svg`: rejected. The stem makes the letter read as an E or C.
+- `refinements/a-centred-pin.svg`: **chosen.** The pin is centred in the counter with an even gap and matched corners. It holds at 16 px and keeps the D's silhouette.
+- `refinements/b-stem-pin.svg`: rejected. The pin crosses into the stem and reads as a block stuck on the letter.
+- `refinements/c-bowl-segment.svg`: rejected. The pin sits in the bowl and protrudes past the edge, and it disappears in one colour.
 
 ## Single source
 
@@ -41,7 +41,7 @@ All geometry and colours are in `source/mark.json`. To change the mark, edit tha
 
 Tested at 16, 24, 32 and 48 px on light, dark and mono. The D holds at every size, and the pin is visible at 24 px and up. At 16 px the pin is a small square, so use the favicon tile there.
 
-The amber pin is about 2:1 against the light page. The outline is there to carry the edge. The letter itself carries the identity, so do not rely on the pin alone to convey meaning.
+The amber pin is about 2:1 against the light page. It is a detail, not the identity: the D carries the identity, so do not rely on the pin alone to convey meaning. In one colour, the counter gap keeps the pin separate from the letter.
 
 ## Visual similarity check (not a trademark clearance)
 
