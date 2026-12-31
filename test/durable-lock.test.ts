@@ -193,27 +193,40 @@ test('a lock file that holds null is refused as malformed, not as a crash', asyn
   }
 });
 
-test('a live owner that is busy and refusing new connections keeps its lock', async () => {
+test('a live owner that is blocked, with a fresh heartbeat, keeps its lock against contenders', async () => {
   const dir = await folder();
   const { connect } = await import('node:net');
   const sockets: import('node:net').Socket[] = [];
   const owner = join(import.meta.dirname, 'support', 'lock-owner.ts');
-  const busy = spawn(process.execPath, [owner, 'busy', join(dir, 'apply.lock'), '15000'], { stdio: 'pipe' });
+  const path = join(dir, 'apply.lock');
+  const busy = spawn(process.execPath, [owner, 'busy', path, '20000'], { stdio: 'pipe' });
   try {
     await new Promise((resolve) => busy.stdout.once('data', resolve));
-    const path = join(dir, 'apply.lock');
     const { endpoint } = JSON.parse(await readFile(path, 'utf8')) as { endpoint: string };
-    // Many clients connect and keep their connections, as a crowd of contenders would.
-    // Each one either connects or fails; none may make a live owner look gone.
-    await Promise.all(
+    const heartbeatAge = async () => Date.now() - Number(await readFile(`${path}.heartbeat`, 'utf8'));
+    // Each probe opens 60 connections, keeps the ones that connect, and records each outcome.
+    const outcomes = { connected: 0, timedOut: 0, ENOENT: 0, other: 0 };
+    const probe = () => Promise.all(
       Array.from({ length: 60 }, () => new Promise<void>((resolve) => {
         const socket = connect(endpoint);
-        socket.once('connect', () => { sockets.push(socket); resolve(); });
-        socket.once('error', () => resolve());
-        socket.setTimeout(2_000, () => { socket.destroy(); resolve(); });
+        socket.once('connect', () => { outcomes.connected += 1; sockets.push(socket); resolve(); });
+        socket.once('error', (error) => {
+          const code = (error as NodeJS.ErrnoException).code;
+          if (code === 'ENOENT') outcomes.ENOENT += 1; else outcomes.other += 1;
+          resolve();
+        });
+        socket.setTimeout(2_000, () => { outcomes.timedOut += 1; socket.destroy(); resolve(); });
       })),
     );
-    await assert.rejects(acquireLock(path, 'this project'), /Another process is using this project/);
+    for (let round = 0; round < 4; round += 1) {
+      await probe();
+      // The owner must still be blocked at every probe, not finished and released.
+      assert.ok(await heartbeatAge() < 1_000, `probe ${round}: the owner should be blocked, with a fresh heartbeat`);
+      // A contender must be refused while the owner is blocked.
+      await assert.rejects(acquireLock(path, 'this project'), /Another process is using this project/, `probe ${round}`);
+    }
+    if (process.platform === 'win32') assert.equal(outcomes.ENOENT, 0, `ENOENT while busy: ${JSON.stringify(outcomes)}`);
+    assert.ok(await heartbeatAge() < 1_000, 'the owner must still be blocked at the end');
   } finally {
     for (const socket of sockets) socket.destroy();
     busy.kill();
