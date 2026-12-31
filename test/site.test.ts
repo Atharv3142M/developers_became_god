@@ -341,8 +341,20 @@ test('only a real, public build is offered to search engines', async () => {
   for (const hidden of ['terms', 'privacy', '404']) assert.ok(!map.includes(hidden), hidden);
   assert.match(text(site.files, 'index.html'), /<link rel="canonical" href="https:\/\/example\.org\/some\/base\/">/);
   assert.doesNotMatch(text(site.files, 'index.html'), /noindex/);
-  assert.match(text(site.files, 'terms/index.html'), /noindex/);
   assert.equal(files.has('sitemap.xml'), false);
+});
+
+test('the default build has no privacy or terms page and no link to one', async () => {
+  const real: Catalog = { ...syntheticCatalog(), data: 'registry' };
+  const site = await build(real, { base, origin: 'https://example.org', indexable: true });
+  for (const name of site.files.keys()) assert.doesNotMatch(name, /^(privacy|terms)(\/|\.html)/, name);
+  for (const [name, bytes] of site.files) {
+    if (!/\.(html|json|xml|txt)$/.test(name)) continue;
+    assert.doesNotMatch(Buffer.from(bytes).toString('utf8'), /(?:privacy|terms)\/|href="[^"]*\/(?:privacy|terms)"/, name);
+  }
+  const off = await build(real, { base, origin: 'https://example.org', indexable: true, legalPages: true });
+  assert.match(text(off.files, 'terms/index.html'), /noindex/);
+  assert.match(text(off.files, 'privacy/index.html'), /noindex/);
 });
 
 test('a build replaces its own folder and nothing else', async () => {

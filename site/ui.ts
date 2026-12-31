@@ -16,6 +16,8 @@ export interface Site {
   origin: string | null;
   /** Search engines may list the pages. Never for made-up data. */
   indexable: boolean;
+  /** Whether the privacy and terms pages are built. Off until the owner approves their text. */
+  legal: boolean;
   /** SHA-256 of the snapshot's bytes. */
   snapshot: string;
   /** Folders whose names change with their content. */
@@ -38,6 +40,9 @@ export interface Page {
 export const NAV: Array<[section: string, label: string]> = [
   ['explore', 'Explore'], ['packs', 'Packs'], ['security', 'Security'], ['docs', 'Docs'],
 ];
+
+/** Pages whose text the owner has not approved. They are built only with the legal option. */
+export const LEGAL_PAGES = ['privacy', 'terms'];
 
 const FOOTER: Array<[title: string, links: Array<[path: string, label: string]>]> = [
   ['Catalog', [['explore', 'Explore skills'], ['packs', 'Packs'], ['sources', 'Sources'], ['topics', 'Topics'], ['changes', 'Changes'], ['compare', 'Compare']]],
@@ -116,7 +121,7 @@ ${page.body}
 <p><a href="${REPO}">Source code on GitHub</a>, Apache-2.0. Skills keep their own licenses.</p>
 <p><a href="${REPO}/issues">Get support on GitHub Issues</a>. Report a vulnerability <a href="${REPO}/security/advisories/new">privately</a>.</p>
 </div>
-${FOOTER.map(([heading, links]) => html`<nav aria-label="${heading}"><h2>${heading}</h2><ul>${links.map(([path, label]) => html`<li><a href="${sitePath(base, path)}">${label}</a></li>`)}</ul></nav>`)}
+${FOOTER.map(([heading, links]) => html`<nav aria-label="${heading}"><h2>${heading}</h2><ul>${links.filter(([path]) => site.legal || !LEGAL_PAGES.includes(path)).map(([path, label]) => html`<li><a href="${sitePath(base, path)}">${label}</a></li>`)}</ul></nav>`)}
 </div>
 </footer>
 </body>
