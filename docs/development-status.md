@@ -25,7 +25,7 @@ Updated 2026-12-31. Pull request descriptions hold the test output for each chan
 - `dbg-skills impact`, `dbg-skills verify` and the verify action (#21).
 - `dbg-skills registry intake` and `withdraw`, and a faster search (#22).
 - `dbg-skills mcp`, a read-only MCP server for the local catalog (#23).
-- HTTP mode for that server, a separate plugin for a hosted catalog, a draft icon and a privacy draft (#24).
+- HTTP mode for that server, a separate plugin for a hosted catalog, the Pinned D icon and a privacy draft (#24).
 - Format rules and schemas, runbooks, an offline lifecycle demo, a release check and draft release notes (#18).
 - Notices, a provenance audit and version 1.0.0-rc.1 in every manifest (#25).
 - Seven installer fixes, and the shared types for a public catalog and for security reports (#26).
