@@ -73,7 +73,7 @@ ${searchForm(site, { big: true })}
     return html`<tr><th scope="row">${skillLink(site, skill.id, skill.name)}<span class="path quiet">${skill.path}</span>${skill.attention.length > 0 ? html`<span class="flag">Needs attention</span>` : ''}</th><td>${sourceLink(site, sourceOf(site, skill))}</td><td><code>${version}</code></td><td>${license}</td><td>${needsLabel(skill.dependency.status, skill.dependency.requires.length)}</td><td>${SCAN[scan].label}</td></tr>`;
   })}</tbody>
 </table></div>
-<p class="hint">What the states mean. <strong>Mention not reviewed</strong>: the skill names another skill that nobody has reviewed yet. <strong>Needs no other skill</strong>: it runs alone. <strong>Not scanned</strong>: nobody has recorded a security scan of this version.</p>
+<p class="hint">What the states mean. <strong>Mentions another skill</strong>: the skill names another skill, and nobody has checked whether it is needed. <strong>None needed</strong>: it runs alone. <strong>Not scanned</strong>: nobody has recorded a security scan of this version.</p>
 <p><a href="${sitePath(base, 'explore')}">Browse all ${count(counts.skills, 'skill')}</a></p>
 </section>
 <section class="wide start">
@@ -170,6 +170,7 @@ export function topics(site: Site): Page {
     body: html`<div class="wide">
 <h1>Topics</h1>
 <p class="lead">A skill gets a topic when its name or description uses certain words. That helps with browsing. It says nothing about quality.</p>
+<dl class="stat-strip"><div><dt>Topics</dt><dd>${model.topics.size}</dd></div><div><dt>Skills with a topic</dt><dd>${model.catalog.skills.filter((skill) => skill.topics.length > 0).length}</dd></div><div><dt>Skills without one</dt><dd>${model.catalog.skills.filter((skill) => skill.topics.length === 0).length}</dd></div></dl>
 <ul class="topic-list">${[...model.topics].map(([name, topic]) => html`<li><a href="${sitePath(base, 'topics', topic.slug)}">${name}</a><span>${count(topic.skills.length, 'skill')}</span></li>`)}</ul>
 ${noTopic(site)}
 </div>`,
@@ -216,6 +217,14 @@ ${short && !change.at ? '' : html`<p class="quiet">${change.at ? day(change.at, 
   })}</ol>`;
 }
 
+/** How many recorded changes there are of each kind, from the snapshot. Only kinds that occur are shown. */
+function changeCounts(changes: CatalogChange[]): Markup {
+  const kinds = new Map<string, number>();
+  for (const change of changes) kinds.set(change.type, (kinds.get(change.type) ?? 0) + 1);
+  if (kinds.size === 0) return html``;
+  return html`<dl class="stat-strip">${[...kinds].map(([type, n]) => html`<div><dt>${CHANGE[type as keyof typeof CHANGE] ?? type}</dt><dd>${n}</dd></div>`)}</dl>`;
+}
+
 export function changes(site: Site): Page {
   const { catalog } = site.model;
   return {
@@ -224,6 +233,7 @@ export function changes(site: Site): Page {
     body: html`<div class="wide">
 <h1>Changes</h1>
 <p class="lead">What the catalog recorded, newest first. An update is held back when its place in the history can’t be proven or when it was read only partly.</p>
+${changeCounts(catalog.changes)}
 ${feed(site, catalog.changes)}
 </div>`,
   };
