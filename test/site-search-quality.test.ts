@@ -1,0 +1,48 @@
+// Search quality checks. The made-up catalog always runs. The checks on the
+// real snapshot run only where `catalog/catalog.json` exists, which is after
+// the catalog pull request merges, and they are skipped, not passed, before then.
+
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { buildModel, readCatalog } from '../site/model.ts';
+import { parseState, search, suggest } from '../site/client/search.js';
+import { syntheticCatalog } from './fixtures/site/synthetic.ts';
+
+const find = (rows: ReturnType<typeof buildModel>['rows'], q: string) => search(rows, parseState(new URLSearchParams({ q })));
+
+test('a name used twice in one source is marked, so its rows can show the folder', () => {
+  const catalog = structuredClone(syntheticCatalog());
+  const first = catalog.skills[0];
+  catalog.skills.push({ ...structuredClone(first), slug: `${first.slug}-copy-folder` } as (typeof catalog.skills)[number]);
+  const { rows } = buildModel(catalog as ReturnType<typeof syntheticCatalog>);
+  const twins = rows.filter((row) => row.name === first.name && row.source.slug === rows[0].source.slug);
+  assert.equal(twins.length, 2, 'the fixture has the twin');
+  assert.ok(twins.every((row) => row.ambiguous));
+  assert.equal(rows.filter((row) => row.ambiguous).length, 2, 'only the twins are marked');
+});
+
+const real = fileURLToPath(new URL('../catalog/catalog.json', import.meta.url));
+const present = existsSync(real);
+
+test('the real snapshot: the expected skill is first, typos still find it, and nonsense finds nothing', { skip: present ? false : 'no snapshot in this branch yet' }, () => {
+  const { rows } = buildModel(readCatalog(readFileSync(real, 'utf8')));
+  const top = (q: string, n = 1) => find(rows, q).items.slice(0, n).map((row) => row.name);
+  assert.equal(top('tdd')[0], 'tdd');
+  assert.equal(top('vercel')[0], 'vercel-deploy');
+  assert.equal(top('git worktrees')[0], 'using-git-worktrees');
+  assert.equal(top('test driven')[0], 'test-driven-development');
+  assert.equal(top('writing plans')[0], 'writing-plans');
+  assert.ok(top('debuging', 3).includes('debugging-and-error-recovery'), 'a one-letter typo keeps the skill in the top three');
+  assert.equal(find(rows, 'xyzzyqq').total, 0);
+  assert.equal(find(rows, 'write a changelog').total, 0, 'every word has to match, so this finds nothing rather than guessing');
+  assert.ok(find(rows, 'obra').total >= 10, 'a publisher name finds its skills');
+  assert.ok(find(rows, 'obra').items.slice(0, 5).every((row) => row.source.alias.startsWith('obra/')), 'the first results are that publisher');
+});
+
+test('suggestions on the real snapshot never invent a skill', { skip: present ? false : 'no snapshot in this branch yet' }, () => {
+  const { rows } = buildModel(readCatalog(readFileSync(real, 'utf8')));
+  const known = new Set(rows.map((row) => row.slug));
+  for (const q of ['trace', 'plan', 'secur']) for (const row of suggest(rows, q).skills) assert.ok(known.has(row.slug));
+});

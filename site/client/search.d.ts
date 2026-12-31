@@ -20,6 +20,8 @@ export interface Row {
   slug: string;
   name: string;
   description: string | null;
+  /** The same name appears more than once in its source, so the folder is shown. */
+  ambiguous: boolean;
   source: { slug: string; alias: string; stars: number | null; checkedAt: string | null };
   topics: string[];
   pack: string | null;

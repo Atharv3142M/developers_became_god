@@ -58,19 +58,23 @@ export const STATES = Object.keys(STATE_TEXT);
 const BUILD_FRESHNESS = ['stale', 'check-unknown'];
 
 export function decode(meta, rows, now = Date.now()) {
+  // A name used twice in one source (two folders, one skill each) is marked, so both rows can say where they are.
+  const named = new Map();
+  for (const [, name, , source] of rows) named.set(`${source}|${name}`, (named.get(`${source}|${name}`) ?? 0) + 1);
   return rows.map(([slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, states, scan, changed, evidence, commit]) => {
     const checked = freshnessAt(meta.sources[source][3] ?? null, now);
     const shown = checked === 'stale' ? 'stale' : checked === 'unknown' ? 'check-unknown' : null;
     const names = states.map((at) => STATES[at]).filter((state) => !BUILD_FRESHNESS.includes(state));
-    return decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit }, shown ? [...names, shown] : names);
+    return decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, ambiguous: (named.get(`${source}|${name}`) ?? 0) > 1 }, shown ? [...names, shown] : names);
   });
 }
 
-function decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit }, states) {
+function decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, ambiguous }, states) {
   return {
     slug,
     name,
     description,
+    ambiguous,
     source: { slug: meta.sources[source][0], alias: meta.sources[source][1], stars: meta.sources[source][2], checkedAt: meta.sources[source][3] ?? null },
     topics: topics.map((at) => meta.topics[at]),
     pack: pack < 0 ? null : meta.packs[pack],
