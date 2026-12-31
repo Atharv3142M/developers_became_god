@@ -12,7 +12,7 @@ The public catalog needs a website that is fast, cheap to host and safe with tex
 - No framework, bundler or CSS tool. Pages are TypeScript functions that Node.js runs directly. The browser scripts are plain modules.
 - One `html` helper makes all markup, in the build and in the browser. It escapes every value. Links from a snapshot may lead only to `https://github.com/`.
 - Search runs in the browser on a compact index, split into files of 2,000 skills.
-- The website lives on the branch `Website`, apart from `main`. The owner asked for that. `main` is merged into `Website`, never the other way round.
+- The website lives on the branch `website`, apart from `main`. The owner asked for that. `main` is merged into `website`, never the other way round.
 
 ## Alternatives
 
