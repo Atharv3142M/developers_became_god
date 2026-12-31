@@ -133,7 +133,7 @@ ${table(['Tool', 'Answers'], [
     plain('privacy', 'Privacy', 'A draft of the DBG privacy text.', html`
 <p class="note"><strong>Draft.</strong> The project’s owner has not approved this text, and no lawyer has read it.</p>
 <h2>This website</h2><p>It has no accounts, ads, analytics or cookies, and loads nothing from other sites. Search runs in your browser, but the words you look for become part of the page’s address. The web host receives them when that page loads. Your choice of light or dark colours is stored in your browser.</p>
-<p>The company that hosts the site will see your network address, as with any website. No host has been chosen, so its name and its logs are missing here.</p>
+<p>The company that hosts the site will see your network address, as with any website. The site is hosted on GitHub Pages, so GitHub’s own privacy statement covers its logs.</p>
 <h2>The command</h2><p><code>dbg-skills</code> sends nothing to the project. Commands that read a repository contact GitHub, which then sees your network address, and your token if you set one. ${doc('docs/privacy.md', 'The full table')} lists each command.</p>`, true),
     plain('terms', 'Terms', 'A placeholder for the DBG terms of use.', html`
 <p class="note"><strong>Draft.</strong> There are no approved terms yet. The owner has to supply them, with the name and address of whoever runs the site.</p>
