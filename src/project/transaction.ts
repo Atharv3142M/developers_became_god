@@ -150,12 +150,21 @@ async function exclusive<T>(context: ApplyContext, work: (recovered: boolean) =>
   }
   const lock = await acquireLock(join(root, STATE_DIR, 'apply.lock'), 'this project');
   try {
+    // A write killed before its rename leaves a temporary file. No journal exists yet, so clear it here.
+    await removeTemporaries(join(root, STATE_DIR), '.gitignore');
     // Keeps this machine's state out of version control without editing the user's files.
     if ((await readProjectFile(root, `${STATE_DIR}/.gitignore`)) === null) await writeFileAtomic(join(root, STATE_DIR, '.gitignore'), '*\n');
     const recovered = await finishInterrupted(root);
     return await work(recovered);
   } finally {
     await lock.release();
+  }
+}
+
+/** Removes only the temporary files that `writeFileAtomic` names after `target`, in `dir`. */
+async function removeTemporaries(dir: string, target: string): Promise<void> {
+  for (const name of await readdir(dir).catch(() => [])) {
+    if (isTemporaryFor(name, target)) await rm(join(dir, name), { force: true });
   }
 }
 
@@ -266,7 +275,7 @@ async function finishInterrupted(root: string, step: (name: string) => void = ()
   for (const path of [...journal.operations.map((item) => item.path), LOCK_FILE, JOURNAL, PREVIOUS]) {
     const parent = dirname(path);
     const target = basename(path);
-    for (const name of await readdir(join(root, parent)).catch(() => [])) if (isTemporaryFor(name, target)) await rm(join(root, parent, name), { force: true });
+    await removeTemporaries(join(root, parent), target);
   }
 
   const committed = (await readProjectFile(root, LOCK_FILE)) === journal.newLock && !(failed && journal.oldLock === journal.newLock);

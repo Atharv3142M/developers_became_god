@@ -77,6 +77,14 @@ async function snapshot(root: string): Promise<Record<string, string>> {
   return out;
 }
 
+/** Leftover temporary files that a killed write can leave in the project or its state folder. */
+async function temporaryFiles(root: string): Promise<string[]> {
+  const found: string[] = [];
+  for (const dir of [root, join(root, '.dbg-skills')]) {
+    for (const name of await readdir(dir).catch(() => [])) if (name.endsWith('.tmp')) found.push(name);
+  }
+  return found.sort();
+}
 const codes = (plan: ProjectPlan) => plan.blockers.map((item) => item.code);
 
 // ---------------------------------------------------------------------------
@@ -434,6 +442,7 @@ test('a process killed at any step leaves the old state or the new state', async
       const interrupted = await readdir(join(root, '.dbg-skills')).then((names) => names.includes('journal.json'));
       if (interrupted) await assert.rejects(plan({ kind: 'sync' }), /interrupted/);
       assert.equal(await recover(context), interrupted);
+      assert.deepEqual(await temporaryFiles(root), [], `${mode} stopped at step ${step} left a temporary file`);
       const state = await snapshot(root);
       const finished = JSON.stringify(state) === JSON.stringify(to);
       if (!finished) assert.deepEqual(state, from, `${mode} stopped at step ${step}`);
@@ -557,4 +566,14 @@ test('a file name cannot pose as another type, and printed text shows hidden cha
   }
   assert.doesNotMatch(written.join(''), /\u202e/);
   assert.match(written.join(''), /x\\u\{202e\}gnp\.sh/);
+});
+
+test('recover removes a temporary file that a killed write left in the state folder', async () => {
+  const { root, context } = await setup({ hosts: ['claude-code'] });
+  await mkdir(join(root, '.dbg-skills'));
+  // A killed writeFileAtomic leaves its sibling temporary file, and no journal exists yet.
+  const leftover = join(root, '.dbg-skills', '.gitignore.0123456789ab.tmp');
+  await writeFile(leftover, '*\n');
+  assert.equal(await recover(context), false, 'nothing was interrupted');
+  await assert.rejects(stat(leftover), { code: 'ENOENT' }, 'the temporary file of our own is removed');
 });
