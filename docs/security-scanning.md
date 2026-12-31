@@ -1,0 +1,117 @@
+# Security scanning · `dbg.security/v1`
+
+`dbg-skills security` looks for dangerous patterns in one skill and everything it needs, at one commit. It never runs the skill.
+
+```sh
+dbg-skills security <owner/name> --ref <ref> --skill <name|path>
+dbg-skills security <owner/name> --ref <ref> --skill <name|path> --provider all --output reports.json
+```
+
+**No result means that a skill is safe.** Both scanners look for known patterns. They miss new ones, and they also report harmless text, such as a guide that quotes an attack.
+
+| Provider | What it is |
+| --- | --- |
+| `native` | DBG's own [static checks](skill-passport.md#static-checks). The default. Nothing to install. |
+| `skillspector` | [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector), a separate program that you install. NVIDIA does not endorse DBG. |
+| `all` | Both, with one report each. |
+
+## Before you turn SkillSpector on
+
+- **It is not in a sandbox.** It runs with your rights, reads files that a stranger wrote, and could reach your files and network. DBG stops it after five minutes or too much output. DBG does not limit memory or processor use. See [how to limit it](#limit-what-the-scanner-can-do).
+- It is 75 Python packages, about 223 MB.
+- DBG was tried with it on Linux only.
+
+## Install SkillSpector
+
+DBG supports version 2.14.0 with Python 3.12 to 3.15, and never installs it for you. From a clone of this repository, this checks the hash of every package:
+
+```sh
+python3 -m venv skillspector-env
+skillspector-env/bin/pip install --require-hashes --only-binary :all: -r test/fixtures/security/skillspector-2.14.0.lock.txt
+export DBG_SKILLSPECTOR="$PWD/skillspector-env/bin/skillspector"
+dbg-skills security status
+```
+
+Without a clone, `pip install --only-binary :all: skillspector==2.14.0` works too, but pip then picks the versions of the other packages. On Windows the folder is `Scripts` instead of `bin`.
+
+`DBG_SKILLSPECTOR` must be a full path. Without it, DBG looks for `skillspector` in `PATH`.
+
+## Limit what the scanner can do
+
+On Linux, a small wrapper cuts off the network and limits memory and processor time. Save it as a file, make it executable and point `DBG_SKILLSPECTOR` at it:
+
+```sh
+#!/bin/sh
+ulimit -v 4194304  # KiB of memory
+ulimit -t 120      # seconds of processor time
+exec unshare --user --map-root-user --net -- /full/path/to/skillspector-env/bin/skillspector "$@"
+```
+
+Full scans of the five test skills gave the same report ids with and without it. The scanner can still read and change your files. Some systems, such as Ubuntu 24.04 with its default settings, may not let a normal user run `unshare` this way. The scan then ends as `unavailable`.
+
+## What leaves your computer
+
+DBG downloads the skill from GitHub. SkillSpector gets a private copy of those files, which is deleted afterwards. DBG turns off its language model and its online lookup, and passes on none of your environment variables, so no key or token reaches it that way.
+
+## Known vulnerabilities in dependencies
+
+SkillSpector can compare the packages that a skill names with a local copy of the [OSV](https://osv.dev) database. Without one, the report says `not-checked`.
+
+```sh
+mkdir -p osv/PyPI osv/npm
+curl -fR -o osv/PyPI/all.zip https://osv-vulnerabilities.storage.googleapis.com/PyPI/all.zip
+curl -fR -o osv/npm/all.zip https://osv-vulnerabilities.storage.googleapis.com/npm/all.zip
+dbg-skills security <owner/name> --ref <ref> --skill <name|path> --provider skillspector --advisories osv
+```
+
+The age comes from the date of the file, which `-R` keeps from the server. After 14 days the lookup counts as partial. Download the files again. Only PyPI was tried with the real scanner.
+
+## Read the result
+
+| `state` | Meaning |
+| --- | --- |
+| `complete` | Every file was analyzed and the output made sense. |
+| `partial` | Something was left out. `reasons` and `scope.omitted` say what. |
+| `failed` | It ran and gave nothing that can be trusted. |
+| `unavailable` | It is not installed, does not work or has another version. |
+
+| `policy.decision` | When | Exit code |
+| --- | --- | --- |
+| `blocked` | A critical finding, a severity DBG does not know, or a skill that can't be put together | 3 |
+| `needs-review` | A high or medium finding, or any state but `complete` | 3 |
+| `no-blocking-findings` | Nothing of the above. **This is not an approval.** | 0 |
+
+Exit code 1 is an error and 2 is wrong usage. With `all`, the exit code is 0 only when every report has `no-blocking-findings`.
+
+`dbg-skills plan` and `dbg-skills apply` don't read these reports yet. The scanner's own recommendation is under `upstream`, and DBG does not act on it. Findings that the scanner set aside stay visible under `suppressed`.
+
+Excerpts are short and lose text that looks like a secret. That is a guess, so read a report before you share it.
+
+## Accept a finding
+
+A person can accept one finding in one exact version. Pass the file with `--exceptions`:
+
+```json
+{
+  "schemaVersion": "dbg.security-exceptions/v1",
+  "exceptions": [
+    {
+      "provider": "skillspector",
+      "rule": "SC2",
+      "closureDigest": "sha256:<64 digits, from subject.closureDigest>",
+      "path": "skills/example/SKILL.md",
+      "reason": "The command is quoted as a bad example.",
+      "reviewedBy": "your name",
+      "expires": "2027-03-31"
+    }
+  ]
+}
+```
+
+It covers every finding of that rule in that file. It ends when the `expires` day starts in UTC, at most 366 days ahead, or when any file of the skill changes. The finding stays in the report, and an accepted critical finding still needs a review.
+
+## Stored results
+
+A complete SkillSpector result is kept for up to 30 days in `~/.cache/dbg-skills/security`, or in the `security` folder of `DBG_CACHE_DIR`. A change to the files, options or advisory snapshot starts a new scan. The policy and your exceptions are applied again each time.
+
+Why it works this way is in [decision 5](adr/0005-external-skill-scanner.md).
