@@ -41,7 +41,7 @@ export const NAV: Array<[section: string, label: string]> = [
 
 const FOOTER: Array<[title: string, links: Array<[path: string, label: string]>]> = [
   ['Catalog', [['explore', 'Explore skills'], ['packs', 'Packs'], ['sources', 'Sources'], ['topics', 'Topics'], ['changes', 'Changes'], ['compare', 'Compare']]],
-  ['Use it', [['docs', 'Quickstart'], ['docs/cli', 'Commands'], ['docs/api', 'Read API'], ['docs/mcp', 'MCP server'], ['docs/faq', 'Questions']]],
+  ['Use it', [['docs/get-started', 'Get started'], ['docs/cli', 'Commands'], ['docs/api', 'Read API'], ['docs/mcp', 'MCP server'], ['docs/faq', 'Questions']]],
   ['Project', [['security', 'Security'], ['roadmap', 'Roadmap'], ['contribute', 'Contribute'], ['contact', 'Contact'], ['privacy', 'Privacy (draft)'], ['terms', 'Terms (draft)'], ['notices', 'Notices']]],
 ];
 
