@@ -1,6 +1,7 @@
 // Attacks on the project lifecycle that test/project.test.ts does not cover.
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { link, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -153,4 +154,11 @@ test('recovery removes a half-written lock, and nothing with a similar name', as
   await writeFile(join(root, 'dbg-skills.lock.json.backup.tmp'), 'mine');
   assert.equal(await recover(context), true);
   assert.deepEqual((await readdir(root)).filter((name) => name.endsWith('.tmp')), ['dbg-skills.lock.json.backup.tmp']);
+});
+
+test('--version prints only the version', async () => {
+  const run = (...args: string[]) => spawnSync(process.execPath, [join(import.meta.dirname, '../src/cli.ts'), ...args], { encoding: 'utf8' });
+  const { version } = JSON.parse(await readFile(join(import.meta.dirname, '../package.json'), 'utf8'));
+  assert.equal(run('--version').stdout, `${version}\n`);
+  assert.equal(run('--version', 'extra').status, 2);
 });

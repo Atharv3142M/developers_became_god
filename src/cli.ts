@@ -16,7 +16,7 @@ import { ScanError, toSafeError } from './scanner/errors.ts';
 import { collectLicenseEvidence } from './scanner/license.ts';
 import { scanRepository, serializeScan } from './scanner/scan.ts';
 import { TRUST_USAGE, trustMain } from './trust/cli.ts';
-import type { Recipe, ScanResult, SourceProvider } from './scanner/types.ts';
+import { SCANNER_VERSION, type Recipe, type ScanResult, type SourceProvider } from './scanner/types.ts';
 
 const USAGE = `Usage: dbg-skills scan <owner/name> --ref <branch|tag|sha> [options]
 
@@ -50,6 +50,8 @@ ${TRUST_USAGE}
 
 Registry commands: dbg-skills registry --help
 
+Usage: dbg-skills --version
+
 Usage: dbg-skills mcp [--data <dir>] [--port <n> [--public-host <name>]]
 
 A read-only MCP server over stdin and stdout, for the local catalog. A host
@@ -59,6 +61,10 @@ such as Claude Code or Codex starts it. With --port it answers HTTP on
 Set GITHUB_TOKEN to raise the GitHub API rate limit.`;
 
 export async function main(argv: string[], provider?: SourceProvider): Promise<number> {
+  if (argv.length === 1 && argv[0] === '--version') {
+    process.stdout.write(`${SCANNER_VERSION}\n`);
+    return 0;
+  }
   if (argv[0] === 'registry') return registryMain(argv.slice(1));
   if (argv[0] === 'trust') return trustMain(argv.slice(1));
   if (PROJECT_COMMANDS.includes(argv[0]) && !argv.includes('--help') && !argv.includes('-h')) return projectMain(argv, provider);

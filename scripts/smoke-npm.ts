@@ -234,6 +234,11 @@ try {
   const one = await project();
   const committed = ['dbg-skills.json', 'dbg-skills.lock.json'];
 
+  await check('prints the version of the package', async () => {
+    const { version } = JSON.parse(await readFile(join(installed, 'package.json'), 'utf8'));
+    assert.equal((await expect(one, 0, '--version')).out, `${version}\n`);
+  });
+
   await check('wrong usage ends with 2', async () => {
     for (const args of [[], ['nonsense'], ['scan'], ['plan'], ['plan', REPO], ['apply'], ['list', '--offline'], ['plan', '--sync', '--nonsense'], ['recommend'], ['mcp', 'extra']]) await expect(one, 2, ...args);
     assert.deepEqual(await snapshot(one), {});
