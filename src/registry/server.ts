@@ -1,5 +1,5 @@
-// Local read API and catalog page. GET only, and only on a loopback address:
-// it has no TLS, authentication or rate limits.
+// Read API and catalog page. GET only, without sign-in. It listens on a loopback
+// address. Behind a TLS proxy it needs a public name, and then has limits too.
 // Upstream text is returned as JSON data and rendered with textContent in the
 // page; no upstream Markdown is ever turned into HTML.
 
@@ -7,6 +7,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkListen, Gate, timeouts, type GateOptions } from '../mcp/gate.ts';
 import { ScanError } from '../scanner/errors.ts';
 import { listingDigest, sha256Hex } from '../scanner/hash.ts';
 import { KNOWN_IDS, LICENSE_STATUSES } from '../scanner/license.ts';
@@ -24,44 +25,67 @@ const ASSETS: Record<string, { file: string; type: string }> = {
 };
 
 const MAX_URL_LENGTH = 4096;
+const MAX_ANSWER = 16 * 1024 * 1024;
 const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
 
-export interface ServeOptions {
+export interface ServeOptions extends GateOptions {
   port?: number;
+  /** The address to listen on. More than loopback needs `publicHost`. */
   host?: string;
   /** Root used to resolve try-it paths. Defaults to this repository. */
   repoRoot?: string;
 }
 
-export async function startServer(registry: Registry, options: ServeOptions = {}): Promise<{ server: Server; url: string }> {
+/** Takes a registry, or a function that gives the current catalog for each request. */
+export async function startServer(registry: Registry | (() => Promise<CatalogQuery>), options: ServeOptions = {}): Promise<{ server: Server; url: string; close: (graceMs?: number) => Promise<void> }> {
   const host = options.host ?? '127.0.0.1';
-  if (!LOOPBACK.has(host)) throw new ScanError('invalid-input', 'The local registry serves loopback addresses only: 127.0.0.1, ::1 or localhost.');
-  const query = new CatalogQuery(registry);
-  const repoRoot = options.repoRoot ?? REPO_ROOT;
-  const server = createServer((req, res) => {
-    handle(query, repoRoot, req, res).catch((error: unknown) => {
+  if (options.publicHost === undefined && !LOOPBACK.has(host)) throw new ScanError('invalid-input', 'The local registry serves loopback addresses only: 127.0.0.1, ::1 or localhost.');
+  checkListen(host, options.publicHost);
+  const isPublic = options.publicHost !== undefined;
+  const gate = new Gate({ ...(isPublic ? { requestsPerMinute: 1_200, maxConcurrent: 100 } : {}), ...options });
+  const fixed = typeof registry === 'function' ? null : new CatalogQuery(registry);
+  const current = typeof registry === 'function' ? registry : async () => fixed as CatalogQuery;
+  // The steps name folders on this machine, which only its own user may see.
+  const repoRoot = isPublic ? null : options.repoRoot ?? REPO_ROOT;
+  const server = createServer(timeouts(options), (req, res) => {
+    const answer = async (): Promise<void> => {
+      if (gate.closing) res.setHeader('connection', 'close');
+      if (await gate.health(req, res, current)) return;
+      gate.watch(req, res, { route: ASSETS[(req.url ?? '').split('?')[0]] ? 'page' : req.url?.startsWith('/v1/') ? 'api' : 'other' });
+      const refused = gate.knownHost(req) ? gate.refuse(req) : null;
+      if (refused) {
+        res.setHeader('retry-after', refused.retryAfter);
+        return send(req, res, refused.status, { error: { code: refused.status === 429 ? 'rate-limited' : 'busy', message: refused.message } });
+      }
+      await handle(current, gate, repoRoot, req, res);
+    };
+    answer().catch((error: unknown) => {
       if (error instanceof ScanError && error.code === 'invalid-input') return send(req, res, 400, { error: { code: error.code, message: error.message } });
       if (error instanceof ScanError && error.code === 'conflict') return send(req, res, 409, { error: { code: error.code, message: error.message } });
       send(req, res, 500, { error: { code: 'internal', message: 'The registry could not answer.' } });
     });
   });
+  if (isPublic) {
+    server.maxConnections = 200;
+    server.timeout = 30_000;
+  }
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(options.port ?? 4173, host, () => resolve());
   });
   const address = server.address();
   const port = typeof address === 'object' && address ? address.port : options.port;
-  return { server, url: `http://${host === '::1' ? '[::1]' : host}:${port}/` };
+  return { server, url: `http://${host.includes(':') ? `[${host}]` : host}:${port}/`, close: (graceMs) => gate.close(server, graceMs) };
 }
 
-async function handle(query: CatalogQuery, repoRoot: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+async function handle(current: () => Promise<CatalogQuery>, gate: Gate, repoRoot: string | null, req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('allow', 'GET, HEAD');
     return send(req, res, 405, { error: { code: 'method-not-allowed', message: 'The registry API is read-only.' } });
   }
   // A website that rebinds its own name to 127.0.0.1 still sends that name here.
-  if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(req.headers.host ?? '')) {
-    return send(req, res, 403, { error: { code: 'forbidden-host', message: 'The registry answers only to a loopback host name.' } });
+  if (!gate.knownHost(req)) {
+    return send(req, res, 403, { error: { code: 'forbidden-host', message: gate.publicHost ? 'Unknown host.' : 'The registry answers only to a loopback host name.' } });
   }
   const target = req.url ?? '/';
   if (!target.startsWith('/') || target.length > MAX_URL_LENGTH) throw new ScanError('invalid-input', 'Malformed or oversized request URL.');
@@ -76,6 +100,7 @@ async function handle(query: CatalogQuery, repoRoot: string, req: IncomingMessag
   const parts = url.pathname.split('/').filter(Boolean);
   if (parts[0] !== 'v1') return send(req, res, 404, notFound('route'));
   const params = url.searchParams;
+  const query = await current();
 
   // GET /v1/search?q=&kind=&source=&host=&dependency=&license=&licenseStatus=&limit=&cursor=
   if (parts.length === 2 && parts[1] === 'search') {
@@ -105,7 +130,7 @@ async function handle(query: CatalogQuery, repoRoot: string, req: IncomingMessag
     }
     const skill = query.skill(id);
     if (!skill) return send(req, res, 404, notFound('skill'));
-    return send(req, res, 200, { ...skill, tryIt: await tryItFor(skill.reviewRecord, skill.digest, repoRoot) });
+    return send(req, res, 200, { ...skill, tryIt: repoRoot === null ? null : await tryItFor(skill.reviewRecord, skill.digest, repoRoot) });
   }
   // GET /v1/packages/{id}
   if (parts.length === 3 && parts[1] === 'packages') {
@@ -216,7 +241,11 @@ function securityHeaders(): Record<string, string> {
 
 function send(req: IncomingMessage, res: ServerResponse, status: number, body: unknown): void {
   if (res.headersSent) return;
-  const text = `${JSON.stringify(body, null, 2)}\n`;
+  let text = `${JSON.stringify(body, null, 2)}\n`;
+  if (text.length > MAX_ANSWER) {
+    status = 500;
+    text = `${JSON.stringify({ error: { code: 'too-large', message: 'The answer is too large. Ask for less.' } }, null, 2)}\n`;
+  }
   const headers: Record<string, string> = { ...securityHeaders(), 'cache-control': status === 200 ? 'no-cache' : 'no-store' };
   if (status === 200) {
     headers.etag = `"${sha256Hex(text).slice(0, 32)}"`;
