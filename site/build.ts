@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { buildModel, readCatalog, readDistinct, scanKey } from './model.ts';
 import { docsIndex } from './docs-index.ts';
 import { changes, explore, home, topicPages, topics } from './pages/catalog.ts';
-import { compare, security } from './pages/security.ts';
+import { compare, security, securityLists } from './pages/security.ts';
 import { skillPages } from './pages/skill.ts';
 import { packPages, packs, sourcePages, sources } from './pages/sources.ts';
 import { textPages } from './pages/text.ts';
@@ -32,6 +32,8 @@ export interface BuildOptions {
   origin?: string | null;
   /** Lets search engines list the site. */
   indexable?: boolean;
+  /** Builds the privacy and terms pages. Off by default, until the owner approves their text. */
+  legalPages?: boolean;
 }
 
 export type Files = Map<string, Uint8Array>;
@@ -77,15 +79,15 @@ export async function buildSite(options: BuildOptions): Promise<{ files: Files; 
   data.push(['index.json', JSON.stringify({ ...model.meta, chunks })]);
   for (const skill of catalog.skills) data.push([`skills/${skill.slug}.json`, JSON.stringify({ ...skill, sourceAlias: model.sources.get(skill.source)?.alias, scan: scanKey(skill, catalog) })]);
   // The search index for the docs. It is part of the data, so it changes the folder name when a page changes.
-  const probe: Site = { model, distinct, base, origin, indexable: options.indexable ?? false, snapshot: '', assets, data: '' };
+  const probe: Site = { model, distinct, base, origin, indexable: options.indexable ?? false, legal: options.legalPages ?? false, snapshot: '', assets, data: '' };
   data.push(['docs.json', JSON.stringify(docsIndex(textPages(probe, options.notices.replaceAll('\r\n', '\n'))))]);
   const folder = `data-${fingerprint(data.flat())}`;
   for (const [name, text] of data) put(`${folder}/${name}`, text);
 
-  const site: Site = { model, distinct, base, origin, indexable: options.indexable ?? false, snapshot: createHash('sha256').update(options.catalog).digest('hex'), assets, data: folder };
+  const site: Site = { model, distinct, base, origin, indexable: options.indexable ?? false, legal: options.legalPages ?? false, snapshot: createHash('sha256').update(options.catalog).digest('hex'), assets, data: folder };
   const pages = [
     home(site), explore(site), ...skillPages(site), packs(site), ...packPages(site), sources(site), ...sourcePages(site), topics(site), ...topicPages(site),
-    changes(site), compare(site), security(site), ...textPages(site, options.notices.replaceAll('\r\n', '\n')),
+    changes(site), compare(site), security(site), ...securityLists(site), ...textPages(site, options.notices.replaceAll('\r\n', '\n')),
   ];
   for (const page of pages) put(page.path === '' || page.path.endsWith('/') ? `${page.path}index.html` : page.path, renderPage(site, page));
 

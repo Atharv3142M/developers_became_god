@@ -12,10 +12,14 @@ async function json(url) {
 
 export const dataUrl = (path) => `${document.documentElement.dataset.index}${path}`;
 
+/** How many listings the index holds before copies are merged. Set when it loads. */
+export let listedCount = 0;
+
 export function loadIndex() {
   loading ??= (async () => {
     const meta = await json(dataUrl('index.json'));
     if (meta.version !== INDEX_VERSION) throw new Error('The index has another version.');
+    listedCount = meta.skills;
     const parts = await Promise.all(meta.chunks.map((name) => json(dataUrl(name))));
     return decode(meta, parts.flat());
   })();

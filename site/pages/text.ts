@@ -2,7 +2,7 @@
 
 import { html, sitePath, type Markup, type Renderable } from '../client/html.js';
 import { HOSTS } from '../client/words.js';
-import { code, command, REPO, table, type Page, type Site } from '../ui.ts';
+import { code, command, LEGAL_PAGES, REPO, table, type Page, type Site } from '../ui.ts';
 
 const doc = (file: string, label: string): Markup => html`<a href="${REPO}/blob/main/${file}">${label}</a>`;
 
@@ -239,6 +239,6 @@ ${command(`git clone ${REPO}\ncd developers_became_god\ngit checkout <tag or com
 <form class="search" role="search" action="${sitePath(base, 'explore')}" method="get"><label for="q">Search skills</label><div class="search-row"><input id="q" name="q" type="search" maxlength="200" autocomplete="off"><button type="submit">Search</button></div></form>
 <p><a href="${base}">Go to the home page</a> or <a href="${sitePath(base, 'explore')}">look through all skills</a>.</p></div>`,
     },
-  ];
+  ].filter((page) => site.legal || !LEGAL_PAGES.includes(page.path.replace(/\/$/, '')));
 }
 

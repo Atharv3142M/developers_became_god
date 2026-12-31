@@ -9,9 +9,11 @@ import { MARKER, serveSite, writeSite } from '../scripts/build-site.ts';
 import { buildSite, CHUNK, weigh, type Files } from '../site/build.ts';
 import { githubUrl, html } from '../site/client/html.js';
 import { freshnessAt } from '../site/client/freshness.js';
-import { decode, near, parseState, search, suggest, terms, toParams, typos, type IndexMeta, type IndexRow } from '../site/client/search.js';
+import { decode, near, OVERALL_STATES, parseState, search, suggest, terms, toParams, typos, type IndexMeta, type IndexRow } from '../site/client/search.js';
 import * as words from '../site/client/words.js';
-import { buildModel, planCommand, readCatalog, readDistinct, scanKey } from '../site/model.ts';
+import { buildModel, overallKey, planCommand, readCatalog, readDistinct, scanKey } from '../site/model.ts';
+import { readiness } from '../site/passport.ts';
+import { skillRow } from '../site/client/rows.js';
 import { COMMANDS } from '../site/pages/text.ts';
 import type { Catalog, CatalogSecurity } from '../src/catalog/types.ts';
 import { syntheticCatalog } from './fixtures/site/synthetic.ts';
@@ -139,7 +141,7 @@ test('a skill with scripts or an open question is never shown as ready', () => {
     const states = rowBySlug.get(skill.slug)?.states ?? [];
     assert.equal(states.includes('plannable'), skill.attention.length === 0 && skill.scripts.length === 0, skill.slug);
     const page = text(files, `skills/${skill.slug}/index.html`);
-    assert.equal(page.includes('<h3>Nothing recorded blocks a plan</h3>'), states.includes('plannable') && skill.versionState !== 'removed-upstream', skill.slug);
+    assert.equal(page.includes('<h3>No known blocker</h3>'), states.includes('plannable') && skill.versionState !== 'removed-upstream', skill.slug);
     assert.doesNotMatch(page, /Something stops|something stops/, skill.slug);
   }
 });
@@ -299,7 +301,7 @@ test('the freshness filter follows the visitor\'s date, not the build\'s', () =>
   for (const row of dated) assert.ok(row.states.includes('stale'), row.slug);
   const undated = old.filter((row) => row.source.checkedAt === null);
   for (const row of undated) assert.ok(row.states.includes('check-unknown') && !row.states.includes('stale'), row.slug);
-  assert.equal(search(old, parseState(new URLSearchParams('state=stale'))).total, old.length - undated.length);
+  assert.equal(search(old, parseState(new URLSearchParams('review=stale'))).total, old.length - undated.length);
 });
 
 test('a large index is split, stays complete and stays small', async () => {
@@ -339,8 +341,20 @@ test('only a real, public build is offered to search engines', async () => {
   for (const hidden of ['terms', 'privacy', '404']) assert.ok(!map.includes(hidden), hidden);
   assert.match(text(site.files, 'index.html'), /<link rel="canonical" href="https:\/\/example\.org\/some\/base\/">/);
   assert.doesNotMatch(text(site.files, 'index.html'), /noindex/);
-  assert.match(text(site.files, 'terms/index.html'), /noindex/);
   assert.equal(files.has('sitemap.xml'), false);
+});
+
+test('the default build has no privacy or terms page and no link to one', async () => {
+  const real: Catalog = { ...syntheticCatalog(), data: 'registry' };
+  const site = await build(real, { base, origin: 'https://example.org', indexable: true });
+  for (const name of site.files.keys()) assert.doesNotMatch(name, /^(privacy|terms)(\/|\.html)/, name);
+  for (const [name, bytes] of site.files) {
+    if (!/\.(html|json|xml|txt)$/.test(name)) continue;
+    assert.doesNotMatch(Buffer.from(bytes).toString('utf8'), /(?:privacy|terms)\/|href="[^"]*\/(?:privacy|terms)"/, name);
+  }
+  const off = await build(real, { base, origin: 'https://example.org', indexable: true, legalPages: true });
+  assert.match(text(off.files, 'terms/index.html'), /noindex/);
+  assert.match(text(off.files, 'privacy/index.html'), /noindex/);
 });
 
 test('a build replaces its own folder and nothing else', async () => {
@@ -410,4 +424,65 @@ test('the distinct count is shown only when duplicates.json belongs to the snaps
   assert.deepEqual(distinct && { listed: distinct.listed, distinct: distinct.distinct, groups: distinct.groups }, { listed: catalog.skills.length, distinct: catalog.skills.length - 1, groups: 1 });
   assert.equal(distinct?.copies.get(first.id), 1, 'the main copy lists one other location');
   assert.equal(distinct?.copies.get(second.id), -1, 'the other copy is hidden');
+});
+
+test('the home page and the topic lists count distinct skills the same way', async () => {
+  const { readFile: read } = await import('node:fs/promises');
+  const { buildModel, distinctIn, readCatalog, readDistinct } = await import('../site/model.ts');
+  const catalog = readCatalog(await read(join(ROOT, 'site', 'catalog.json'), 'utf8'));
+  const distinct = readDistinct(await read(join(ROOT, 'site', 'duplicates.json'), 'utf8'), catalog);
+  assert.ok(distinct, 'the bundled duplicates file must match the bundled snapshot');
+  const model = buildModel(catalog, distinct.copies);
+  assert.equal(distinctIn(model, catalog.skills).length, distinct.distinct);
+  for (const [, topic] of model.topics) {
+    const shown = distinctIn(model, topic.skills).length;
+    assert.ok(shown <= topic.skills.length, 'a topic never counts more than its listings');
+  }
+});
+
+const scanRowMarkup = (row: object, options: object = {}) => String(skillRow(row as never, '/', options as never));
+
+test('a row shows its scan state only once a skill has a complete scan', () => {
+  const { rows } = buildModel(syntheticCatalog());
+  const [row] = rows;
+  const unscanned = { ...row, scan: 'none' };
+  const complete = { ...row, scan: 'complete' };
+
+  // Until one listed skill has a complete scan, rows look as they did before.
+  assert.doesNotMatch(scanRowMarkup(unscanned), /<dt>Scan<\/dt>/);
+  // Once one exists, every row says its state, including "Not scanned".
+  assert.match(scanRowMarkup(unscanned, { scanned: true }), /<dt>Scan<\/dt>[\s\S]*Not scanned/);
+  // A complete scan is named as nothing blocking, never as safe.
+  const shown = scanRowMarkup(complete, { scanned: true });
+  assert.match(shown, /Nothing blocking found/);
+  assert.doesNotMatch(shown, />safe</i);
+});
+
+test('every skill has exactly one overall state, and the Explore filter agrees with the Passport verdict', () => {
+  const catalog = syntheticCatalog();
+  const { rows } = buildModel(catalog);
+  const counts = new Map<string, number>(OVERALL_STATES.map((state) => [state, 0]));
+  for (const row of rows) {
+    const found = row.states.filter((state) => OVERALL_STATES.includes(state));
+    assert.equal(found.length, 1, `${row.slug} has ${found.length} overall states`);
+    counts.set(found[0], (counts.get(found[0]) ?? 0) + 1);
+  }
+  const total = [...counts.values()].reduce((sum, n) => sum + n, 0);
+  assert.equal(total, rows.length, 'the three counts add up to every distinct skill');
+  assert.ok((counts.get('blocked') ?? 0) > 0, 'the fixture has a blocked skill, so Blocked is counted');
+
+  for (const skill of catalog.skills) {
+    const scan = scanKey(skill, catalog);
+    assert.equal(overallKey(skill, scan), readiness(skill, scan).key, skill.slug);
+  }
+});
+
+test('a needs-review notice and a blocked notice never share a style', async () => {
+  const css = await readFile(join(ROOT, 'site', 'assets', 'site.css'), 'utf8');
+  const rule = (name: string) => (css.match(new RegExp(`\\.${name} \\{[^}]*\\}`)) ?? [''])[0];
+  const blocked = rule('skill-blocked');
+  const review = rule('skill-review');
+  assert.ok(blocked.includes('var(--bad)'), 'a blocked notice is red');
+  assert.ok(review.includes('var(--amber)'), 'a needs-review notice is amber');
+  assert.ok(!review.includes('var(--bad)'), 'red is only for Blocked');
 });

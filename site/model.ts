@@ -4,6 +4,7 @@
 
 import { CATALOG_SCHEMA_VERSION, type Catalog, type CatalogPack, type CatalogSkill, type CatalogSource } from '../src/catalog/types.ts';
 import { inspectCommand as sharedInspect, planCommand as sharedPlan } from './client/commands.js';
+import { overallOf } from './client/status.js';
 import { decode, hostValues, INDEX_VERSION, STATES, type IndexMeta, type IndexRow, type Row } from './client/search.js';
 import { CHANGE, COVERAGE, DECISION, FRESHNESS, HOST_EVIDENCE, HOSTS, LICENSE, licenseKey, NEEDS, PROVIDERS, PROVIDER_STATE, SEVERITIES, VERSION, type ScanKey } from './client/words.js';
 
@@ -20,6 +21,13 @@ export interface Model {
   index: IndexRow[];
   rows: Row[];
   rowBySlug: Map<string, Row>;
+  /** Per skill id: copies of a main copy, -1 for a hidden copy. Empty when there is no distinct claim. */
+  copies: ReadonlyMap<string, number>;
+}
+
+/** The skills that count as distinct: hidden duplicate copies are left out, as they are on Explore. */
+export function distinctIn(model: Pick<Model, 'copies'>, skills: Iterable<CatalogSkill>): CatalogSkill[] {
+  return [...skills].filter((skill) => (model.copies.get(skill.id) ?? 0) >= 0);
 }
 
 const SLUG = /^[a-z0-9._-]+(\/[a-z0-9._-]+)*$/;
@@ -241,6 +249,15 @@ export function isExpired(expiresAt: string | null, catalog: Catalog): boolean {
 }
 
 /** The installer refuses scripts until a project allows them, so they stop a plan as well. */
+/**
+ * The one overall state of a skill: exactly one of the three. The Passport's verdict
+ * and the Explore filter both use this rule, and a test keeps them equal.
+ */
+export function overallKey(skill: CatalogSkill, scan: string): 'no-known-blocker' | 'needs-review' | 'blocked' {
+  const blocked = skill.versionState === 'removed-upstream' || scan === 'blocked' || skill.dependency.status === 'blocked';
+  return overallOf({ blocked, needsReview: isHeld(skill) });
+}
+
 export function isHeld(skill: CatalogSkill): boolean {
   return skill.attention.length > 0 || skill.scripts.length > 0;
 }
@@ -291,8 +308,9 @@ export function buildModel(catalog: Catalog, copies: ReadonlyMap<string, number>
   };
   const index = catalog.skills.map((skill): IndexRow => {
     const source = sources.get(skill.source) as CatalogSource;
+    const overall = overallKey(skill, scanKey(skill, catalog));
     const states = [
-      isHeld(skill) ? 'attention' : 'plannable',
+      overall === 'blocked' ? 'blocked' : overall === 'needs-review' ? 'attention' : 'plannable',
       skill.review ? 'reviewed' : 'not-reviewed',
       ...(skill.revision.coverage === 'partial' ? ['read-partly'] : []),
       ...(source.freshness === 'stale' ? ['stale'] : source.freshness === 'unknown' ? ['check-unknown'] : []),
@@ -305,7 +323,7 @@ export function buildModel(catalog: Catalog, copies: ReadonlyMap<string, number>
     ];
   });
   const rows = decode({ ...meta, chunks: [] }, index);
-  return { catalog, sources, skills, packs, topics, meta, index, rows, rowBySlug: new Map(rows.map((row) => [row.slug, row])) };
+  return { catalog, sources, skills, packs, topics, meta, index, rows, rowBySlug: new Map(rows.map((row) => [row.slug, row])), copies };
 }
 
 function shorten(text: string | null): string | null {
