@@ -37,6 +37,12 @@ describe('public security file', () => {
     assert.deepEqual(file.entries[0].security.map((item) => item.provider), ['dbg-static', 'skillspector']);
   });
 
+  it('keeps quoted finding messages to 160 characters', () => {
+    const long = { ...reports[0], findings: [{ ...reports[0].findings[0], message: 'x'.repeat(400) }] } as unknown as SecurityReport;
+    const message = publicSecurityFile([long]).entries[0].security[0].findings[0].message;
+    assert.ok(message.length <= 160, `message is ${message.length} characters`);
+  });
+
   it('attaches evidence only where both digests match, and recounts complete scans', () => {
     const file = publicSecurityFile(reports);
     const catalog = {

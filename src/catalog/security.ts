@@ -76,7 +76,8 @@ export function publicForm(report: SecurityReport): CatalogSecurity {
       severity: item.severity,
       path: item.path === null ? null : clip(item.path, LIMITS.path),
       line: item.line,
-      message: clip(item.message, LIMITS.text),
+      // Upstream text can be quoted in a message. The public form keeps 160 characters at most.
+      message: clip(item.message, 160),
     })),
     suppressed: report.suppressed.length,
     files: { analyzed: report.scope.analyzed, total: report.scope.files },

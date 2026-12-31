@@ -102,6 +102,8 @@ async function existing(output: string): Promise<Map<string, SecurityReport>> {
 export function matches(report: SecurityReport, identity: Identity): boolean {
   return (
     report.state === 'complete' &&
+    (identity.skillDigest === undefined || report.subject.skillDigest === identity.skillDigest) &&
+    (identity.closureDigest === undefined || report.subject.closureDigest === identity.closureDigest) &&
     report.provider.name === identity.name &&
     report.provider.version === identity.version &&
     (identity.config === undefined || report.provider.config === identity.config) &&
@@ -114,6 +116,9 @@ export function matches(report: SecurityReport, identity: Identity): boolean {
 export interface Identity {
   name: string;
   version: string | null;
+  /** The skill and closure the identity was made for. A report must be for the same pair. */
+  skillDigest?: string | null;
+  closureDigest?: string | null;
   config?: string;
   /** The advisory snapshot digest this provider would use, or null for none. */
   advisories?: string | null;
@@ -171,7 +176,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{ counts: S
   await mkdir(options.output, { recursive: true });
   const stored = await existing(options.output);
   const providers: { provider: SecurityProvider; identity: (closure: Closure) => Identity }[] = [
-    { provider: nativeProvider, identity: () => ({ name: NATIVE_PROVIDER.name, version: NATIVE_PROVIDER.version, config: NATIVE_PROVIDER.config }) },
+    { provider: nativeProvider, identity: (closure) => ({ name: NATIVE_PROVIDER.name, version: NATIVE_PROVIDER.version, config: NATIVE_PROVIDER.config, skillDigest: closure.subject.skillDigest, closureDigest: closure.subject.closureDigest }) },
   ];
   if (options.skillspector) {
     const command = await findSkillSpector();
@@ -182,7 +187,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{ counts: S
     // The settings depend on the files a scan targets, so they are worked out per skill.
     providers.push({
       provider: skillSpectorProvider({ command: [command], advisories: options.advisories, cache: defaultAnalysisCache() }),
-      identity: (closure) => ({ name: 'skillspector', version, advisories, config: skillSpectorConfig(scanTargets(closure)) }),
+      identity: (closure) => ({ name: 'skillspector', version, advisories, config: skillSpectorConfig(scanTargets(closure)), skillDigest: closure.subject.skillDigest, closureDigest: closure.subject.closureDigest }),
     });
   }
   const counts: ScanCounts = { skills: 0, scanned: 0, reused: 0, refused: 0 };

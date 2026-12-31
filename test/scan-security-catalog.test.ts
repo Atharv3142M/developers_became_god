@@ -25,6 +25,14 @@ describe('report reuse in the catalog security scan', () => {
     assert.equal(matches(report({ policy: POLICY_VERSION + 1 }), identity), false);
   });
 
+  it('reuses a report only for the same skill digest and closure digest', () => {
+    const made = { ...NATIVE_PROVIDER, skillDigest: 'sha256:skill', closureDigest: 'sha256:closure' };
+    const stored = { ...report(), subject: { closureDigest: 'sha256:closure', skillDigest: 'sha256:skill' }, provider: made } as unknown as SecurityReport;
+    assert.equal(matches(stored, { ...identity, skillDigest: 'sha256:skill', closureDigest: 'sha256:closure' }), true);
+    assert.equal(matches(stored, { ...identity, skillDigest: 'sha256:other', closureDigest: 'sha256:closure' }), false);
+    assert.equal(matches(stored, { ...identity, skillDigest: 'sha256:skill', closureDigest: 'sha256:other' }), false);
+  });
+
   it('never reuses a partial, failed or unavailable report', () => {
     for (const state of ['partial', 'failed', 'unavailable']) {
       assert.equal(matches({ ...report(), state } as unknown as SecurityReport, identity), false);
