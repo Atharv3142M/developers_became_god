@@ -12,8 +12,6 @@ if (input && form && form.classList.contains('search--big')) {
   list.className = 'suggest';
   list.hidden = true;
   form.querySelector('.search-row').after(list);
-  input.setAttribute('aria-controls', list.id);
-  input.setAttribute('aria-expanded', 'false');
 
   let rows;
   let loading;
@@ -26,7 +24,6 @@ if (input && form && form.classList.contains('search--big')) {
   const show = (items) => {
     list.replaceChildren(...items);
     list.hidden = items.length === 0;
-    input.setAttribute('aria-expanded', String(!list.hidden));
   };
 
   let timer;

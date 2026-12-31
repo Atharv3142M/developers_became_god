@@ -124,7 +124,7 @@ ${demos.length > 0 ? passportDemos(site, demos) : ''}
 </div>
 <div>
 <h2>Agents, as tested</h2>
-<div class="table-wrap"><table class="agents-table">
+<div class="table-wrap" tabindex="0" role="region" aria-label="Agent test results, scrollable"><table class="agents-table">
 <caption>DBG 1.0.0-rc.1, with DBG's own test skill, on Linux, Windows and macOS</caption>
 <thead><tr><th scope="col">Agent</th><th scope="col">Discovery</th><th scope="col">Uninstall</th><th scope="col">Skill used when asked</th></tr></thead>
 <tbody>
