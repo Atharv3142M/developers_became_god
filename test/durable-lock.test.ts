@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { waitForFirstBeat } from './support/heartbeat.ts';
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { hostname, tmpdir } from 'node:os';
@@ -209,7 +210,8 @@ test('a live owner that is blocked, with a fresh heartbeat, keeps its lock again
     // Read again until it holds a timestamp; an empty read must never look like an old beat.
     let beat = Number.NaN;
     for (let attempt = 0; attempt < 50 && !(beat > 0); attempt += 1) {
-      beat = Number(await readFile(`${path}.heartbeat`, 'utf8'));
+      // A missing file means the owner has not written its first beat yet; it counts as empty.
+      beat = Number(await readFile(`${path}.heartbeat`, 'utf8').catch(() => ''));
       if (!(beat > 0)) await new Promise((resolve) => setTimeout(resolve, 20));
     }
     assert.ok(beat > 0, `${label}: the heartbeat never held a timestamp`);
@@ -226,6 +228,7 @@ test('a live owner that is blocked, with a fresh heartbeat, keeps its lock again
 ${JSON.stringify(log, null, 1)}`);
   try {
     await new Promise((resolve) => busy.stdout.once('data', resolve));
+    await waitForFirstBeat(path, busy);
     const { endpoint, token } = JSON.parse(await readFile(path, 'utf8')) as { endpoint: string; token: string };
     for (let round = 0; round < 4; round += 1) {
       const before = await state(`probe ${round} before`, token);

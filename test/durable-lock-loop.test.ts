@@ -1,6 +1,7 @@
 // Repeats the lock scenarios that failed on Windows in CI: a killed owner must
 // be replaced, and a busy live owner must keep its lock, every time.
 import assert from 'node:assert/strict';
+import { waitForFirstBeat } from './support/heartbeat.ts';
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { hostname, tmpdir } from 'node:os';
@@ -42,6 +43,7 @@ test(`a busy live owner keeps its lock in each of ${ROUNDS} rounds`, async () =>
       const path = join(dir, `busy-${round}.lock`);
       const busy = spawn(process.execPath, [owner, 'busy', path, '800'], { stdio: 'pipe' });
       await new Promise((resolve) => busy.stdout.once('data', resolve));
+      await waitForFirstBeat(path, busy);
       await assert.rejects(acquireLock(path, 'this project'), /Another process is using this project/, `round ${round}`);
       await new Promise((resolve) => busy.once('exit', resolve));
     }
