@@ -75,7 +75,7 @@ ${site.indexable && !page.hidden ? '' : html`<meta name="robots" content="noinde
 <meta property="og:image" content="${site.origin}${base}${site.assets}/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A navy D with an amber bar, next to the words: See what a skill needs before you install it.">
+<meta property="og:image:alt" content="A dark tile with a D and an amber pin, next to the words: Discover better skills. Know what you install.">
 <meta name="twitter:card" content="summary_large_image">
 ` : ''}<meta property="og:type" content="website">
 <meta property="og:site_name" content="DBG Skills">
