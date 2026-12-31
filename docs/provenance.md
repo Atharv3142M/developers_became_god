@@ -29,6 +29,8 @@ No runtime dependencies. `typescript` (Apache-2.0), `@types/node` and `undici-ty
 
 ## What a check can't settle
 
-Whether the owner holds every right in the code is the owner's statement to make. Trademarks and the project's name were not searched.
+On 2026-12-31 the owner stated that DBG is an independent personal project and that, to the best of the owner's knowledge, no employer, university or client has a claim to its original code. That is a statement, not something this audit checked.
+
+Trademarks and the project's name were not searched.
 
 `npm run release:check` and the tests fail if the package loses its license or notices, if the demo data names a repository that the notices don't cover, or if a runtime dependency appears.
