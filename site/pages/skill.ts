@@ -5,7 +5,7 @@
 import type { CatalogSecurity, CatalogSkill, CatalogVersion } from '../../src/catalog/types.ts';
 import { html, sitePath, type Markup } from '../client/html.js';
 import { count, COVERAGE, DECISION, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVIDER_STATE, PROVIDERS, REVIEW, SCAN, SEVERITIES, VERSION } from '../client/words.js';
-import { isExpired, isHeld, planCommand, scanKey, skillArgument } from '../model.ts';
+import { inspectFor, isExpired, isHeld, planCommand, scanKey, skillArgument } from '../model.ts';
 import { command, commitLink, crumbs, day, facts, issueLink, list, outside, refName, size, skillLink, sourceLink, sourceOf, stack, table, word, type Page, type Site } from '../ui.ts';
 import { HOST_IDS, HOSTS as ADAPTERS } from '../../src/project/hosts.ts';
 import { passport } from '../passport.ts';
@@ -29,7 +29,7 @@ function skillPage(site: Site, skill: CatalogSkill): Page {
   const pack = skill.pack ? model.packs.get(skill.pack) : undefined;
   const argument = skillArgument(skill, model);
   const plan = planCommand(source, skill.revision.commit, [argument]);
-  const inspect = plan === null ? null : `dbg-skills passport ${source.alias} --ref ${skill.revision.commit} --skill ${argument}`;
+  const inspect = plan === null ? null : inspectFor(source, skill.revision.commit, argument);
   const { dependency } = skill;
   const recent = model.catalog.changes.filter((change) => change.skills.includes(skill.id)).slice(0, 5);
   const stopped = isHeld(skill);
