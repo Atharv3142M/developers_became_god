@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- `dbg-skills plan`, `apply`, `impact`, `doctor` and the Passport read saved security reports. A plan now has a `security` field, so plans made before this version must be made again.
 - `dbg-skills explain`: which other skills of its pack a skill needs, why, and whether it can be installed without the rest.
 - `dbg-skills security`: static analysis of one skill and everything it needs, with NVIDIA SkillSpector 2.14.0 as an optional scanner that you install yourself. A missing, failed or partial scan never counts as a pass.
 - `dbg-skills recommend` finds the right skill about twice as often on unseen tasks: 18 of 47, before 9 of 47. It put a wrong skill first in 5 of them, as before.
