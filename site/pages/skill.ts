@@ -8,7 +8,7 @@ import { count, COVERAGE, DECISION, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVID
 import { inspectFor, isExpired, isHeld, planCommand, scanKey, skillArgument } from '../model.ts';
 import { command, commitLink, crumbs, day, facts, issueLink, list, outside, refName, size, skillLink, sourceLink, sourceOf, stack, table, word, type Page, type Site } from '../ui.ts';
 import { HOST_IDS, HOSTS as ADAPTERS } from '../../src/project/hosts.ts';
-import { passport } from '../passport.ts';
+import { dependencyGraph, passport } from '../passport.ts';
 import { feed } from './catalog.ts';
 
 const short = (digest: string | null) => (digest ? html`<code title="${digest}">${digest.replace('sha256:', '').slice(0, 16)}</code>` : null);
@@ -126,7 +126,7 @@ ${HOST_IDS.map((id) => {
 <h2 id="dependencies-title">Dependencies</h2>
 <p>${word(NEEDS[dependency.status])}</p>
 <h3>Requires</h3>
-${requiresTree(site, skill)}
+${dependencyGraph(skill)}
 <h3>Required by</h3>
 ${list(usedBy.map((other) => html`${skillLink(site, other.id, other.name)}`), 'No other skill in this snapshot requires it.')}
 ${open > 0 ? html`<p class="note">What to do: open each mention below and decide whether that skill is required. Until a reviewed recipe records the answer, DBG keeps this plan blocked.</p>
@@ -202,20 +202,6 @@ ${passport(site, skill, { onSkillPage: true })}
 </div>
 </div>`,
   };
-}
-
-/** Nested list of what a skill requires, down to four levels. Each skill is expanded once, so a cycle is shown and not followed. */
-function requiresTree(site: Site, root: CatalogSkill): Markup {
-  if (root.dependency.requires.length === 0) return html`<p class="quiet">No other skill is required.</p>`;
-  const seen = new Set<string>([root.id]);
-  const branch = (skill: CatalogSkill, depth: number): Markup => html`<ul class="plain">${skill.dependency.requires.map((edge) => {
-    const again = seen.has(edge.skill);
-    seen.add(edge.skill);
-    const next = site.model.skills.get(edge.skill);
-    const deeper = !again && next !== undefined && depth < 4 && next.dependency.requires.length > 0;
-    return html`<li>${skillLink(site, edge.skill, edge.name)}: ${edge.reason}${again ? html` <span class="quiet">(listed above)</span>` : ''}${deeper ? branch(next, depth + 1) : ''}</li>`;
-  })}</ul>`;
-  return branch(root, 1);
 }
 
 type Net = Map<string, 'added' | 'removed' | 'changed'>;
