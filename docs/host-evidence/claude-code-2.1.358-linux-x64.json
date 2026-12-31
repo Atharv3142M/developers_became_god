@@ -1,10 +1,10 @@
 {
   "schemaVersion": "dbg.host-evidence/v1",
-  "recordedAt": "2026-12-31T07:35:41.217Z",
+  "recordedAt": "2026-12-31T11:33:50.773Z",
   "runner": {
     "name": "dbg-host-conformance",
     "version": "1.0.0-rc.1",
-    "node": "v22.24.0"
+    "node": "v24.24.0"
   },
   "host": {
     "id": "claude-code",
@@ -12,7 +12,7 @@
   },
   "os": {
     "platform": "linux",
-    "release": "6.18.44-fc-v5796",
+    "release": "7.0.0-1024-azure",
     "arch": "x64"
   },
   "skill": {
@@ -55,7 +55,7 @@
           "--strict-mcp-config"
         ],
         "exitCode": 0,
-        "outputSha256": "0825e10950d26c033f81be167afaedc3d0eec3a12d9a66cdd089a54ce00a2125",
+        "outputSha256": "a896208e7e99a85f1ef77e88582a76a9a549c49abfc715a8c7a1127bbe7a1652",
         "seconds": 0.1,
         "excerpt": "listed: [\"dbg-host-check\"]",
         "tokens": null
@@ -78,7 +78,7 @@
           "--strict-mcp-config"
         ],
         "exitCode": 0,
-        "outputSha256": "faef9d17ce72fcc7cea527e5b22d755daea7b1285b87941a3e02741891a2c62f",
+        "outputSha256": "c8f0eddc5e3f12b0e6299eab8a402858abd52a89a1d6ef4342d5b502b1dd5b40",
         "seconds": 0.1,
         "excerpt": "listed: []",
         "tokens": null
