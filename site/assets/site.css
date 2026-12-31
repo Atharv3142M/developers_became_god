@@ -526,3 +526,21 @@ td > ul.plain { margin: 0; }
 .packs-featured { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; list-style: none; padding: 0; }
 .packs-featured li { border: 1px solid var(--line); border-radius: 10px; padding: 1rem; background: var(--page); }
 .packs-featured li:last-child { border-bottom: 1px solid var(--line); }
+
+/* Review pass: amber is a thin accent, one section spacing token, numbered install steps, agents table, pack card hierarchy */
+:root { --section: clamp(2.25rem, 4vw, 3.5rem); }
+.passport .stack-top { background: var(--page); color: var(--text); border: 1px solid var(--line); border-left: 4px solid var(--amber); box-shadow: none; }
+.passport .stack-top code { color: var(--quiet); }
+.start, .band { padding-block: var(--section); }
+.hero + .stats { margin-top: 0.5rem; }
+.steps { list-style: none; margin: 0 0 var(--section); padding: 0; counter-reset: step; }
+.steps li { position: relative; padding-left: 2.2rem; margin-bottom: 1.1rem; }
+.steps li::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 0; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font-size: 0.85rem; }
+.steps p { margin: 0 0 0.4rem; }
+.steps code { white-space: pre-wrap; }
+.agents-table { width: 100%; border-collapse: collapse; font-size: 0.93rem; margin-bottom: 0.75rem; }
+.agents-table caption { text-align: left; color: var(--quiet); padding-bottom: 0.5rem; font-size: 0.88rem; }
+.agents-table th, .agents-table td { text-align: left; padding: 0.5rem 0.6rem 0.5rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.agents-table td:nth-child(n+2) { color: var(--quiet); }
+.pack-name { margin: 0; font-weight: 650; font-size: 1.05rem; }
+.pack-meta { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--quiet); }
