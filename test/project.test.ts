@@ -561,8 +561,8 @@ test('a file name cannot pose as another type, and printed text shows hidden cha
 
 test('a shared file that differs only by case from another source is refused, not overwritten', async () => {
   const { root, context, install } = await setup({ hosts: ['claude-code'] }, {
-    'skills/a/SKILL.md': skill('a', 'Read [the guide](../shared/guide.md).'),
-    'skills/shared/guide.md': 'guide from the first source\n',
+    'skills/a/SKILL.md': skill('a', 'Read [the guide](../shared/Guide.md).'),
+    'skills/shared/Guide.md': 'guide from the first source\n',
   });
   await install({ kind: 'add', repository: REPO, ref: 'v1', skills: ['a'] });
   const provider = new FixtureProvider({ id: 4343, fullName: 'fixture/other-source' });
@@ -577,5 +577,5 @@ test('a shared file that differs only by case from another source is refused, no
   const made = await planChange({ ...context, provider }, { kind: 'add', repository: 'fixture/other-source', ref: 'v1', skills: ['b'] });
   assert.deepEqual(codes(made), ['path-clash'], JSON.stringify(made.blockers));
   assert.equal(made.status, 'blocked');
-  assert.equal((await snapshot(root))['.claude/skills/shared/guide.md'], 'guide from the first source\n', 'the first source keeps its guide');
+  assert.equal((await snapshot(root))['.claude/skills/shared/Guide.md'], 'guide from the first source\n', 'the first source keeps its guide');
 });
