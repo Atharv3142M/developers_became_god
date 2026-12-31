@@ -3,7 +3,7 @@
 // reader can jump to. Nothing here says a skill is safe or verified.
 
 import type { CatalogSecurity, CatalogSkill, CatalogVersion } from '../../src/catalog/types.ts';
-import { html, sitePath, type Markup, type Renderable } from '../client/html.js';
+import { html, sitePath, type Markup } from '../client/html.js';
 import { count, COVERAGE, DECISION, FRESHNESS, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVIDER_STATE, PROVIDERS, REVIEW, SCAN, SEVERITIES, VERSION } from '../client/words.js';
 import { isExpired, isHeld, planCommand, scanKey, skillArgument } from '../model.ts';
 import { command, commitLink, crumbs, day, facts, issueLink, list, outside, refName, size, skillLink, sourceLink, sourceOf, stack, table, word, type Page, type Site } from '../ui.ts';
