@@ -1,0 +1,44 @@
+name: Pages build
+
+# Builds and tests the website for GitHub Pages. It publishes nothing: the
+# Pages workflow on main calls this file and deploys the result after approval.
+# GitHub runs a manual workflow only from the default branch, so the trigger
+# lives there; this file only has to be called by it.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Commit or branch to build.'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.18.0'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Build the site
+        env:
+          # Search engines list the site only when the owner sets this variable to true.
+          INDEXABLE: ${{ vars.DBG_INDEXABLE }}
+        run: |
+          extra=""
+          if [ "$INDEXABLE" = "true" ]; then extra="--indexable"; fi
+          node scripts/build-site.ts --base /developers_became_god/ --origin https://atharv3142m.github.io --out dist/site $extra
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/site
