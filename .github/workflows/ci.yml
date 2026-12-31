@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+    # edited also fires on a base change, so a skip decided for one base is re-checked
+    # when the base changes. It also fires on title or description edits: that costs a
+    # full run, and no condition skips jobs on such an edit.
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
