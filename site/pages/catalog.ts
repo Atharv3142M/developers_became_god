@@ -1,12 +1,12 @@
 // Home, explore, topics and the change feed.
 
-import type { CatalogChange, CatalogSkill } from '../../src/catalog/types.ts';
+import type { Catalog, CatalogChange, CatalogSkill } from '../../src/catalog/types.ts';
 import { html, sitePath, type Markup } from '../client/html.js';
 import { facetList, pager, skillRow, sortOptions } from '../client/rows.js';
 import { parseState, search } from '../client/search.js';
-import { CHANGE, count, HOSTS, LICENSE, needsLabel, SCAN } from '../client/words.js';
+import { CHANGE, count, LICENSE, needsLabel, SCAN } from '../client/words.js';
 import { planCommand, scanKey, skillArgument } from '../model.ts';
-import { clip, command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
+import { command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, stack, type Page, type Site } from '../ui.ts';
 
 export function searchForm(site: Site, { value = '', big = false } = {}): Markup {
   return html`<form class="search${big ? ' search--big' : ''}" role="search" action="${sitePath(site.base, 'explore')}" method="get">
@@ -15,115 +15,105 @@ export function searchForm(site: Site, { value = '', big = false } = {}): Markup
 </form>`;
 }
 
-/** One skill per publisher, from those with recorded license evidence, in name order. */
-function sampleSkills(skills: CatalogSkill[]): CatalogSkill[] {
-  const sorted = [...skills].filter((skill) => skill.license?.status === 'consistent').sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-  const seen = new Set<string>();
-  const picked: CatalogSkill[] = [];
-  for (const skill of sorted) {
-    if (seen.has(skill.source)) continue;
-    seen.add(skill.source);
-    picked.push(skill);
-    if (picked.length === 8) break;
-  }
-  return picked;
+/** Links to the topics, separated by commas. */
+function topicChips(site: Site, pairs: Array<[string, { slug: string }]>): Markup {
+  return html`${pairs.map(([name, topic], i) => html`${i > 0 ? ', ' : ''}<a href="${sitePath(site.base, 'topics', topic.slug)}">${name}</a>`)}`;
+}
+
+/** Real skills' Skill Passports, one per tab. The first is shown without JavaScript, and switching uses radio buttons. */
+function passportDemos(site: Site, skills: CatalogSkill[]): Markup {
+  const { catalog } = site.model;
+  const labels = ['Needs nothing else', 'Needs other skills', 'Needs attention'];
+  return html`<aside class="passport" aria-labelledby="passport-demo">
+<h2 id="passport-demo">Skill Passport</h2>
+<p class="hint">Real skills from the snapshot. Pick one to see its state.</p>
+${skills.map((skill, i) => html`<input class="pick" type="radio" name="passport-demo" id="pick-${i}"${i === 0 ? ' checked' : ''}><label class="pick-label" for="pick-${i}">${labels[i] ?? skill.name}</label>`)}
+<div class="passport-panels">${skills.map((skill, i) => passportPanel(site, skill, i, catalog))}</div>
+</aside>`;
+}
+
+function passportPanel(site: Site, skill: CatalogSkill, i: number, catalog: Catalog): Markup {
+  const source = sourceOf(site, skill);
+  const scan = scanKey(skill, catalog);
+  const license = skill.license ? (skill.license.licenses[0] ?? LICENSE[skill.license.status]?.label ?? skill.license.status) : 'Not recorded';
+  const version = skill.revision.refKind === 'tag' ? skill.revision.ref.replace('refs/tags/', '') : 'Pinned to a commit';
+  const inspect = `dbg-skills passport ${source.alias} --ref ${skill.revision.commit} --skill ${skillArgument(skill, site.model)}`;
+  return html`<div class="passport-panel" id="demo-${i}">
+<p class="passport-name"><a href="${sitePath(site.base, 'skills', skill.slug)}"><bdi>${skill.name}</bdi></a> <span class="quiet">from ${sourceLink(site, source)}</span></p>
+<dl class="passport-facts">
+<div><dt>Version</dt><dd><code>${version}</code></dd></div>
+<div><dt>Commit</dt><dd><code>${skill.revision.commit.slice(0, 12)}</code></dd></div>
+<div><dt>License</dt><dd>${license}</dd></div>
+<div><dt>Dependencies</dt><dd>${needsLabel(skill.dependency.status, skill.dependency.requires.length)}</dd></div>
+<div><dt>Security scan</dt><dd>${SCAN[scan].label}</dd></div>
+<div><dt>Attention</dt><dd>${skill.attention.length === 0 ? 'Nothing recorded' : `${skill.attention.length} open ${skill.attention.length === 1 ? 'reason' : 'reasons'}`}</dd></div>
+</dl>
+${stack(site, skill, { link: true })}
+${command(inspect, 'Copy inspect command')}
+</div>`;
 }
 
 export function home(site: Site): Page {
   const { model, base } = site;
   const { catalog } = model;
   const { counts } = catalog;
-  const tested = catalog.skills.filter((skill) => skill.hosts.some((host) => host.evidence !== 'untested')).length;
-  const licensed = catalog.skills.filter((skill) => skill.license?.status === 'consistent').length;
+  const distinct = site.distinct;
+  const reliesOn = (skill: CatalogSkill) => skill.dependency.requires.length + skill.dependency.unresolved.length > 0;
+  const pick = (test: (skill: CatalogSkill) => boolean) => catalog.skills.find(test) ?? null;
+  const demos = [
+    pick((skill) => !reliesOn(skill) && skill.attention.length === 0 && skill.license?.status === 'consistent'),
+    pick((skill) => skill.name === 'systematic-debugging' && reliesOn(skill)) ?? pick(reliesOn),
+    pick((skill) => skill.attention.length > 0),
+  ].filter((skill, i, all): skill is CatalogSkill => skill !== null && all.findIndex((other) => other?.id === skill.id) === i);
   const starters = catalog.skills.filter((skill) => skill.review?.decision === 'approved-standalone' && skill.attention.length === 0);
-  const recent = catalog.changes.filter((change) => change.at !== null).slice(0, 4);
   const categories = [...model.topics].sort((a, b) => b[1].skills.length - a[1].skills.length || (a[0] < b[0] ? -1 : 1)).slice(0, 10);
   const first = starters[0] ?? catalog.skills.find((skill) => skill.attention.length === 0);
   const plan = first ? planCommand(sourceOf(site, first), first.revision.commit, [skillArgument(first, model)]) : null;
-  const coverage: Array<[label: string, n: number]> = [
-    ['Source read completely', counts.completeScans], ['License text found', licensed], ['Security scan completed', counts.securityComplete], ['Reviewed by a person', counts.reviewed], ['Tested in a coding agent', tested],
-  ];
   return {
     path: '',
     title: 'DBG Skills: see what a skill needs before you install it',
     description: `Search ${count(counts.skills, 'coding-agent skill')} from ${count(counts.sources, 'repository', 'repositories')}. Each is pinned to an exact commit, with its dependencies, license evidence and scan results.`,
     body: html`<section class="hero wide">
 <div class="hero-text">
-<h1>Know what a skill needs before you install it</h1>
-<p class="lead">Search ${site.distinct ? html`${count(site.distinct.listed, 'listing', 'listings')}, which hold ${count(site.distinct.distinct, 'distinct skill')}` : count(counts.skills, 'coding-agent skill')}. Each one is pinned to a commit, with its dependencies, license evidence and scan status.</p>
+<h1>Discover better skills. Know what you install.</h1>
+<p class="lead">Search ${count(counts.skills, 'listing')} of coding-agent skills. Each one is pinned to a commit and shows what it needs, what its license says and what has been scanned.</p>
 ${searchForm(site, { big: true })}
-<p class="hint">Or <a href="${sitePath(base, 'explore')}">browse all ${count(counts.skills, 'skill')}</a>, or <a href="${sitePath(base, 'packs')}">${count(counts.packs, 'pack')}</a>.</p>
+<p class="hint">Try: ${topicChips(site, categories.slice(0, 4))}</p>
 </div>
-<aside class="hero-packs" aria-labelledby="largest-packs">
-<h2 id="largest-packs">Largest packs</h2>
-<ol class="plain">${[...catalog.packs].sort((a, b) => b.skills.length - a.skills.length || (a.slug < b.slug ? -1 : 1)).slice(0, 5).map((pack) => html`<li>${sourceLink(site, sourceOf(site, pack))} <span class="quiet">/</span> <a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a> <span class="quiet">${count(pack.skills.length, 'skill')}</span></li>`)}</ol>
-<p class="hint"><a href="${sitePath(base, 'packs')}">All ${count(counts.packs, 'pack')}</a>, with what each one needs.</p>
-</aside>
+${demos.length > 0 ? passportDemos(site, demos) : ''}
 </section>
-<section class="wide section">
-<h2>Browse the registry</h2>
-<p class="hint">Eight skills, one from each publisher, chosen from those with recorded license evidence and taken in name order. ${count(counts.skills, 'skill')} in all, each pinned to one commit.</p>
-<div class="table-wrap"><table class="dense">
-<caption class="unseen">Eight skills with their version, license, dependencies and scan result</caption>
-<thead><tr><th scope="col">Skill</th><th scope="col">Publisher</th><th scope="col">Version</th><th scope="col">License</th><th scope="col">Dependencies</th><th scope="col">Scan</th></tr></thead>
-<tbody>${sampleSkills(catalog.skills).map((skill) => {
-    const scan = scanKey(skill, catalog);
-    const version = skill.revision.refKind === 'tag' ? skill.revision.ref.replace('refs/tags/', '') : skill.revision.commit.slice(0, 10);
-    const license = skill.license ? (skill.license.licenses[0] ?? LICENSE[skill.license.status]?.label ?? skill.license.status) : 'Not recorded';
-    return html`<tr><th scope="row">${skillLink(site, skill.id, skill.name)}<span class="path quiet">${skill.path}</span>${skill.attention.length > 0 ? html`<span class="flag">Needs attention</span>` : ''}</th><td>${sourceLink(site, sourceOf(site, skill))}</td><td><code>${version}</code></td><td>${license}</td><td>${needsLabel(skill.dependency.status, skill.dependency.requires.length)}</td><td>${SCAN[scan].label}</td></tr>`;
-  })}</tbody>
-</table></div>
-<p class="hint">What the states mean. <strong>Mention not reviewed</strong>: the skill names another skill that nobody has reviewed yet. <strong>Needs no other skill</strong>: it runs alone. <strong>Not scanned</strong>: nobody has recorded a security scan of this version.</p>
-<p><a href="${sitePath(base, 'explore')}">Browse all ${count(counts.skills, 'skill')}</a></p>
+<section class="wide stats" aria-label="Catalog numbers">
+<dl>
+<div><dt>Listings</dt><dd>${counts.skills.toLocaleString('en-US')}</dd></div>
+<div><dt>Distinct skills</dt><dd>${distinct ? distinct.distinct.toLocaleString('en-US') : 'Not recorded'}</dd></div>
+<div><dt>Packs</dt><dd>${counts.packs.toLocaleString('en-US')}</dd></div>
+<div><dt>Repositories read</dt><dd>${counts.sources.toLocaleString('en-US')}</dd></div>
+<div><dt>Security scans completed</dt><dd>${counts.securityComplete.toLocaleString('en-US')} of ${counts.skills.toLocaleString('en-US')}</dd></div>
+</dl>
+<p class="hint">${distinct ? html`${distinct.listed.toLocaleString('en-US')} listings hold ${distinct.distinct.toLocaleString('en-US')} distinct skills, because one skill can be published by several plugins.` : 'Counts come from the snapshot.'} A scan count of zero means nobody has scanned the skills yet. It does not mean they are clean. <a href="${sitePath(base, 'security')}">How the scans work and what they miss</a>.</p>
 </section>
 <section class="wide start">
 <div>
-<h2>Start with a skill that needs nothing else</h2>
-${starters.length === 0 ? html`<p class="quiet">None of the skills has a recorded review and no open question yet.</p>` : html`<ul class="plain starters">${starters.slice(0, 4).map((skill) => html`<li>${skillLink(site, skill.id, skill.name)} <span class="quiet">from ${sourceLink(site, sourceOf(site, skill))}</span></li>`)}</ul>`}
-${starters[0] ? html`<p>${clip(starters[0].description ?? '', 170)}</p>` : ''}<p class="hint">Reviewed by the repository owner, who also publishes it, for one exact version. A self-review is not an independent one, and it is not an endorsement.</p>
-</div>
-<div>
 <h2>Install from the command line</h2>
-<p><code>dbg-skills</code> shows the plan first, then makes the change only when you apply it. <a href="${sitePath(base, 'docs')}">Get started</a></p>
+<p><code>dbg-skills</code> shows the plan first, then makes the change only when you apply it. It is not on npm yet. <a href="${sitePath(base, 'docs')}">Read the quickstart</a>.</p>
 ${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .\ndbg-skills init${plan ? `\n${plan}\ndbg-skills apply plan.json` : ''}`, 'Copy commands')}
 </div>
-</section>
-<section class="band"><div class="wide split">
 <div>
-<h2>Packs</h2>
-<p>${count(counts.packs, 'pack')} group skills that their publisher ships together, with what each one needs.</p>
-<p><a href="${sitePath(base, 'packs')}">Browse packs</a></p>
+<h2>Agents, as tested</h2>
+<p>For DBG 1.0.0-rc.1, the install, list and removal checks passed in Claude Code 2.1.358 and Codex 0.180.0 on Linux, Windows and macOS. Those checks used DBG's own test skill, not a listed skill.</p>
+<p class="hint">Not run yet: whether an agent invokes a skill when asked, activates it on its own, loads its linked files, or gives correct output. Listed means the skill's format is supported, which is not the same as tested.</p>
+</div>
+</section>
+<section class="band"><div class="wide">
+<h2>Featured packs</h2>
+<ol class="packs-featured">${[...catalog.packs].sort((a, b) => b.skills.length - a.skills.length || (a.slug < b.slug ? -1 : 1)).slice(0, 3).map((pack) => html`<li>
+<p><a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a> <span class="quiet">from ${sourceLink(site, sourceOf(site, pack))}, ${count(pack.skills.length, 'skill')}</span></p>
+<p class="quiet">Contains ${pack.skills.slice(0, 4).map((id, i) => html`${i > 0 ? ', ' : ''}${skillLink(site, id, id.split('/').pop() ?? id)}`)}${pack.skills.length > 4 ? ` and ${pack.skills.length - 4} more` : ''}.</p>
+</li>`)}</ol>
+<p><a href="${sitePath(base, 'packs')}">Browse all ${count(counts.packs, 'pack')}</a>, with what each one needs. <a href="${sitePath(base, 'explore')}">Browse all ${count(counts.skills, 'listing')}</a>, with filters for license, dependencies and scan status.</p>
 <h2>Categories</h2>
 <ul class="topics">${categories.map(([name, topic]) => html`<li><a href="${sitePath(base, 'topics', topic.slug)}">${name}</a> <span>${topic.skills.length}</span></li>`)}</ul>
-</div>
-<div>
-${recent.length > 0 ? html`<h2>Recently changed</h2>
-${feed(site, recent, { short: true })}` : ''}
-<h2>Agents</h2>
-<p>Tested means a recorded run of this exact version in the agent. Listed means the skill's format is supported, which is not the same thing.</p>
-<ul class="agents">${Object.entries(HOSTS).map(([id, name]) => html`<li><strong>${name}</strong><span>${catalog.skills.filter((skill) => skill.hosts.some((host) => host.host === id && host.evidence !== 'untested')).length === 0 ? 'No recorded test of any skill yet' : html`${catalog.skills.filter((skill) => skill.hosts.some((host) => host.host === id && host.evidence === 'ran')).length} skills run in a recorded test`}</span></li>`)}</ul>
-</div>
-</div></section>
-<section class="wide section">
-<div class="split">
-<div>
-<h2>What the numbers cover</h2>
-<p>Out of ${count(counts.skills, 'skill')} in this snapshot, ${count(counts.sources, 'repository', 'repositories')} read. These are counts of what was checked. They are not measures of quality.</p>
-<dl class="coverage">${coverage.map(([label, n]) => html`<div><dt>${label}</dt><dd>${n}</dd><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-all" width="100" height="6"/><rect class="bar-part" width="${counts.skills === 0 ? 0 : Math.round((n / counts.skills) * 1000) / 10}" height="6"/></svg></div>`)}</dl>
-</div>
-<div>
-<h2>How DBG checks a skill</h2>
-<dl class="explain">
-<div><dt>Skill Passport</dt><dd>One document per skill and commit: its files, hashes, license evidence, scripts and open questions.</dd></div>
-<div><dt>Pack Doctor</dt><dd>Shows what a pack needs and which of its skills can be taken alone.</dd></div>
-<div><dt>Version pinning</dt><dd>Every command names an exact commit, so a later change upstream can't reach your project unnoticed.</dd></div>
-<div><dt>Security scanning</dt><dd>Static checks run on your computer. The optional NVIDIA SkillSpector scanner can be added. A clean result is not a guarantee.</dd></div>
-</dl>
-<p class="hint"><a href="${sitePath(base, 'security')}">How the scans work and what they miss</a></p>
-</div>
-</div>
-</section>
-`,
+</div></section>`,
   };
 }
 

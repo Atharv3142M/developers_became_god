@@ -453,3 +453,60 @@ td > ul.plain { margin: 0; }
 
 /* Home: headings inside a band sit clear of the text above them */
 .band .split > div > h2:not(:first-child) { margin-top: 2rem; }
+
+/* Home v2: the Skill Passport example, the stats row and the action list */
+.passport { border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem 1.35rem; background: var(--band); align-self: center; }
+.passport h2 { font-size: 1.15rem; margin: 0.2rem 0 0.9rem; }
+.passport .kicker { margin: 0; }
+.passport-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1rem; margin: 0 0 1rem; }
+.passport-facts div { border-top: 1px solid var(--line); padding-top: 0.45rem; }
+.passport-facts dt { color: var(--quiet); font-size: 0.82rem; }
+.passport-facts dd { margin: 0; font-size: 0.93rem; }
+.passport .stack { margin-bottom: 1rem; }
+.stats dl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem 1.5rem; margin: 0 0 0.6rem; padding: 1.5rem 0; border-block: 1px solid var(--line); }
+.stats dt { color: var(--quiet); font-size: 0.85rem; }
+.stats dd { margin: 0.2rem 0 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.actions { list-style: none; margin: 0; padding: 0; }
+.actions li { display: grid; gap: 0.1rem; padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.actions li:last-child { border-bottom: 1px solid var(--line); }
+.featured { list-style: none; padding: 0; }
+.featured li + li { margin-top: 0.4rem; }
+@media (max-width: 899px) { .stats dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .passport-facts { grid-template-columns: minmax(0, 1fr); } }
+
+/* Home v2: a switchable Passport (radio tabs, works without JavaScript), dependency connectors and featured packs */
+.passport { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; background: var(--band); align-self: center; }
+.passport > h2 { font-size: 1.05rem; margin: 0 0 0.2rem; }
+.passport .hint { margin: 0 0 0.7rem; font-size: 0.88rem; }
+.pick { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.pick-label { display: inline-block; font-size: 0.85rem; border: 1px solid var(--edge); border-radius: 999px; padding: 0.2rem 0.7rem; margin: 0 0.3rem 0.5rem 0; cursor: pointer; }
+.pick:checked + .pick-label { background: var(--text); color: var(--page); border-color: var(--text); }
+.pick:focus-visible + .pick-label { outline: 3px solid var(--rule); outline-offset: 2px; }
+.passport-panel { display: none; }
+#pick-0:checked ~ .passport-panels > #demo-0, #pick-1:checked ~ .passport-panels > #demo-1, #pick-2:checked ~ .passport-panels > #demo-2 { display: block; }
+.passport-name { margin: 0 0 0.6rem; font-size: 1rem; }
+.passport .stack > * { position: relative; }
+.passport .stack-top::after { content: ""; position: absolute; left: 50%; bottom: -7px; height: 7px; border-left: 2px solid var(--edge); }
+.passport .stack-low li { font-size: 0.85rem; padding: 0.45rem 0.5rem; }
+.passport .passport-facts { margin-bottom: 0.7rem; gap: 0.4rem 0.8rem; }
+.passport .stack-top { padding: 0.7rem 0.9rem; }
+.passport .command { margin-top: 0.8rem; }
+.packs-featured { list-style: none; padding: 0; margin: 0 0 1rem; }
+.packs-featured li { border-top: 1px solid var(--line); padding: 0.8rem 0; }
+.packs-featured li:last-child { border-bottom: 1px solid var(--line); }
+.packs-featured p { margin: 0; }
+.packs-featured p + p { margin-top: 0.25rem; font-size: 0.93rem; }
+
+/* Dependency picture: connector lines from the skill to what it needs; dashed boxes for links that are not reviewed */
+.passport .stack { margin: 0.2rem 0 0.8rem; }
+.passport .stack-top { position: relative; z-index: 1; }
+.passport .stack-low { list-style: none; margin: 0; padding: 0 0 0 1.3rem; border-left: 2px solid var(--edge); position: relative; }
+.passport .stack-low li { position: relative; margin: 0.35rem 0; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--page); font-size: 0.86rem; }
+.passport .stack-low li::before { content: ""; position: absolute; left: -1.3rem; top: 50%; width: 1.3rem; border-top: 2px solid var(--edge); }
+.passport .stack-low li.stack-open { border: 1px dashed var(--warn); color: var(--quiet); display: flex; justify-content: space-between; gap: 0.6rem; }
+.passport .stack-low li.stack-open span { color: var(--warn); white-space: nowrap; }
+.passport .stack-low li.stack-open::before { border-top-style: dashed; border-color: var(--warn); }
+.passport .stack-low li.stack-rest { border: none; background: none; color: var(--quiet); }
+.passport .stack-low li.stack-rest::before { display: none; }
+.passport .stack-low li { width: 100%; text-align: left; box-sizing: border-box; }
+.passport .stack-low li.stack-open { align-items: baseline; }
+.passport .stack-low li.stack-open bdi { overflow-wrap: anywhere; }
