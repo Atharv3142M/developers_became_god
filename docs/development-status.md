@@ -26,8 +26,10 @@ Updated 2026-12-31. Pull request descriptions hold the test output for each chan
 - `dbg-skills registry intake` and `withdraw`, and a faster search (#22).
 - `dbg-skills mcp`, a read-only MCP server for the local catalog (#23).
 - HTTP mode for that server, a separate plugin for a hosted catalog, a draft icon and a privacy draft (#24).
-- Notices, a provenance audit and version 1.0.0-rc.1 in every manifest.
 - Format rules and schemas, runbooks, an offline lifecycle demo, a release check and draft release notes (#18).
+- Notices, a provenance audit and version 1.0.0-rc.1 in every manifest (#25).
+- Seven installer fixes, and the shared types for a public catalog and for security reports (#26).
+- `dbg-skills explain` (#28).
 
 Older branches: `claude/project-thread-op2zvf` holds the original registry commit, which #4 keeps in its history. `claude/project-thread-l8c45t` has the same tree as the merge of #1, so nothing in it is missing from `main`.
 
@@ -51,5 +53,5 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 
 ## Next
 
-1. Tag v1.0.0-rc.1 as a GitHub pre-release once CI passes on its commit. Then work toward 1.0.0: a public catalog website, an optional outside scanner, more sources and host tests.
-2. More curated sources in `demo/sources.json`. Each needs a look at its license and content first.
+1. Publish v1.0.0-rc.1 as a GitHub pre-release. CI passed on its commit, `3c05013`.
+2. Toward 1.0.0: a public catalog website, which lives on the branch `Website`, an optional outside scanner, more curated sources, better suggestions, hosting for the MCP server and more host tests.

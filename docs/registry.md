@@ -35,7 +35,7 @@ To confirm it loaded:
 - When the skill runs, Claude asks to read `references/planning.md` from the plugin folder. That request comes from the skill's instructions. Allow it.
 - The answer is an Auto-mode plan with at most two skills, each labeled as a standalone skill, a set with dependencies, or a native plugin.
 
-`--plugin-dir` loads the plugin for that session only and writes nothing to your Claude settings. A plain question without the slash command may be answered by another installed skill, such as an installed Superpowers. Use the command when you need to confirm this skill loaded. The marketplace install in the [README](../README.md#install-the-preview) is the persistent alternative.
+`--plugin-dir` loads the plugin for that session only and writes nothing to your Claude settings. A plain question without the slash command may be answered by another installed skill, such as an installed Superpowers. Use the command when you need to confirm this skill loaded. The marketplace install in the [README](../README.md#use-the-planning-skill-as-a-plugin) is the persistent alternative.
 
 **Observed on 12 December 2026** with Claude Code 2.1.341 on Windows 11, in an empty folder, using `claude -p --plugin-dir … --output-format stream-json`. The session's `init` event listed the plugin as `developers-became-god@inline` and the skill as `developers-became-god:plan-project-skills`. The slash command ran the skill, which tried to read `references/planning.md`. Non-interactive mode denied that read because the file is outside the session folder; an interactive session asks instead. A plain question in the same setup was answered with the separately installed Superpowers skill.
 

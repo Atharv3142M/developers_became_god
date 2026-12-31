@@ -4,7 +4,8 @@
 
 ## Unreleased
 
-Nothing yet.
+- `dbg-skills explain`: which other skills of its pack a skill needs, why, and whether it can be installed without the rest.
+- The README starts with installing a skill.
 
 ## 1.0.0-rc.1
 

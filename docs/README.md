@@ -5,6 +5,7 @@
 | [Scanner output](scanner-output.md) | The `dbg-skills scan` command and the `dbg.scan/v1` contract | Works now |
 | [License evidence](license-evidence.md) | The `dbg-skills license` command and the `dbg.license/v1` contract | Works now |
 | [Skill Passport](skill-passport.md) | The `dbg-skills passport` command, its static checks and the `dbg.passport/v1` contract | Works now |
+| [Pack Doctor](pack-doctor.md) | The `dbg-skills explain` command: what a skill needs from its pack, as `dbg.explain/v1` | Works now |
 | [Local registry](registry.md) | The catalog demo, storage, pointer rules and read API ([OpenAPI](openapi.json)) | Works now, on one machine |
 | [Install skills in a project](project.md) | The `dbg-skills` project commands, the lock, recovery and host evidence | Works now, from a clone |
 | [Signed approvals and revocations](trust.md) | The `dbg-skills trust` commands, the signed formats and key rotation | Works now, but no signer publishes a list |
