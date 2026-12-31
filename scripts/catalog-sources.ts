@@ -27,7 +27,18 @@ export interface CuratedSource {
   pins: Pin[];
   /** The one GitHub API answer that the id, the stars and the last pin come from. `run` links to the job. */
   checked: { at: string; stars: number | null; run: string | null } | null;
+  /** Set when the source must leave the catalog. Its skills are left out and it is not read. Missing means not withdrawn. */
+  withdrawn?: Withdrawal | null;
 }
+
+export interface Withdrawal {
+  at: string;
+  /** `publisher-request`: the owner asked for it to be left out. `source-removed`: it is no longer a source DBG tracks. */
+  kind: 'publisher-request' | 'source-removed';
+  reason: string;
+}
+
+export const WITHDRAWAL_KINDS = ['publisher-request', 'source-removed'] as const;
 
 export interface CuratedSources {
   schemaVersion: typeof CATALOG_SOURCES_VERSION;
@@ -78,6 +89,12 @@ export function parseCuratedSources(value: unknown): CuratedSources {
       if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(checked?.at) || Number.isNaN(Date.parse(checked.at))) fail(at, 'has an invalid check time');
       if (checked.stars !== null && (!Number.isSafeInteger(checked.stars) || checked.stars < 0)) fail(at, 'has an invalid number of stars');
       if (checked.run !== null && !/^https:\/\/github\.com\/[\w./-]+$/.test(checked.run)) fail(at, 'has an invalid link to its check');
+    }
+    const { withdrawn } = source;
+    if (withdrawn != null) {
+      if (!(WITHDRAWAL_KINDS as readonly unknown[]).includes(withdrawn.kind)) fail(at, 'has an unknown kind of withdrawal');
+      if (typeof withdrawn.reason !== 'string' || withdrawn.reason.trim() === '' || withdrawn.reason.length > 300) fail(at, 'needs a withdrawal reason of 1 to 300 characters');
+      if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(withdrawn.at) || Number.isNaN(Date.parse(withdrawn.at))) fail(at, 'has an invalid withdrawal time');
     }
   }
   return list;

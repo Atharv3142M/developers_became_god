@@ -25,7 +25,8 @@ import { parseRepository } from '../src/scanner/input.ts';
 import { licenseEvidence, remembering, type LicenseReport } from '../src/scanner/license.ts';
 import { scanRepository } from '../src/scanner/scan.ts';
 import type { ScanResult } from '../src/scanner/types.ts';
-import { CATALOG_EVIDENCE_VERSION, duplicateGroups, duplicatesText, licenseChanges, licenseProblem, noticesText, parseCuratedSources, type CuratedSources, type NoticeInput, type SourceEvidence } from './catalog-sources.ts';
+import { CATALOG_EVIDENCE_VERSION, duplicateGroups, duplicatesText, licenseProblem, noticesText, parseCuratedSources, type CuratedSources, type NoticeInput, type SourceEvidence } from './catalog-sources.ts';
+import { DAY, planRefresh, STALE_AFTER_DAYS } from './catalog-refresh.ts';
 import { GitProvider, type GitProviderOptions } from './git-provider.ts';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -57,6 +58,12 @@ export async function buildCurated(list: CuratedSources, options: BuildOptions):
     const evidence: SourceEvidence[] = [];
     const notices: NoticeInput[] = [];
     for (const source of list.sources) {
+      if (source.withdrawn) {
+        // Withdrawn sources are not read. Their skills, from the seed or an older build, are left out.
+        if (source.id !== null) for (const id of registry.versions.keys()) if (id.startsWith(`${source.id}:`)) omit.add(id);
+        options.log?.(`${source.repository} withdrawn (${source.withdrawn.kind}): not read`);
+        continue;
+      }
       if (source.id === null) throw new ScanError('invalid-input', `The GitHub id of ${source.repository} is not recorded. Run scripts/check-sources.ts first.`);
       const repo = parseRepository(source.repository);
       let last: { scan: ScanResult; report: LicenseReport; provider: ReturnType<typeof remembering> } | null = null;
@@ -104,7 +111,8 @@ export async function buildCurated(list: CuratedSources, options: BuildOptions):
       const listed = report.skills.length - leftOut.length;
       if (listed > 0) notices.push({ repository: source.repository, commit: scan.revision.commit, files });
       evidence.push({ repository: source.repository, id: source.id, commit: scan.revision.commit, licenseFiles: report.files.map(({ path, kind, blobSha, spdx }) => ({ path, kind, blob: blobSha, spdx })), listed, leftOut });
-      if (source.checked) checks.set(scan.source.id, { checkedAt: source.checked.at, stars: source.checked.stars });
+      // The same limit that the refresh plan uses, so the site's freshness matches the plan.
+      if (source.checked) checks.set(scan.source.id, { checkedAt: source.checked.at, stars: source.checked.stars, target: STALE_AFTER_DAYS * DAY });
       options.log?.(`${source.repository} ${scan.revision.commit.slice(0, 7)}: ${listed} listed, ${leftOut.length} left out`);
     }
     const times = [...checks.values()].map((check) => Date.parse(check.checkedAt));
@@ -142,9 +150,12 @@ async function main(): Promise<number> {
     const build = await buildCurated(list, { cache: resolve(values.cache ?? join(work, 'git')), registry: join(work, 'registry'), seed: true, log: (line) => console.log(line) });
     const { counts } = build.catalog;
     console.log(`${counts.sources} sources, ${counts.skills} skills, ${counts.packs} packs.`);
-    const changed = licenseChanges(known, build.evidence);
-    if (changed.length > 0 && !values['accept-licenses']) {
-      console.error(`Read the license files of these sources, then run this again with --accept-licenses:\n  ${changed.join('\n  ')}`);
+    const previous = parseCuratedSources((await readJson(join(folder, 'sources.json'))) ?? list);
+    const plan = planRefresh({ previous, next: list, failures: [], previousEvidence: known, nextEvidence: build.evidence, now: Date.now(), staleAfterDays: STALE_AFTER_DAYS, acceptLicenses: values['accept-licenses'] === true });
+    for (const outcome of plan.outcomes) console.log(`${outcome.decision.padEnd(14)} ${outcome.repository}: ${outcome.note}`);
+    if (!plan.publish) {
+      const waiting = plan.outcomes.filter((outcome) => outcome.decision === 'license-review').map((outcome) => outcome.repository);
+      console.error(`Read the license files of these sources, then run this again with --accept-licenses:\n  ${waiting.join('\n  ')}`);
       return 1;
     }
     const files = { 'evidence.json': evidenceText(build.evidence), 'NOTICES.md': build.notices, 'duplicates.json': duplicatesText(duplicateGroups(build.catalog.skills), build.catalog.skills.length) };
