@@ -119,7 +119,8 @@ ${HOST_IDS.map((id) => {
 ${requiresTree(site, skill)}
 <h3>Required by</h3>
 ${list(usedBy.map((other) => html`${skillLink(site, other.id, other.name)}`), 'No other skill in this snapshot requires it.')}
-${open > 0 ? html`<h3>Mentions that nobody has reviewed</h3>
+${open > 0 ? html`<p class="note">What to do: open each mention below and decide whether that skill is required. Until a reviewed recipe records the answer, DBG keeps this plan blocked.</p>
+<h3>Mentions that nobody has reviewed</h3>
 ${table(['Skill', 'Where it is mentioned'], dependency.unresolved.map((edge) => [mentioned(site, skill, edge.target), edge.at ? html`${outside(`${source.url}/blob/${skill.revision.commit}/${edge.at.path.split('/').map(encodeURIComponent).join('/')}#L${edge.at.line}`, html`<code>${edge.at.path}</code>, line ${edge.at.line}`)}` : edge.explanation]), 'Mentions that nobody has reviewed')}` : ''}
 ${dependency.blockers.length > 0 ? html`<h3>Blockers</h3>${list(dependency.blockers.map((blocker) => blocker.message), '')}` : ''}
 ${dependency.conflicts.length > 0 ? html`<h3>Conflicts with</h3>${list(dependency.conflicts.map((id) => skillLink(site, id, id)), '')}` : ''}
