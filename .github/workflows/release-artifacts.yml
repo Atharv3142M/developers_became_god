@@ -1,0 +1,68 @@
+name: Release artifacts
+
+# Builds the release files for one exact commit and uploads them as a workflow
+# artifact. It publishes nothing. It stops if a file's SHA-256 is not the
+# approved value, so no unapproved file leaves this workflow.
+#
+# The approved values below are for 1.0.0. A later version needs its own
+# values, and until then this workflow stops at the checksum step.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Full 40-character lowercase commit SHA to build'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the commit input
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "commit must be a full lowercase 40-character SHA" >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the release files and write SHA256SUMS
+        run: npm run release:check
+
+      - name: Compare with the approved checksums
+        run: |
+          cd dist/release
+          cat > approved.sha256 <<'SUMS'
+          9beb516e3be572b56013d42548948c0d72fc733533d75bcb58de33eed541b785  developers-became-god-claude-1.0.0.zip
+          809c642c70f060cd70e2c1d3b8337438fadffea5175e334671f1d03b4a89bd33  developers-became-god-openai-1.0.0.zip
+          ca9a60cc547299713e21182d4971fb333e19bae1aaa12bbe6533b8d9558acf66  atharv3142m-developers-became-god-1.0.0.tgz
+          SUMS
+          sha256sum -c approved.sha256
+          sha256sum -c SHA256SUMS
+          rm approved.sha256
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: release-1.0.0-${{ inputs.commit }}
+          path: dist/release/
+          if-no-files-found: error
+          retention-days: 90
