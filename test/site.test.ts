@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { MARKER, serveSite, writeSite } from '../scripts/build-site.ts';
 import { buildSite, CHUNK, weigh, type Files } from '../site/build.ts';
 import { githubUrl, html } from '../site/client/html.js';
-import { decode, parseState, search, terms, toParams, type IndexMeta, type IndexRow } from '../site/client/search.js';
+import { freshnessAt } from '../site/client/freshness.js';
+import { decode, near, parseState, search, suggest, terms, toParams, typos, type IndexMeta, type IndexRow } from '../site/client/search.js';
 import * as words from '../site/client/words.js';
 import { buildModel, planCommand, readCatalog, readDistinct, scanKey } from '../site/model.ts';
 import { COMMANDS } from '../site/pages/text.ts';
@@ -247,6 +248,60 @@ test('search finds, filters, sorts and pages, and its state survives the address
   assert.equal(toParams(parseState(new URLSearchParams('sort=__proto__&page=-1&constructor=x'))).toString(), '');
 });
 
+test('a typo in a long word still finds the skill, and a short word must be exact', () => {
+  const { rows } = buildModel(syntheticCatalog());
+  const words = (row: { name: string }) => row.name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const named = rows.find((row) => words(row).some((part) => part.length >= 6 && !part.endsWith('s')));
+  assert.ok(named, 'the fixture has a name to misspell');
+  const word = words(named).find((part) => part.length >= 6 && !part.endsWith('s')) as string;
+  const typo = word.slice(0, 2) + word.slice(3);
+  const found = search(rows, parseState(new URLSearchParams({ q: typo }))).items.map((row) => row.slug);
+  assert.ok(found.includes(named.slug), `${typo} should find ${named.slug}`);
+  assert.equal(typos('ci'), 0);
+  assert.equal(typos('trace'), 1);
+  assert.equal(typos('deployment'), 2);
+  assert.equal(near('debug', 'dbg', 1), false);
+  assert.equal(near('plannning', 'planning', 1), true);
+  assert.equal(near('planning', 'plan', 1), false);
+  // A typo does not outrank an exact name match.
+  const exact = search(rows, parseState(new URLSearchParams({ q: word }))).items[0];
+  assert.equal(exact.slug, named.slug);
+});
+
+test('suggestions name the best skills and topics for what was typed so far', () => {
+  const { rows } = buildModel(syntheticCatalog());
+  assert.deepEqual(suggest(rows, '  '), { skills: [], topics: [] });
+  assert.deepEqual(suggest(rows, '!!'), { skills: [], topics: [] });
+  const found = suggest(rows, 'trace a failure');
+  assert.equal(found.skills[0].name, 'trace-a-failure');
+  assert.ok(found.skills.length <= 6);
+  for (const topic of found.topics) assert.ok(rows.some((row) => row.topics.includes(topic)));
+  assert.ok(suggest(rows, 'debugging').skills.length > 0);
+});
+
+test('a check older than 14 days is stale on the visitor\'s own date', () => {
+  const day = 86_400_000;
+  const now = Date.parse('2027-01-20T00:00:00Z');
+  assert.equal(freshnessAt('2027-01-10T00:00:00Z', now), 'fresh');
+  assert.equal(freshnessAt('2026-12-31T00:00:00Z', now), 'stale');
+  assert.equal(freshnessAt(new Date(now - 14 * day).toISOString(), now), 'fresh');
+  assert.equal(freshnessAt(new Date(now - 15 * day).toISOString(), now), 'stale');
+  assert.equal(freshnessAt(null, now), 'unknown');
+  assert.equal(freshnessAt('not a date', now), 'unknown');
+  assert.equal(freshnessAt('2027-02-01T00:00:00Z', now), 'unknown', 'a check in the future is not fresh');
+});
+
+test('the freshness filter follows the visitor\'s date, not the build\'s', () => {
+  const model = buildModel(syntheticCatalog());
+  const old = decode({ ...model.meta, chunks: [] }, model.index, Date.parse('2035-01-01T00:00:00Z'));
+  const dated = old.filter((row) => row.source.checkedAt !== null);
+  assert.ok(dated.length > 0);
+  for (const row of dated) assert.ok(row.states.includes('stale'), row.slug);
+  const undated = old.filter((row) => row.source.checkedAt === null);
+  for (const row of undated) assert.ok(row.states.includes('check-unknown') && !row.states.includes('stale'), row.slug);
+  assert.equal(search(old, parseState(new URLSearchParams('state=stale'))).total, old.length - undated.length);
+});
+
 test('a large index is split, stays complete and stays small', async () => {
   const site = await build(syntheticCatalog(CHUNK + 5));
   const folder = [...site.files.keys()].find((path) => path.endsWith('/index.json')) as string;
@@ -255,7 +310,7 @@ test('a large index is split, stays complete and stays small', async () => {
   const rows = decode(meta, meta.chunks.flatMap((name) => JSON.parse(text(site.files, folder.replace('index.json', name))) as IndexRow[]));
   assert.equal(rows.length, CHUNK + 5);
   assert.equal(new Set(rows.map((row) => row.slug)).size, rows.length);
-  assert.equal(text(site.files, 'explore/index.html').match(/<li class="skill">/g)?.length, 40);
+  assert.equal(text(site.files, 'explore/index.html').match(/<li class="skill[ "]/g)?.length, 40);
   assert.ok(weigh(site.files).scripts < 40 * 1024, 'the browse path should stay far below 250 KB of scripts');
 });
 
@@ -351,5 +406,8 @@ test('the distinct count is shown only when duplicates.json belongs to the snaps
   assert.equal(readDistinct(file({ skills: catalog.skills.length + 1 }), catalog), null, 'a file from another snapshot');
   assert.equal(readDistinct(file({ distinct: catalog.skills.length }), catalog), null, 'a wrong distinct count');
   assert.equal(readDistinct(file({ groups: [{ digest: 'sha256:0', main: 'github:1:missing', copies: ['github:1:missing'] }] }), catalog), null, 'an unknown skill');
-  assert.deepEqual(readDistinct(file({}), catalog), { listed: catalog.skills.length, distinct: catalog.skills.length - 1, groups: 1 });
+  const distinct = readDistinct(file({}), catalog);
+  assert.deepEqual(distinct && { listed: distinct.listed, distinct: distinct.distinct, groups: distinct.groups }, { listed: catalog.skills.length, distinct: catalog.skills.length - 1, groups: 1 });
+  assert.equal(distinct?.copies.get(first.id), 1, 'the main copy lists one other location');
+  assert.equal(distinct?.copies.get(second.id), -1, 'the other copy is hidden');
 });

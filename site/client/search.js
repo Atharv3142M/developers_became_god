@@ -2,9 +2,10 @@
 // for the pages that work without JavaScript, the browser for everything else,
 // and the tests check it once for both.
 
+import { freshnessAt } from './freshness.js';
 import { FRESHNESS, HOSTS, licenseLabel, NEEDS, REVIEW, SCAN, COVERAGE, VERSION } from './words.js';
 
-export const INDEX_VERSION = 1;
+export const INDEX_VERSION = 3;
 export const PAGE_SIZE = 40;
 const MAX_QUERY = 200;
 const SUFFIXES = ['ing', 'ers', 'er', 'ed', 'es', 's'];
@@ -53,12 +54,30 @@ export const SORTS = {
 /** The states that a row can have besides its dependencies, license and scan. */
 export const STATES = Object.keys(STATE_TEXT);
 
-export function decode(meta, rows) {
-  return rows.map(([slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, states, scan, changed, evidence, commit]) => ({
+/** Freshness is judged on the visitor's date, so the build-time labels are replaced. */
+const BUILD_FRESHNESS = ['stale', 'check-unknown'];
+
+export function decode(meta, rows, now = Date.now()) {
+  // A name used twice in one source (two folders, one skill each) is marked, so both rows can say where they are.
+  const named = new Map();
+  for (const [, name, , source] of rows) named.set(`${source}|${name}`, (named.get(`${source}|${name}`) ?? 0) + 1);
+  return rows.map(([slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, states, scan, changed, evidence, commit, copy = 0]) => {
+    const checked = freshnessAt(meta.sources[source][3] ?? null, now);
+    const shown = checked === 'stale' ? 'stale' : checked === 'unknown' ? 'check-unknown' : null;
+    const names = states.map((at) => STATES[at]).filter((state) => !BUILD_FRESHNESS.includes(state));
+    return decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, copy, ambiguous: (named.get(`${source}|${name}`) ?? 0) > 1 }, shown ? [...names, shown] : names);
+  });
+}
+
+function decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, copy, ambiguous }, states) {
+  return {
     slug,
     name,
     description,
-    source: { slug: meta.sources[source][0], alias: meta.sources[source][1], stars: meta.sources[source][2] },
+    ambiguous,
+    /** Other locations of the same skill: a count, or -1 when this row is one of the copies. */
+    copy,
+    source: { slug: meta.sources[source][0], alias: meta.sources[source][1], stars: meta.sources[source][2], checkedAt: meta.sources[source][3] ?? null },
     topics: topics.map((at) => meta.topics[at]),
     pack: pack < 0 ? null : meta.packs[pack],
     needs: FACETS[1].order[needs],
@@ -66,7 +85,7 @@ export function decode(meta, rows) {
     unresolved,
     license,
     hosts: hosts.length === 0 ? ['untested'] : hosts,
-    states: states.map((at) => STATES[at]),
+    states,
     scan,
     changed,
     evidence,
@@ -78,7 +97,7 @@ export function decode(meta, rows) {
       topics: spaced(topics.map((at) => meta.topics[at]).join(' ')),
       from: spaced(`${meta.sources[source][1]} ${pack < 0 ? '' : meta.packs[pack]}`),
     },
-  }));
+  };
 }
 
 const words = (text) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -95,7 +114,31 @@ export function terms(query) {
   return [...found];
 }
 
-/** 0 when a term is missing. A name counts most, then topics, then the description. */
+/** How many edits a term may be off and still count as a typo. Short words must be exact. */
+export function typos(term) {
+  if (term.length >= 8) return 2;
+  return term.length >= 5 ? 1 : 0;
+}
+
+/** Levenshtein distance is at most `max`: insertions, deletions and changes, each one edit. */
+export function near(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let previous = Array.from({ length: b.length + 1 }, (_, at) => at);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    let least = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
+      least = Math.min(least, current[j]);
+    }
+    if (least > max) return false;
+    previous = current;
+  }
+  return previous[b.length] <= max;
+}
+
+/** 0 when a term is missing. A name counts most, then topics, then the description. A typo in a name still counts, for less. */
 export function score(row, wanted) {
   let total = 0;
   for (const term of wanted) {
@@ -105,6 +148,7 @@ export function score(row, wanted) {
     if (row.text.parts.includes(term)) points = 12;
     else if (row.text.parts.some((part) => part.startsWith(term))) points = 9;
     else if (term.length > 2 && row.text.name.includes(term)) points = 5;
+    else if (row.text.parts.some((part) => near(part, term, typos(term)))) points = 3;
     if (row.text.topics.includes(start)) points += 4;
     if (row.text.description.includes(start)) points += 3;
     if (row.text.from.includes(start)) points += 2;
@@ -146,6 +190,29 @@ export function toParams(state) {
   return params;
 }
 
+/**
+ * Suggestions for the search box: the best skills for the words typed so far,
+ * and topics that contain one of them. Uses the same matching as the results.
+ */
+export function suggest(rows, query, { skills = 6, topics = 4 } = {}) {
+  const wanted = terms(query.slice(0, MAX_QUERY));
+  if (wanted.length === 0) return { skills: [], topics: [] };
+  const best = rows
+    .filter((row) => row.copy >= 0)
+    .map((row) => ({ row, points: score(row, wanted) }))
+    .filter((item) => item.points > 0)
+    .sort((a, b) => b.points - a.points || byName(a.row, b.row));
+  const found = new Set();
+  for (const { row } of best) for (const topic of row.topics) {
+    const words = topic.toLowerCase();
+    if (wanted.some((term) => words.includes(term) || near(words, term, typos(term)))) found.add(topic);
+  }
+  return {
+    skills: best.slice(0, skills).map((item) => item.row),
+    topics: [...found].sort(byText).slice(0, topics),
+  };
+}
+
 export function search(rows, state, size = PAGE_SIZE) {
   const wanted = terms(state.q);
   // A query of punctuation only has no words, so nothing can match it.
@@ -154,6 +221,8 @@ export function search(rows, state, size = PAGE_SIZE) {
   const counts = FACETS.map(() => new Map());
   const matched = [];
   for (const row of hopeless ? [] : rows) {
+    // A copy of a skill that another row shows is not listed.
+    if (row.copy < 0) continue;
     const points = wanted.length === 0 ? 1 : score(row, wanted);
     if (points === 0) continue;
     // A facet's numbers ignore its own choice, so they show what else is there.

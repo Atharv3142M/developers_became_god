@@ -124,7 +124,11 @@ ${FOOTER.map(([heading, links]) => html`<nav aria-label="${heading}"><h2>${headi
 
 export function clip(text: string, length: number): string {
   const line = plain(text).replace(/\s+/g, ' ').trim();
-  return line.length <= length ? line : `${line.slice(0, length - 1).replace(/[\ud800-\udbff]$/, '').trimEnd()}…`;
+  if (line.length <= length) return line;
+  const cut = line.slice(0, length - 1);
+  const space = cut.lastIndexOf(' ');
+  const kept = space > length * 0.6 ? cut.slice(0, space) : cut;
+  return `${kept.replace(/[\ud800-\udbff]$/, '').replace(/[.,;:]+$/, '').trimEnd()}…`;
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

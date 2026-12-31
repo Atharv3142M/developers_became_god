@@ -65,8 +65,8 @@ export async function buildSite(options: BuildOptions): Promise<{ files: Files; 
   const assets = `assets-${fingerprint(parts.flat())}`;
   for (const [name, bytes] of parts) put(`${assets}/${name}`, bytes);
 
-  const model = buildModel(catalog);
   const distinct = readDistinct(options.duplicates ?? null, catalog);
+  const model = buildModel(catalog, distinct?.copies);
   const data: Array<[string, string]> = [];
   const chunks: string[] = [];
   for (let at = 0; at < model.index.length; at += CHUNK) {

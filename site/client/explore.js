@@ -66,7 +66,7 @@ async function start() {
     total.textContent = 'Loading the search index';
   }
   try {
-    rows = await loadIndex();
+    rows = (await loadIndex()).filter((row) => row.copy >= 0);
     render();
   } catch {
     page.removeAttribute('aria-busy');

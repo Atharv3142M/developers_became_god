@@ -38,17 +38,22 @@ export function blocks({ needs, requires, unresolved, stopped }) {
 
 export function skillRow(row, base, { stars = false } = {}) {
   const stopped = row.states.includes('attention');
-  const stale = row.states.includes('stale');
   const removed = row.states.includes('removed-upstream');
+  const stale = row.states.includes('stale');
   const partly = row.states.includes('read-partly');
-  const notes = [removed && 'Removed upstream', stale && 'Check overdue', partly && 'Read partly', row.states.includes('reviewed') && 'Reviewed by a person'].filter(Boolean);
-  return html`<li class="skill">
+  const notes = [removed && 'Removed upstream', stale && 'Check overdue', partly && 'Read partly', row.states.includes('reviewed') && 'Reviewed by a person', row.copy > 0 && count(row.copy, 'other location', 'other locations')].filter(Boolean);
+  const tone = row.needs === 'blocked' ? ' skill--blocked' : stopped ? ' skill--held' : '';
+  // The mark is a letter, not only a colour, so the status reads without colour.
+  const mark = row.needs === 'blocked' ? html`<span class="mark-status" aria-hidden="true">×</span>` : stopped ? html`<span class="mark-status" aria-hidden="true">!</span>` : '';
+  return html`<li class="skill${tone}">
 <div class="skill-figure">${blocks({ needs: row.needs, requires: row.requires, unresolved: row.unresolved, stopped })}</div>
 <div class="skill-main">
-<h3 class="skill-name"><a href="${sitePath(base, 'skills', row.slug)}"><bdi>${row.name}</bdi></a></h3>
-<p class="skill-from"><bdi>${row.source.alias}</bdi>${stars ? html` <span class="quiet">${row.source.stars === null ? 'stars not recorded' : count(row.source.stars, 'repository star')}</span>` : ''}</p>
+<div class="skill-title"><h3 class="skill-name"><a href="${sitePath(base, 'skills', row.slug)}"><bdi>${row.name}</bdi></a></h3><p class="skill-from"><bdi>${row.source.alias}</bdi>${row.ambiguous ? html` · <span class="quiet"><bdi>${row.slug.split('/').slice(-2, -1)[0] ?? row.slug}</bdi></span>` : ''}${stars ? html` · <span class="quiet">${row.source.stars === null ? 'stars not recorded' : count(row.source.stars, 'repository star')}</span>` : ''}</p></div>
 <p class="skill-about">${row.description === null ? html`<span class="quiet">The publisher gave no description.</span>` : html`<bdi>${row.description}</bdi>`}</p>
-${notes.length > 0 ? html`<p class="skill-notes">${notes.map((note) => html`<span class="tag">${note}</span> `)}</p>` : ''}
+</div>
+<div class="skill-side">
+<p class="skill-status">${mark}${stopped ? html`<strong>${NEEDS[row.needs].label}</strong>` : ''}${notes.length > 0 ? html`${notes.map((note) => html`<span class="tag">${note}</span>`)}` : ''}</p>
+<p class="skill-links"><a href="${sitePath(base, 'skills', row.slug)}">Details<span class="visually-hidden"> for ${row.name}</span></a> <a href="${sitePath(base, 'compare')}?a=${encodeURIComponent(row.slug)}">Compare<span class="visually-hidden"> ${row.name}</span></a></p>
 </div>
 <dl class="skill-facts">
 <div><dt>Other skills</dt><dd class="needs-${row.needs}" title="${NEEDS[row.needs].why}">${needsLabel(row.needs, row.requires)}</dd></div>
