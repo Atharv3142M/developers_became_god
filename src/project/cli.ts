@@ -9,6 +9,7 @@ import { writeFileAtomic } from '../fs/durable.ts';
 import { GitHubProvider } from '../providers/github.ts';
 import { ScanError, toSafeError } from '../scanner/errors.ts';
 import type { Recipe, SourceProvider } from '../scanner/types.ts';
+import { parseSecurityReports } from '../security/saved.ts';
 import { readTrust } from '../trust/store.ts';
 import { KNOWN_IDS } from '../scanner/license.ts';
 import { CatalogQuery } from '../registry/query.ts';
@@ -36,7 +37,9 @@ export const PROJECT_USAGE = `Project commands (run in the project root, or pass
   plan --update <owner/name> [--ref <ref>]
   plan --remove <names>
   plan --sync                Follow a changed host list and put back missing files.
-                             Add --output <file> to any plan to save it.
+                             Add --output <file> to any plan to save it, and
+                             --security <file> to check it against saved reports
+                             from "dbg-skills security".
   explain <owner/name> --ref <ref> --skill <names> [--recipe <file>]
                              Show what a skill needs from its pack and why, and
                              whether it can be installed without the rest.
@@ -48,7 +51,7 @@ export const PROJECT_USAGE = `Project commands (run in the project root, or pass
   recover                    Clean up after an interrupted change.
   list                       Installed skills and the state of their files.
   check                      Ask GitHub whether locked refs moved.
-  doctor                     Check the project's setup.
+  doctor [--security <file>] Check the project's setup.
   verify                     Compare the project with its lock, for CI. Offline.
   import                     Show skills that other installers put here, and the
                              plans that would replace them. Changes nothing.
@@ -78,6 +81,7 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
         ref: { type: 'string' },
         skill: { type: 'string', multiple: true },
         recipe: { type: 'string' },
+        security: { type: 'string' },
         update: { type: 'string' },
         remove: { type: 'string', multiple: true },
         sync: { type: 'boolean' },
@@ -97,7 +101,8 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
   const [command, ...rest] = positionals;
   const allowed: Record<string, string[]> = {
     init: ['host'],
-    plan: ['ref', 'skill', 'recipe', 'update', 'remove', 'sync', 'output'],
+    plan: ['ref', 'skill', 'recipe', 'update', 'remove', 'sync', 'output', 'security'],
+    doctor: ['security'],
     restore: ['offline'],
     apply: ['offline'],
     revert: ['dry-run', 'offline'],
@@ -116,6 +121,9 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
     const provider = injected ?? new GitHubProvider({ token: process.env.GITHUB_TOKEN || undefined });
     const cache = defaultCache();
     const trust = ['plan', 'apply', 'restore', 'revert', 'doctor', 'recommend', 'impact', 'verify', 'explain'].includes(command) ? await readTrust() : null;
+    const security = values.security === undefined ? null : parseSecurityReports(await readFile(values.security, 'utf8').catch(() => {
+      throw new ScanError('not-found', 'Could not read the security report file.');
+    }));
     const writer = { root, cache, trust, provider: values.offline ? null : provider };
     let output: Output;
     switch (command) {
@@ -125,7 +133,7 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
       case 'plan': {
         const change = await parseChange(rest[0], values);
         if (typeof change === 'string') return usage(change);
-        const plan = await planChange({ root, cache, provider, trust }, change);
+        const plan = await planChange({ root, cache, provider, trust, security }, change);
         if (values.output) await writeFile(values.output, `${JSON.stringify(plan, null, 2)}\n`, 'utf8');
         output = { code: plan.status === 'blocked' ? 3 : 0, json: plan, text: describePlan(plan, values.output) };
         break;
@@ -206,7 +214,7 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
         break;
       }
       default: {
-        const report = await doctor(root, trust);
+        const report = await doctor(root, trust, security);
         const lines = [...report.problems.map((item) => `Problem: ${item.message}`), ...report.notes.map((note) => `Note: ${note}`)];
         output = { code: report.problems.length > 0 ? 3 : 0, json: report, text: [report.problems.length === 0 ? 'No problems found.' : null, ...lines].filter(Boolean).join('\n') };
       }
