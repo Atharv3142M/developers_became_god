@@ -26,3 +26,13 @@ The larger problem is false answers. On the no-fit requests, the current limits 
 ## Limits alone cannot fix it
 
 A sweep of `strength` and `lead` over the same set finds no setting with both at least 70% right first and at most 10% of no-fit requests answered. For example, `strength` 2.5 and `lead` 1.1 gives 70% right and 9 of 30 false answers. Score limits are not enough. A new abstention signal is needed, and it has to be tested on a new frozen set.
+
+## Things tried on the tuning sets (negative)
+
+Tuning only, nothing measured on a held-out set:
+
+- **Abstention features on tune-597.** Score thresholds, the margin over the second skill, the number of matched words, and the technical-word flag were each tested alone and in pairs. None separates requests with a fitting skill from those without. Each rule that cuts the 30 no-fit answers also cuts right answers by a similar share.
+- **The same features on the 42-skill tuning sets.** A score of at least 4 keeps 48 of 69 right first (70%) and answers 3 of 31 no-fit requests. That rule works on the small catalog, but on the 597 skills it still answers 27 of 30 no-fit requests, so it does not carry over.
+- **A near-duplicate rule.** When the top two skills share a first name token, pick the one whose name matches more of the request's words. On tune-597 this gives 99 of 120 right first, against 100 without it. It is not used.
+
+Caveat on the labels: with 597 skills, some "no fit" requests may have a plausible skill that nobody listed. That would make some of the 30 no-fit requests and the 18 near-duplicate misses partly label errors. A person should check a sample before the set is used for any headline number.
