@@ -98,6 +98,7 @@ ${catalog.data === 'synthetic' ? html`<p class="notice"><strong>Synthetic data.<
 ` : ''}<div class="wide top-row">
 <a class="brand" href="${base}">${mark}<span>DBG Skills</span></a>
 <nav class="nav" aria-label="Main"><ul>${nav}</ul></nav>
+<a class="gh-link" href="${REPO}">GitHub</a>
 <button class="palette-open js-only" type="button" data-palette-open aria-keyshortcuts="Control+K Meta+K">Search <kbd>Ctrl K</kbd></button>
 <button class="theme js-only" type="button" data-theme-button aria-label="Theme: system" title="Theme: system">${THEME_ICON}</button>
 <details class="menu"><summary>Menu</summary><nav aria-label="Main, small screen"><ul>${nav}</ul><button class="theme js-only" type="button" data-theme-button aria-label="Theme: system" title="Theme: system">${THEME_ICON}</button></nav></details>

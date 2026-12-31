@@ -4,9 +4,10 @@ import type { Catalog, CatalogChange, CatalogPack, CatalogSkill } from '../../sr
 import { html, sitePath, type Markup } from '../client/html.js';
 import { facetList, pager, skillRow, sortOptions } from '../client/rows.js';
 import { parseState, search } from '../client/search.js';
-import { CHANGE, count, LICENSE, needsLabel, SCAN } from '../client/words.js';
+import { CHANGE, count } from '../client/words.js';
+import { passport, readiness } from '../passport.ts';
 import { planCommand, scanKey, skillArgument } from '../model.ts';
-import { command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, stack, type Page, type Site } from '../ui.ts';
+import { command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
 
 export function searchForm(site: Site, { value = '', big = false } = {}): Markup {
   return html`<form class="search${big ? ' search--big' : ''}" role="search" action="${sitePath(site.base, 'explore')}" method="get">
@@ -23,37 +24,17 @@ function topicChips(site: Site, pairs: Array<[string, { slug: string }]>): Marku
 /** Real skills' Skill Passports, one per tab. The first is shown without JavaScript, and switching uses radio buttons. */
 function passportDemos(site: Site, skills: CatalogSkill[]): Markup {
   const { catalog } = site.model;
-  const labels = ['Needs other skills', 'Needs nothing else', 'Needs attention'];
-  return html`<aside class="passport" aria-labelledby="passport-demo">
+  const labels = skills.map((skill) => readiness(skill, scanKey(skill, catalog)).label);
+  return html`<aside class="home-demo" aria-labelledby="passport-demo">
 <h2 id="passport-demo">Skill Passport</h2>
 <p class="hint">Real skills from the snapshot. Pick one to see its state.</p>
 ${skills.map((skill, i) => html`<input class="pick" type="radio" name="passport-demo" id="pick-${i}"${i === 0 ? ' checked' : ''}><label class="pick-label" for="pick-${i}">${labels[i] ?? skill.name}</label>`)}
-<div class="passport-panels">${skills.map((skill, i) => passportPanel(site, skill, i, catalog))}</div>
+<div class="passport-panels">${skills.map((skill, i) => passportPanel(site, skill, i))}</div>
 </aside>`;
 }
 
-function passportPanel(site: Site, skill: CatalogSkill, i: number, catalog: Catalog): Markup {
-  const source = sourceOf(site, skill);
-  const scan = scanKey(skill, catalog);
-  const license = skill.license ? (skill.license.licenses[0] ?? LICENSE[skill.license.status]?.label ?? skill.license.status) : 'Not recorded';
-  const version = skill.revision.refKind === 'tag' ? skill.revision.ref.replace('refs/tags/', '') : 'Pinned to a commit';
-  const inspect = `dbg-skills passport ${source.alias} --ref ${skill.revision.commit} --skill ${skillArgument(skill, site.model)}`;
-  return html`<div class="passport-panel" id="demo-${i}">
-<p class="passport-name"><a href="${sitePath(site.base, 'skills', skill.slug)}"><bdi>${skill.name}</bdi></a> <span class="quiet">from ${sourceLink(site, source)}</span></p>
-<dl class="passport-facts">
-<div><dt>Version</dt><dd><code>${version}</code></dd></div>
-<div><dt>Commit</dt><dd><code>${skill.revision.commit.slice(0, 12)}</code></dd></div>
-<div><dt>License</dt><dd>${license}</dd></div>
-<div><dt>Dependencies</dt><dd>${needsLabel(skill.dependency.status, skill.dependency.requires.length)}</dd></div>
-<div><dt>Security scan</dt><dd>${SCAN[scan].label}</dd></div>
-<div><dt>Attention</dt><dd>${skill.attention.length === 0 ? 'Nothing recorded' : `${skill.attention.length} open ${skill.attention.length === 1 ? 'reason' : 'reasons'}`}</dd></div>
-</dl>
-${skill.dependency.requires.length + skill.dependency.unresolved.length === 0 ? html`<p class="quiet">Needs no other skill.</p>` : stack(site, skill, { link: true })}
-${command(inspect, 'Copy inspect command')}
-<details class="evidence"><summary>Evidence for this skill</summary>
-<p>Pinned to commit <code>${skill.revision.commit}</code> in ${sourceLink(site, source)}. The scan is ${SCAN[scan].label.toLowerCase()}, so DBG has no scan result to show for it. ${skill.attention.length === 0 ? 'Nothing is recorded as needing attention.' : `${skill.attention.length} open ${skill.attention.length === 1 ? 'reason is' : 'reasons are'} recorded on its page.`}</p>
-</details>
-</div>`;
+function passportPanel(site: Site, skill: CatalogSkill, i: number): Markup {
+  return html`<div class="passport-panel" id="demo-${i}">${passport(site, skill, { compact: true })}</div>`;
 }
 
 /** What a pack needs from outside itself, worked out from its members' recorded dependencies. */
@@ -83,7 +64,7 @@ export function home(site: Site): Page {
   const demos = [
     pick((skill) => skill.name === 'systematic-debugging' && reliesOn(skill)) ?? pick(reliesOn),
     pick((skill) => !reliesOn(skill) && skill.attention.length === 0 && skill.license?.status === 'consistent'),
-    pick((skill) => skill.attention.length > 0),
+    pick((skill) => readiness(skill, scanKey(skill, catalog)).key === 'blocked') ?? pick((skill) => skill.attention.length > 0),
   ].filter((skill, i, all): skill is CatalogSkill => skill !== null && all.findIndex((other) => other?.id === skill.id) === i);
   const starters = catalog.skills.filter((skill) => skill.review?.decision === 'approved-standalone' && skill.attention.length === 0);
   const categories = [...model.topics].sort((a, b) => b[1].skills.length - a[1].skills.length || (a[0] < b[0] ? -1 : 1)).slice(0, 10);
@@ -100,6 +81,7 @@ export function home(site: Site): Page {
 <p class="lead">Search ${count(counts.skills, 'listing')} of coding-agent skills. Each one is pinned to a commit and shows what it needs, what its license says and what has been scanned.</p>
 ${searchForm(site, { big: true })}
 <p class="hint">Try: ${topicChips(site, categories.slice(0, 4))}</p>
+<p class="hero-actions"><a class="button" href="${sitePath(base, 'docs', 'get-started')}">Get started</a> <a class="button button-quiet" href="${REPO}">GitHub</a></p>
 </div>
 ${demos.length > 0 ? passportDemos(site, demos) : ''}
 </section>

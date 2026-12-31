@@ -134,7 +134,8 @@ export function passport(site: Site, skill: CatalogSkill, { compact = false }: {
     ? [dependencyCheck(skill), securityCheck(site, skill)]
     : [dependencyCheck(skill), securityCheck(site, skill), licenseCheck(skill), hostsCheck(skill), reviewCheck(skill), historyCheck(skill)];
   const license = skill.license ? LICENSE[skill.license.status].label : LICENSE['not-recorded'].label;
-  const id = compact ? 'passport-compact' : 'passport-full';
+  // Keyed by skill, so several cards can share one page without duplicate ids.
+  const id = `passport-${compact ? 'compact' : 'full'}-${skill.slug.replace(/[^a-z0-9]+/gi, '-')}`;
   return html`<section class="passport${compact ? ' passport--compact' : ''}" aria-labelledby="${id}">
 <div class="pp-verdict pp-verdict--${ready.tone}">
 <p class="pp-verdict-line">${verdictMark(ready.tone)} <strong id="${id}">${ready.label}</strong></p>
