@@ -1,6 +1,6 @@
 # DBG brand
 
-Status: **provisional.** The mark is the **Pinned D**, refined from round 2. Atharv chose the concept, but the final identity is adopted only after his approval of the completed brand set.
+Status: **final mark.** The Pinned D, refined to the centred pin, is the DBG mark. Atharv chose the direction. No trademark search has been done, so the mark is not cleared for registration or use outside this project.
 
 ## The mark
 
@@ -51,5 +51,4 @@ Result: none is close. The pinned D shares no silhouette with them. The nearest 
 
 ## Not done
 
-- A trademark search.
-- Owner approval of the final mark.
+- A trademark search. This has not been done, and the visual check above does not replace it.

@@ -1,5 +1,5 @@
 {
-  "status": "provisional",
+  "status": "final",
   "chosen": "pinned-d-centred",
   "note": "Single source for the DBG mark: the centred Pinned D. Change geometry or colours here, then run node brand/build.cjs and node brand/tools/export.cjs.",
   "geometry": {
