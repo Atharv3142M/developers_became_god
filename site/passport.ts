@@ -95,7 +95,7 @@ function historyCheck(skill: CatalogSkill): Check {
 }
 
 function mark(tone: Tone): Markup {
-  return GLYPH[tone] === '' ? html`` : html`<span class="pp-mark pp-mark--${tone}" aria-hidden="true">${GLYPH[tone]}</span>`;
+  return html`<span class="pp-mark pp-mark--${tone}" aria-hidden="true">${GLYPH[tone]}</span>`;
 }
 
 function verdictMark(tone: Tone): Markup {
@@ -114,7 +114,7 @@ ${mark(check.tone)}
 export function dependencyGraph(skill: CatalogSkill): Markup {
   const nodes: Array<{ label: string; tone: Tone; note: string }> = [
     ...skill.dependency.requires.map((required) => ({ label: required.name, tone: 'good' as Tone, note: 'required' })),
-    ...skill.dependency.unresolved.map((mention) => ({ label: mention.target, tone: 'attention' as Tone, note: 'mentioned, not reviewed' })),
+    ...skill.dependency.unresolved.map((mention) => ({ label: mention.target, tone: 'attention' as Tone, note: 'named, not checked' })),
   ];
   if (nodes.length === 0) return html`<p class="pp-graph-empty">No other skill is needed or mentioned.</p>`;
   const shown = nodes.slice(0, 8);
@@ -126,7 +126,14 @@ export function dependencyGraph(skill: CatalogSkill): Markup {
 </ul>`;
 }
 
-export function passport(site: Site, skill: CatalogSkill, { compact = false }: { compact?: boolean } = {}): Markup {
+/** On the skill's own page the reason is named here and the full list is linked, not sent elsewhere. */
+function onPageNext(skill: CatalogSkill, ready: { key: Overall; next: string }): Markup {
+  if (ready.key === 'no-known-blocker') return html`${ready.next}`;
+  const main = skill.dependency.blockers[0]?.message ?? skill.attention[0] ?? ready.next;
+  return html`Main reason: ${main} <a href="#overview-title">See every reason in the Overview</a>.`;
+}
+
+export function passport(site: Site, skill: CatalogSkill, { compact = false, onSkillPage = false }: { compact?: boolean; onSkillPage?: boolean } = {}): Markup {
   const source = sourceOf(site, skill);
   const scan = scanKey(skill, site.model.catalog);
   const ready = readiness(skill, scan);
@@ -139,8 +146,8 @@ export function passport(site: Site, skill: CatalogSkill, { compact = false }: {
   return html`<section class="passport${compact ? ' passport--compact' : ''}" aria-labelledby="${id}">
 <div class="pp-verdict pp-verdict--${ready.tone}">
 <p class="pp-verdict-line">${verdictMark(ready.tone)} <strong id="${id}">${ready.label}</strong></p>
-<p class="pp-reason">${ready.reason}</p>
-<p class="pp-next"><span>Next</span> ${ready.next}</p>
+<p class="pp-reason">${onSkillPage && ready.key !== 'no-known-blocker' ? 'Every reason is listed under Overview.' : ready.reason}</p>
+<p class="pp-next"><span>Next</span> ${onSkillPage ? onPageNext(skill, ready) : ready.next}</p>
 </div>
 <h2 class="pp-title">Skill Passport</h2>
 <dl class="pp-id">
@@ -150,7 +157,7 @@ export function passport(site: Site, skill: CatalogSkill, { compact = false }: {
 ${compact ? '' : html`<div><dt>License</dt><dd>${license}</dd></div>`}
 </dl>
 <ul class="pp-checks">${checks.map(checkRow)}</ul>
-${compact ? '' : html`<h3 class="pp-sub">Dependencies</h3>${dependencyGraph(skill)}`}
+
 ${compact ? html`<p class="hint"><a href="${sitePath(site.base, 'skills', skill.slug)}">Full passport and source</a></p>` : html`<p class="hint"><a href="${sitePath(site.base, 'skills', skill.slug)}#provenance">Source, hashes and files</a></p>`}
 </section>`;
 }

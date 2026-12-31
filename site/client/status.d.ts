@@ -5,3 +5,4 @@ export const OVERALL: {
 };
 export const DEPENDENCY: Record<string, { label: string }>;
 export function dependencyLabel(status: string, requiredCount?: number): string;
+export function overallOf(flags?: { blocked?: boolean; needsReview?: boolean }): 'blocked' | 'needs-review' | 'no-known-blocker';

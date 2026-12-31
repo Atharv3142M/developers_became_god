@@ -248,14 +248,16 @@ main > .wide > h2 { margin-top: 2.5rem; }
 .pp-id { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem 1rem; margin: 0; padding: 0.7rem 0; border-block: 1px solid var(--line); }
 .pp-id dt { color: var(--quiet); font-size: 0.8rem; }
 .pp-id dd { margin: 0; font-size: 0.93rem; overflow-wrap: anywhere; }
-.pp-id .copy { margin-left: 0.4rem; font-family: inherit; font-size: 0.78rem; }
+.pp-id .copy { display: inline-block; margin: 0.35rem 0 0; font-family: inherit; font-size: 0.78rem; }
 .pp-checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.45rem; }
-.pp-check { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); gap: 0.5rem; align-items: start; border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.6rem; }
+.pp-check { display: grid; grid-template-columns: 1.2rem minmax(0, 1fr); gap: 0.45rem; align-items: start; border: 1px solid var(--line); border-radius: 6px; padding: 0.35rem 0.5rem; }
 .pp-check-body { min-width: 0; }
 .pp-check-head { margin: 0; font-size: 0.93rem; line-height: 1.35; }
-.pp-check-label { display: block; color: var(--quiet); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.pp-check-label { color: var(--quiet); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; margin-right: 0.35rem; }
 .pp-check-word { font-weight: 600; }
-.pp-check details { margin: 0.15rem 0 0; font-size: 0.88rem; }
+.passport .pp-check details { margin: 0; font-size: 0.86rem; }
+.passport .pp-check details > summary + * { margin-top: 0.3rem; }
+.passport .pp-check details[open] { padding-bottom: 0; }
 .pp-check details summary { color: var(--quiet); cursor: pointer; }
 .pp-check details p { margin: 0.35rem 0 0; }
 .pp-check--unknown .pp-check-word { font-style: italic; font-weight: 500; color: var(--quiet); }
@@ -268,10 +270,15 @@ main > .wide > h2 { margin-top: 2.5rem; }
 .pp-mark--unknown { border: 1.5px dashed var(--quiet); border-radius: 50%; color: var(--quiet); }
 .pp-graph, .pp-graph ul { list-style: none; margin: 0; padding: 0; }
 .pp-graph { font-size: 0.9rem; }
-.pp-graph .pp-root > ul { margin-left: 0.9rem; border-left: 1px solid var(--edge); padding-left: 1rem; }
-.pp-graph li { position: relative; padding: 0.25rem 0; }
+.pp-graph .pp-root > ul { margin-left: 0.9rem; padding-left: 1rem; }
+.pp-graph li { position: relative; padding: 0.2rem 0; }
+.pp-graph .pp-root > ul > li { padding-left: 0; }
 .pp-graph .pp-root > ul > li::before { content: ""; position: absolute; left: -1rem; top: 50%; width: 1rem; border-top: 1px solid var(--edge); }
-.pp-node { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--line); border-radius: 6px; padding: 0.2rem 0.55rem; overflow-wrap: anywhere; }
+.pp-graph .pp-root > ul > li::after { content: ""; position: absolute; left: -1rem; top: 0; bottom: 0; border-left: 1px solid var(--edge); }
+.pp-graph .pp-root > ul > li:last-child::after { bottom: 50%; }
+.pp-node { display: flex; align-items: flex-start; gap: 0.4rem; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 0.2rem 0.55rem; overflow-wrap: anywhere; background: var(--page); }
+.pp-node .pp-mark { margin-top: 0.1rem; }
+.pp-node small { display: block; }
 .pp-node--root { font-weight: 700; }
 .pp-node--attention { border-style: dashed; border-color: var(--warn); }
 .pp-node--more { color: var(--quiet); border-style: none; }
