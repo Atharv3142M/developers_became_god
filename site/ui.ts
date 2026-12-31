@@ -114,6 +114,7 @@ ${page.body}
 <p>A preview. Formats and pages can still change.</p>
 <p>${checked ? html`Sources last checked ${checked.oldest.slice(0, 10) === checked.newest.slice(0, 10) ? html`on ${day(checked.newest)}` : html`between ${day(checked.oldest)} and ${day(checked.newest)}`}.` : 'No check time is recorded for this snapshot.'} <a href="${base}catalog.json">Snapshot</a> <code>${site.snapshot.slice(0, 12)}</code></p>
 <p><a href="${REPO}">Source code on GitHub</a>, Apache-2.0. Skills keep their own licenses.</p>
+<p><a href="${REPO}/issues">Get support on GitHub Issues</a>. Report a vulnerability <a href="${REPO}/security/advisories/new">privately</a>.</p>
 </div>
 ${FOOTER.map(([heading, links]) => html`<nav aria-label="${heading}"><h2>${heading}</h2><ul>${links.map(([path, label]) => html`<li><a href="${sitePath(base, path)}">${label}</a></li>`)}</ul></nav>`)}
 </div>
