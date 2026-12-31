@@ -149,3 +149,40 @@ test('when the owner cannot listen, the lock says so and is judged by its pid', 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('a dead owner whose pid now belongs to a process we may not signal is recovered by its endpoint', async () => {
+  const dir = await folder();
+  const realKill = process.kill;
+  try {
+    const path = join(dir, 'apply.lock');
+    // A owner that is killed while holding the lock leaves its endpoint named, with nothing listening.
+    const owner = join(import.meta.dirname, 'support', 'lock-owner.ts');
+    const busy = spawn(process.execPath, [owner, 'busy', path, '60000'], { stdio: 'pipe' });
+    await new Promise((resolve) => busy.stdout.once('data', resolve));
+    const named = JSON.parse(await readFile(path, 'utf8')) as { pid: number; endpoint: string };
+    busy.kill('SIGKILL');
+    await new Promise((resolve) => busy.once('exit', resolve));
+    const pid = named.pid;
+    // Signalling the reused pid is refused, as it is for a process owned by someone else.
+    process.kill = ((target: number, signal?: string | number) => {
+      if (target === pid && signal === 0) throw Object.assign(new Error('denied'), { code: 'EPERM' });
+      return realKill(target, signal);
+    }) as typeof process.kill;
+    const again = await acquireLock(path, 'this project');
+    await again.release();
+  } finally {
+    process.kill = realKill;
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a lock file that holds null is refused as malformed, not as a crash', async () => {
+  const dir = await folder();
+  try {
+    const path = join(dir, 'apply.lock');
+    await writeFile(path, 'null\n');
+    await assert.rejects(acquireLock(path, 'this project'), /Another process is using this project/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

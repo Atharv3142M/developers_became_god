@@ -200,12 +200,14 @@ function endpointGone(endpoint: string): Promise<boolean> {
 }
 
 async function isStale(text: string): Promise<boolean> {
-  let lock: { pid?: unknown; host?: unknown; endpoint?: unknown };
+  let parsed: unknown;
   try {
-    lock = JSON.parse(text) as { pid?: unknown; host?: unknown; endpoint?: unknown };
+    parsed = JSON.parse(text);
   } catch {
     return false;
   }
+  if (typeof parsed !== 'object' || parsed === null) return false;
+  const lock = parsed as { pid?: unknown; host?: unknown; endpoint?: unknown };
   if (lock.host !== hostname()) return false;
   const pid = lock.pid;
   if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return false;
@@ -219,7 +221,9 @@ async function isStale(text: string): Promise<boolean> {
       break;
     } catch (error) {
       if (errno(error) === 'ESRCH') return true;
-      if (attempt >= attempts) return false;
+      // Any other error (EPERM: the pid now belongs to a process we may not signal) is not
+      // proof that the owner is alive. The endpoint decides below.
+      if (attempt >= attempts) break;
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
   }
