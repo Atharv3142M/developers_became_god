@@ -43,6 +43,10 @@ Caveat on the labels: with 597 skills, some "no fit" requests may have a plausib
 - **Second labelling pass.** A second agent labelled the same 150 requests against the same catalog, blind to the first labels and to the ranking.
 - **Rule, fixed before reading the second pass.** A request is scored as fitting only where both passes list at least one skill. Where the passes disagree on whether anything fits, the request is set aside as contested and listed for a person to check. Each skill counts as right only if both passes list it, with copies matched by digest.
 
+## Catalog version note
+
+The catalog lane's current snapshot lists 579 skills, not 597. The 18 skills it leaves out lack license evidence. Its 450 distinct contents and 129 extra copies match the 597 snapshot used here, minus those 18. Every figure in this document, including the 48% from `held-out-4`, was measured on the 597-skill snapshot. They are not figures for the published 579-skill catalog.
+
 ## Result of the second labelling pass
 
 - The second pass was written by an AI agent that did not see the first labels or the ranking, from the same catalog and the same rules.
