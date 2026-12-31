@@ -554,3 +554,7 @@ td > ul.plain { margin: 0; }
   .passport .stack-low li.stack-open span { display: block; margin-top: 0.2rem; }
   .passport .stack-top::after { display: none; }
 }
+@media (max-width: 30rem) {
+  .passport .stack-low { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .passport .stack-low li:last-child:nth-child(odd):not(:only-child) { grid-column: auto; }
+}
