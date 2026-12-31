@@ -90,9 +90,9 @@ ${skill.scripts.length > 0 ? html`<p>It comes with ${count(skill.scripts.length,
 <section id="installation" aria-labelledby="installation-title">
 <h2 id="installation-title">Installation</h2>
 ${plan === null || inspect === null ? html`<p>This name has characters that could mean something else to a shell, so no command is shown. Open the skill on GitHub instead.</p>` : stopped
-    ? html`<p>This prints everything DBG can find out about the skill. It installs nothing.</p>${command(inspect, 'Copy command')}
+    ? html`<p>This prints everything DBG can find out about the skill. It installs nothing. Copy the inspect command at the top of this page.</p>
 <details><summary>Plan it anyway</summary><p>The command below is valid, but it will report the plan as blocked${dependency.recipe ? '' : ' and exit with code 3'}. ${pack ? html`The publisher’s own plugin may be the better choice: see the pack <a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a>.` : ''}</p>${command(plan, 'Copy plan command')}</details>`
-    : html`<p>This lists every file and writes only <code>plan.json</code>. Nothing in your project changes until you run <code>dbg-skills apply plan.json</code>.</p>${command(plan, 'Copy plan command')}
+    : html`<p>The plan command at the top of this page lists every file and writes only <code>plan.json</code>. Nothing in your project changes until you run <code>dbg-skills apply plan.json</code>.</p>
 <details><summary>Inspect it first</summary>${command(inspect, 'Copy inspect command')}</details>`}
 ${dependency.recipe ? html`<p class="note">This result uses the reviewed recipe <code>${dependency.recipe.id}</code>, reviewed by <bdi>${dependency.recipe.reviewedBy}</bdi>. To get the same plan, add <code>--recipe</code> with that recipe’s file.</p>` : ''}
 <h3>Where each host gets it</h3>
