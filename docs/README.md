@@ -18,7 +18,7 @@
 | [Recommendations](recommendations.md) | How `dbg-skills recommend` picks a skill or stays silent | Reference |
 | [MCP server](mcp.md) | Let a coding agent look things up in the local catalog | Reference |
 | [Host the catalog for others](hosting.md) | Running the MCP server and read API on a public address | Tried on one machine. Nothing is online. |
-| [Public catalog snapshot](catalog.md) | The `dbg.catalog/v1` file that the catalog website is built from | Works now. The website is not online. |
+| [Public catalog snapshot](catalog.md) | The `dbg.catalog/v1` file that the catalog website is built from | Works now. The website is live at https://atharv3142m.github.io/developers_became_god/. |
 | [File formats](formats.md) | What you can build on, JSON Schemas, and how formats change | Reference |
 | [Runbooks](operations.md) | Running a registry, backups, releases and security reports | Reference |
 | [Privacy](privacy.md) | What leaves your computer. A draft for the owner. | Draft |

@@ -52,7 +52,7 @@ See [Evaluation](evaluation.md) for the method and the other rankings.
 - **The suggestions are often silent or missing,** by design. See the numbers above.
 - **The Superpowers recipe is a draft by an AI agent.** No person has confirmed it.
 - **Nobody runs a signer yet,** so nothing is revoked by default.
-- **There is no public catalog website and no hosted MCP server, and no npm package.** The package is private.
+- **The catalog website is live at https://atharv3142m.github.io/developers_became_god/.** There is no hosted MCP server and no npm package. The package is private.
 - **Only public repositories on github.com work.**
 - **File formats are versioned.** A change to a format needs a new version name.
 

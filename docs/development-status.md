@@ -60,4 +60,4 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 ## Next
 
 1. The owner approves the 1.0.0 release readiness report. Then tag and release 1.0.0.
-2. After 1.0.0: the public catalog website, which lives on the branch `website`, more curated sources, complete security scans, and more host tests. The suggestions miss the goal of 70% right first. That stays a known limit.
+2. The public catalog website is live at https://atharv3142m.github.io/developers_became_god/, built from the branch `website`. After 1.0.0: more curated sources, complete security scans, and more host tests. The suggestions miss the goal of 70% right first. That stays a known limit.

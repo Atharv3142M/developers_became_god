@@ -4,7 +4,7 @@
 
 Install coding-agent skills into a project the way a package manager installs libraries: pinned to exact bytes, shown before anything is written, the same on every machine, and easy to undo. Lists installed skills in Claude Code and Codex, on Linux, Windows and macOS. One skill was run in Claude Code, once, on Linux.
 
-**Status: 1.0.0 is prepared, not yet tagged. The preview 1.0.0-rc.1 is on GitHub.** Everything below works from a clone. There is no public catalog website and no npm package, and file formats are versioned.
+**Status: 1.0.0 is prepared, not yet tagged. The preview 1.0.0-rc.1 is on GitHub.** Everything below works from a clone. The catalog website is live at https://atharv3142m.github.io/developers_became_god/. There is no npm package, and file formats are versioned.
 
 DBG does not tell you that a skill is safe. It shows you what a skill contains and what nobody has checked.
 
