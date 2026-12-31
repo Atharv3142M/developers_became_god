@@ -214,6 +214,14 @@ main > .wide > h2 { margin-top: 2.5rem; }
 .skill-sections a { text-decoration-color: transparent; }
 .skill-sections a:hover, .skill-sections a:focus-visible { text-decoration-color: var(--rule); }
 .detail-main section[id] { scroll-margin-top: 1.5rem; }
+.skill-from { margin: 0 0 0.3rem; color: var(--quiet); font-size: 0.95rem; }
+.skill-version { margin: 0.2rem 0 0.9rem; font-family: var(--mono); font-size: 0.95rem; }
+.skill-status { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.1rem; padding: 0; }
+.skill-status a { display: inline-block; border: 1px solid var(--line); border-radius: 6px; padding: 0.35rem 0.7rem; text-decoration: none; }
+.skill-status span { color: var(--quiet); margin-right: 0.35rem; }
+.skill-command { border-top: 1px solid var(--line); padding-top: 0.9rem; }
+.skill-command p { margin: 0 0 0.5rem; }
+.skill-about { margin-top: 0; }
 .detail-main .verdict h3 { margin-top: 0; }
 .detail-main .facts div, .report .facts div { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: 1rem; padding: 0.45rem 0; }
 .report { border: 1px solid var(--line); border-radius: 8px; padding: 1.1rem 1.25rem; margin-bottom: 1rem; }

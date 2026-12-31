@@ -55,8 +55,18 @@ function skillPage(site: Site, skill: CatalogSkill): Page {
     body: html`<div class="wide">
 ${crumbs([[sitePath(base, 'explore'), 'Skills'], [sitePath(base, 'sources', source.slug), source.alias]], skill.name)}
 <header class="skill-head">
+<p class="skill-from">From <a href="${sitePath(base, 'sources', source.slug)}"><bdi>${source.alias}</bdi></a> at <code title="${skill.revision.commit}">${skill.revision.commit.slice(0, 10)}</code></p>
 <h1><bdi>${skill.name}</bdi></h1>
-<p class="lead">${skill.description === null ? 'The publisher gave no description.' : html`<bdi>${skill.description}</bdi>`}</p>
+<p class="skill-version">${refName(skill.revision)}, committed ${day(skill.revision.committedAt)}</p>
+<ul class="skill-status" aria-label="Status of this skill">
+<li><a href="#dependencies"><span>Dependencies</span> ${NEEDS[dependency.status].label}</a></li>
+<li><a href="#security"><span>Security</span> ${scan.label}</a></li>
+<li><a href="#security"><span>Review</span> ${REVIEW[skill.review?.decision ?? 'none'].label}</a></li>
+</ul>
+<div class="skill-command">
+<p>${stopped ? 'Inspect it. This installs nothing:' : 'Plan the install. This writes only plan.json:'}</p>
+${plan === null || inspect === null ? html`<p class="note">This name has characters that could mean something else to a shell, so no command is shown. Open the skill on GitHub instead.</p>` : command(stopped ? inspect : plan, stopped ? 'Copy inspect command' : 'Copy plan command')}
+</div>
 <p class="skill-links">${outside(skill.sourceUrl, 'Read the skill on GitHub')} <a href="${sitePath(base, 'compare')}?${new URLSearchParams({ a: skill.slug })}">Compare with another skill</a></p>
 </header>
 <nav class="skill-sections" aria-label="Sections of this skill"><ul>${SECTIONS.map(([id, label]) => html`<li><a href="#${id}">${label}</a></li>`)}</ul></nav>
@@ -64,6 +74,7 @@ ${crumbs([[sitePath(base, 'explore'), 'Skills'], [sitePath(base, 'sources', sour
 <div class="detail-main">
 <section id="overview" aria-labelledby="overview-title">
 <h2 id="overview-title">Overview</h2>
+<p class="skill-about">${skill.description === null ? 'The publisher gave no description.' : html`<bdi>${skill.description}</bdi>`}</p>
 <div class="verdict">
 ${stack(site, skill)}
 <div>
