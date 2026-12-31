@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { buildModel, readCatalog, readDistinct, scanKey } from './model.ts';
 import { changes, explore, home, topicPages, topics } from './pages/catalog.ts';
-import { compare, security } from './pages/security.ts';
+import { compare, security, securityLists } from './pages/security.ts';
 import { skillPages } from './pages/skill.ts';
 import { packPages, packs, sourcePages, sources } from './pages/sources.ts';
 import { textPages } from './pages/text.ts';
@@ -81,7 +81,7 @@ export async function buildSite(options: BuildOptions): Promise<{ files: Files; 
   const site: Site = { model, distinct, base, origin, indexable: options.indexable ?? false, snapshot: createHash('sha256').update(options.catalog).digest('hex'), assets, data: folder };
   const pages = [
     home(site), explore(site), ...skillPages(site), packs(site), ...packPages(site), sources(site), ...sourcePages(site), topics(site), ...topicPages(site),
-    changes(site), compare(site), security(site), ...textPages(site, options.notices.replaceAll('\r\n', '\n')),
+    changes(site), compare(site), security(site), ...securityLists(site), ...textPages(site, options.notices.replaceAll('\r\n', '\n')),
   ];
   for (const page of pages) put(page.path === '' || page.path.endsWith('/') ? `${page.path}index.html` : page.path, renderPage(site, page));
 

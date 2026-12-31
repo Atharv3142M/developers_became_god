@@ -1,3 +1,4 @@
+import { freshnessAt } from './freshness.js';
 // Small things on every page: colours, copy buttons, ages and the search key.
 
 const root = document.documentElement;
@@ -60,8 +61,8 @@ document.addEventListener('click', async (event) => {
 for (const time of document.querySelectorAll('time[data-age]')) {
   const days = Math.floor((Date.now() - Date.parse(time.dateTime)) / 86_400_000);
   if (days >= 0) time.append(` (${days === 0 ? 'today' : days === 1 ? 'yesterday' : days < 60 ? `${days} days ago` : `${Math.floor(days / 30.4)} months ago`})`);
-  // A check older than 14 days may miss newer versions. Judged here, against today's date, so an old build never looks current.
-  if (time.dataset.age === 'check' && days > 14) time.parentElement?.append(' Newer versions may exist that were not checked.');
+  // A check older than 14 days may miss newer versions. Judged against the visitor's date, through the shared rule.
+  if (time.dataset.age === 'check' && freshnessAt(time.dateTime) === 'stale') time.parentElement?.append(' Newer versions may exist that were not checked.');
 }
 
 const menu = document.querySelector('.menu');
