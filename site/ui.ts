@@ -76,7 +76,7 @@ ${site.indexable && !page.hidden ? '' : html`<meta name="robots" content="noinde
 <meta property="og:site_name" content="DBG Skills">
 <meta property="og:title" content="${page.title}">
 <meta property="og:description" content="${clip(page.description, 200)}">
-<meta name="theme-color" content="#fdfcf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1113" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="${base}${site.assets}/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="${base}${site.assets}/favicon.png" type="image/png" sizes="64x64">

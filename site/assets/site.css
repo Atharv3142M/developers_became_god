@@ -7,11 +7,11 @@
 
 :root {
   color-scheme: light;
-  --page: #fdfcf9;
-  --band: #f3f2ee;
+  --page: #fbfbfa;
+  --band: #f1f1ef;
   --text: #1d2025;
   --quiet: #565b63;
-  --line: #dcd9d1;
+  --line: #d9d9d4;
   --edge: #767b84;
   --amber: #fca311;
   --on-amber: #14213d;
