@@ -57,7 +57,7 @@ ${command('dbg-skills passport obra/superpowers --ref v7.1.0 --skill systematic-
 <li>“Not scanned” means exactly that. It’s neither good nor bad.</li>
 <li>A result belongs to one version. A new version starts without one.</li>
 </ul></section>
-<section><h2>Held updates, reviews and withdrawals</h2>${feed(site, relevant)}</section>
+<section><h2>Updates, reviews and withdrawals</h2>${feed(site, relevant)}</section>
 <section id="report"><h2>Report a problem</h2>
 <p><strong>A vulnerability in DBG</strong>: <a href="${REPO}/security/advisories/new" rel="noreferrer">report it privately on GitHub</a>. Only the maintainer can read it. Don’t open a public issue.</p>
 <p><strong>A vulnerability in a listed skill</strong>: tell its publisher first, through the security page of their repository. If the catalog should stop listing it, use the private route above as well.</p>
