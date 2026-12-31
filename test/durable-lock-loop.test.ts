@@ -12,7 +12,7 @@ import { acquireLock } from '../src/fs/durable.ts';
 const owner = fileURLToPath(new URL('./support/lock-owner.ts', import.meta.url));
 const ROUNDS = 15;
 
-test(`a killed owner is replaced in each of ${ROUNDS} rounds, though its pid is reused`, async () => {
+test(`a killed owner is replaced in each of ${ROUNDS} rounds, though its pid is reused (macOS: refused, documented limit)`, async () => {
   const dir = await mkdtemp(join(tmpdir(), 'dbg-loop-'));
   try {
     for (let round = 0; round < ROUNDS; round += 1) {
@@ -20,6 +20,12 @@ test(`a killed owner is replaced in each of ${ROUNDS} rounds, though its pid is 
       assert.equal(spawnSync(process.execPath, [owner, 'exit', path]).status, 0);
       const body = JSON.parse(await readFile(path, 'utf8'));
       await writeFile(path, `${JSON.stringify({ ...body, pid: process.pid, host: hostname() })}\n`);
+      if (process.platform === 'darwin') {
+        // Documented limit: macOS cannot tell a refused endpoint from a busy one, so a
+        // reused pid keeps the lock until someone deletes it. It must fail closed.
+        await assert.rejects(acquireLock(path, 'this project'), /Another process is using this project/);
+        continue;
+      }
       const lock = await acquireLock(path, 'this project');
       await lock.release();
     }

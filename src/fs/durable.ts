@@ -1,7 +1,7 @@
 // Small filesystem helpers shared by code that must survive a crash.
 
 import { randomBytes } from 'node:crypto';
-import { mkdir, open, readFile, rename, rm } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, rename, rm } from 'node:fs/promises';
 import { createServer, connect, type Server } from 'node:net';
 import { hostname, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -195,13 +195,28 @@ function endpointGone(endpoint: string): Promise<boolean> {
     });
     socket.once('error', (error) => {
       const code = errno(error);
-      // Windows: a missing pipe means its owner is gone. Linux: a refused socket has no
-      // listener. macOS: a full queue is refused too, so there a refusal keeps the lock.
-      if (process.platform === 'win32') resolve(code === 'ENOENT');
-      else if (process.platform === 'darwin') resolve(false);
+      // Linux: a refused socket has no listener. macOS: a full queue is refused too, so there
+      // a refusal keeps the lock. Windows: ENOENT is not enough, because a pipe whose instances
+      // are all busy can also fail to connect; the pipe must be absent from the namespace.
+      if (process.platform === 'win32') {
+        if (code !== 'ENOENT') return resolve(false);
+        pipeListed(endpoint).then((listed) => resolve(!listed));
+        return;
+      }
+      if (process.platform === 'darwin') resolve(false);
       else resolve(code === 'ECONNREFUSED');
     });
   });
+}
+
+/** Whether a named pipe is in the Windows pipe namespace. Unknown counts as listed, so the lock is kept. */
+async function pipeListed(endpoint: string): Promise<boolean> {
+  const name = endpoint.slice('\\\\.\\pipe\\'.length);
+  try {
+    return (await readdir('\\\\.\\pipe\\')).includes(name);
+  } catch {
+    return true;
+  }
 }
 
 async function isStale(text: string): Promise<boolean> {
