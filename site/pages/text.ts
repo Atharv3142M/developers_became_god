@@ -6,7 +6,8 @@ import { code, command, REPO, table, type Page, type Site } from '../ui.ts';
 
 const doc = (file: string, label: string): Markup => html`<a href="${REPO}/blob/main/${file}">${label}</a>`;
 
-const DOCS: Array<[path: string, label: string]> = [['docs', 'Quickstart'], ['docs/cli', 'Commands'], ['docs/api', 'Read API'], ['docs/mcp', 'MCP server'], ['docs/faq', 'Questions']];
+/** The side navigation of every docs page. The first entry is the docs index. */
+export const DOCS: Array<[path: string, label: string]> = [['docs', 'Overview'], ['docs/get-started', 'Get started'], ['docs/cli', 'Commands'], ['docs/api', 'Read API'], ['docs/mcp', 'MCP server'], ['docs/faq', 'Questions']];
 
 function docs(site: Site, path: string, title: string, description: string, body: Renderable): Page {
   return {
@@ -57,8 +58,20 @@ export const COMMANDS: Array<[group: string, items: Array<[command: string, abou
 export function textPages(site: Site, notices: string): Page[] {
   const { base } = site;
   return [
-    docs(site, 'docs', 'Quickstart', 'Install dbg-skills from source, plan a skill, apply the plan and undo it.', html`
-<p class="lead">You need Git and Node.js 22.18 or later. There is no npm package yet, so the command comes from a clone.</p>
+    docs(site, 'docs', 'Docs', 'Guides and references for dbg-skills: setup, commands, the read API, the MCP server and common questions.', html`
+<p class="lead">DBG lists agent skills, shows what each one needs, and installs the ones you choose into a project, pinned to an exact commit. Start with the first guide if this is new to you.</p>
+<ul class="doc-cards">
+  <li><a href="${sitePath(base, 'docs/get-started')}"><strong>Get started</strong></a><span>Install the command, plan one skill, apply it and undo it.</span></li>
+  <li><a href="${sitePath(base, 'docs/cli')}"><strong>Commands</strong></a><span>Every <code>dbg-skills</code> command, grouped by what it is for, and the exit codes.</span></li>
+  <li><a href="${sitePath(base, 'docs/api')}"><strong>Read API</strong></a><span>The addresses that a local registry answers, and the snapshot format behind this website.</span></li>
+  <li><a href="${sitePath(base, 'docs/mcp')}"><strong>MCP server</strong></a><span>Let a coding agent search your local catalog. Read-only, with no network access.</span></li>
+  <li><a href="${sitePath(base, 'docs/faq')}"><strong>Questions</strong></a><span>What “blocked” and “not reviewed” mean, what DBG does not promise, and which agents work.</span></li>
+</ul>
+<h2>Before you start</h2>
+<p>Nothing here needs an account. Installing skills changes files in your project only after you apply a plan you have read.</p>
+<p>The format can still change before version 1.0.0. The <a href="${sitePath(base, 'roadmap')}">roadmap</a> says what works today.</p>`),
+    docs(site, 'docs/get-started', 'Get started', 'Install dbg-skills from source, plan a skill, apply the plan and undo it.', html`
+<p class="lead">You need Git and Node.js 22.18 or later. There is no npm package yet, so the command comes from a clone. The steps below take one skill from the catalog and install it into a project you choose.</p>
 <h2>1. Get the command</h2>
 ${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .`, 'Copy commands')}
 <h2>2. Prepare your project</h2>
