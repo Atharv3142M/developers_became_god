@@ -1,24 +1,20 @@
-name: Pages
+name: Pages build
 
-# Publishes the website to GitHub Pages. It runs only when someone starts it by
-# hand, and the deploy job waits for approval in the github-pages environment.
-# To roll back, start it again with the commit of a version that worked before.
+# Builds and tests the website for GitHub Pages. It publishes nothing: the
+# Pages workflow on main calls this file and deploys the result after approval.
+# GitHub runs a manual workflow only from the default branch, so the trigger
+# lives there; this file only has to be called by it.
 
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
       ref:
-        description: 'Commit or branch to publish. Use an older commit to roll back.'
+        description: 'Commit or branch to build.'
         required: true
-        default: 'Website'
         type: string
 
 permissions:
   contents: read
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -46,18 +42,3 @@ jobs:
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/site
-
-  deploy:
-    name: deploy
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
