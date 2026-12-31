@@ -152,11 +152,13 @@ export class Gate {
     this.closing = true;
     return new Promise((resolve) => {
       const timer = setTimeout(() => server.closeAllConnections(), graceMs);
+      // A connection stays open for a while after its last answer, so look for idle ones until none is left.
+      const sweep = setInterval(() => server.closeIdleConnections(), 50);
       server.close(() => {
         clearTimeout(timer);
+        clearInterval(sweep);
         resolve();
       });
-      server.closeIdleConnections();
     });
   }
 

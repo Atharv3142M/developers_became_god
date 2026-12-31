@@ -37,20 +37,22 @@ Tools take skill ids from `search_skills` and digests. They take no URL, path or
 
 ## Safety
 
-- **Descriptions come from publishers.** An agent reads them, so a hostile description could try to give it orders. The server says that they are data, shows hidden characters as codes, and cuts text at 1,024 characters and lists at 50 entries. That doesn't make them safe. Keep your host's approval prompts on.
+- **Descriptions come from publishers.** An agent reads them, so a hostile description could try to give it orders. Every successful answer starts with a `notice` that says they are untrusted data. Hidden characters are shown as codes, text is cut at 1,024 characters and lists at 50 entries. That doesn't make them safe. Keep your host's approval prompts on.
 - Over stdio a message may have up to 1 MiB. Calls are answered one at a time.
-- An unexpected failure gives a general error without paths or details.
+- An unexpected failure gives a general error without paths or details. Over HTTP this also covers a missing or damaged catalog or trust file.
 - It reads the registry folder and the trust file, and writes neither. It notices when the registry changes.
 
 ## Protocol versions
 
 It speaks 2026-07-28, where each request names its version, and 2025-11-25, 2025-06-18 and 2025-03-26 with the `initialize` handshake. It has tools only: no resources, prompts, subscriptions or logging.
 
+Version 2025-03-26 says that a server must accept several messages in one array. This one refuses arrays in every version, so that one request is one call. Later versions dropped them.
+
 | Client | Tested on 2026-12-30, Linux | Result |
 | --- | --- | --- |
 | `@modelcontextprotocol/client` 2.6.0 | All six tools, over stdio and over HTTP, with 2026-07-28 and with 2025-11-25 | Works |
 | Codex 0.180.0 | Connecting and listing tools, through `codex app-server` | Works, with 2026-07-28. A tool call by the model needs a signed-in account and was not tested. |
-| Claude Code 2.1.358 | | Not tested. It checks a server only in a folder that a person has trusted. |
+| Claude Code 2.1.358 | Connecting over stdio, with `claude mcp list` in an empty profile, on 2026-12-31 | Works. A tool call needs a signed-in account and was not tested. |
 | ChatGPT and Claude on the web | | Not tested. They need a [public server](#run-it-for-others), which does not exist. |
 
 ## Run it for others
@@ -72,13 +74,15 @@ mcp.example.com {
 What the server does by itself:
 
 - answers only for the host name you give and for loopback names, and refuses requests from pages on other sites
-- takes messages of up to 64 KiB, and closes a request that takes over 10 seconds to arrive
+- takes messages of up to 64 KiB, sends answers of up to 1 MiB, and closes a request that takes over 10 seconds to arrive
 - answers 600 requests a minute for all callers together, then gives 429 with `Retry-After`
+- works on 100 requests at a time, then gives 503
+- answers `GET /healthz` while it runs, and `GET /readyz` while it can read the catalog. Both say one word. Keep them off the public address.
 - keeps no sessions, sends no streams and writes no request log
 
 What the proxy has to do:
 
-- TLS, and limits per caller. The server can't tell callers apart.
+- TLS, and limits per caller. This command counts all callers together.
 - The well-known file that proves you own the domain, if a store asks for one.
 
 Everyone can call it, because it has no sign-in. Put only sources in the catalog that you may list in public. The revocation answers use the trust file of the account that runs it. Run it as an account of its own that can read the catalog and not write it. A new catalog is picked up without a restart.
