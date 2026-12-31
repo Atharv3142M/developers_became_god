@@ -568,6 +568,27 @@ test('a file name cannot pose as another type, and printed text shows hidden cha
   assert.match(written.join(''), /x\\u\{202e\}gnp\.sh/);
 });
 
+test('a shared file that differs only by case from another source is refused, not overwritten', async () => {
+  const { root, context, install } = await setup({ hosts: ['claude-code'] }, {
+    'skills/a/SKILL.md': skill('a', 'Read [the guide](../shared/Guide.md).'),
+    'skills/shared/Guide.md': 'guide from the first source\n',
+  });
+  await install({ kind: 'add', repository: REPO, ref: 'v1', skills: ['a'] });
+  const provider = new FixtureProvider({ id: 4343, fullName: 'fixture/other-source' });
+  const other = provider.addCommit({
+    files: new Map([
+      ['skills/b/SKILL.md', textBytes(skill('b', 'Read [the guide](../Shared/GUIDE.md).'))],
+      ['skills/Shared/GUIDE.md', textBytes('guide from the second source\n')],
+    ]),
+    committedAt: '2026-12-01T00:00:00Z',
+  });
+  provider.setTag('v1', other);
+  const made = await planChange({ ...context, provider }, { kind: 'add', repository: 'fixture/other-source', ref: 'v1', skills: ['b'] });
+  assert.deepEqual(codes(made), ['path-clash'], JSON.stringify(made.blockers));
+  assert.equal(made.status, 'blocked');
+  assert.equal((await snapshot(root))['.claude/skills/shared/Guide.md'], 'guide from the first source\n', 'the first source keeps its guide');
+});
+
 test('recover removes a temporary file that a killed write left in the state folder', async () => {
   const { root, context } = await setup({ hosts: ['claude-code'] });
   await mkdir(join(root, '.dbg-skills'));
