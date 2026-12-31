@@ -7,6 +7,7 @@ import { html, sitePath, type Markup } from '../client/html.js';
 import { count, COVERAGE, DECISION, FRESHNESS, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVIDER_STATE, PROVIDERS, REVIEW, SCAN, SEVERITIES, VERSION } from '../client/words.js';
 import { isExpired, isHeld, planCommand, scanKey, skillArgument } from '../model.ts';
 import { command, commitLink, crumbs, day, facts, issueLink, list, outside, refName, size, skillLink, sourceLink, sourceOf, stack, table, word, type Page, type Site } from '../ui.ts';
+import { HOST_IDS, HOSTS as ADAPTERS } from '../../src/project/hosts.ts';
 import { feed } from './catalog.ts';
 
 const short = (digest: string | null) => (digest ? html`<code title="${digest}">${digest.replace('sha256:', '').slice(0, 16)}</code>` : null);
@@ -83,6 +84,20 @@ ${plan === null || inspect === null ? html`<p>This name has characters that coul
     : html`<p>This lists every file and writes only <code>plan.json</code>. Nothing in your project changes until you run <code>dbg-skills apply plan.json</code>.</p>${command(plan, 'Copy plan command')}
 <details><summary>Inspect it first</summary>${command(inspect, 'Copy inspect command')}</details>`}
 ${dependency.recipe ? html`<p class="note">This result uses the reviewed recipe <code>${dependency.recipe.id}</code>, reviewed by <bdi>${dependency.recipe.reviewedBy}</bdi>. To get the same plan, add <code>--recipe</code> with that recipe’s file.</p>` : ''}
+<h3>Where each host gets it</h3>
+<p>The plan command is the same for every host. Your project’s <code>dbg-skills.json</code> chooses the hosts, and <code>dbg-skills init --host</code> sets them to <code>claude-code</code>, <code>codex</code> or both. Each host has its own folder and its own way to call a skill.</p>
+${table(['Host', 'Folder the install writes to', 'How to call it', 'Tested for this version'], HOST_IDS.map((id) => {
+    const host = ADAPTERS[id];
+    const evidence = skill.hosts.find((item) => item.host === id);
+    return [host.label, html`<code>${host.skillsDir}/${skill.name}/</code>`, html`<code>${host.invoke(skill.name)}</code>`, evidence ? word(HOST_EVIDENCE[evidence.evidence]) : 'Not recorded'];
+  }), 'Install folders and calls per host')}
+<h3>Files an install would write</h3>
+<p>Taken from the recorded file list of this version. The plan command is the authority: it lists the exact files for your project and writes nothing until you apply it. Files outside this skill’s folder are placed by the plan, so they are not listed here.</p>
+${HOST_IDS.map((id) => {
+    const host = ADAPTERS[id];
+    const inside = skill.files.map((file) => below(skill, file.path));
+    return html`<details><summary>${host.label}: ${count(inside.length, 'file')} in <code>${host.skillsDir}/${skill.name}/</code></summary>${list(inside.map((path) => html`<code>${host.skillsDir}/${skill.name}/${path}</code>`), 'No files were recorded.')}</details>`;
+  })}
 <p class="hint">Every command is pinned to commit <code>${skill.revision.commit.slice(0, 10)}</code>. Don’t have <code>dbg-skills</code> yet? <a href="${sitePath(base, 'docs')}">Install it from source</a></p>
 </section>
 <section id="dependencies" aria-labelledby="dependencies-title">
@@ -121,6 +136,7 @@ ${skill.security.length === 0 ? html`<p class="note">Nobody has run a security s
 <section id="versions" aria-labelledby="versions-title">
 <h2 id="versions-title">Versions</h2>
 <p>${count(skill.versions.length, 'recorded version')}. Each entry lists what changed from the one before it. Changes to files, dependencies, host features and scripts are shown as they were recorded.</p>
+${sinceFirst(skill)}
 <ol class="versions">${[...skill.versions].reverse().map((version) => versionItem(site, skill, version))}</ol>
 ${recent.length > 0 ? html`<h3>Recorded changes</h3>${feed(site, recent, { from: false })}` : ''}
 </section>
@@ -189,6 +205,50 @@ function requiresTree(site: Site, root: CatalogSkill): Markup {
     return html`<li>${skillLink(site, edge.skill, edge.name)}: ${edge.reason}${again ? html` <span class="quiet">(listed above)</span>` : ''}${deeper ? branch(next, depth + 1) : ''}</li>`;
   })}</ul>`;
   return branch(root, 1);
+}
+
+type Net = Map<string, 'added' | 'removed' | 'changed'>;
+
+/** Adds one recorded step to the net change of a list: a file that comes and goes between two versions is not a change. */
+function step(net: Net, added: string[], removed: string[], changed: string[] = []): void {
+  for (const path of added) {
+    const prior = net.get(path);
+    if (prior === undefined) net.set(path, 'added');
+    else net.set(path, 'changed');
+  }
+  for (const path of removed) {
+    const prior = net.get(path);
+    if (prior === 'added') net.delete(path);
+    else net.set(path, 'removed');
+  }
+  for (const path of changed) if (net.get(path) !== 'added') net.set(path, 'changed');
+}
+
+/** The net change from the first recorded version to the current one, built from the recorded steps. */
+function sinceFirst(skill: CatalogSkill): Markup {
+  const files: Net = new Map();
+  const dependencies: Net = new Map();
+  const capabilities: Net = new Map();
+  const scripts: Net = new Map();
+  const steps = skill.versions.filter((version) => version.changes !== null);
+  for (const version of steps) {
+    const change = version.changes;
+    if (change === null) continue;
+    step(files, change.files.added, change.files.removed, change.files.changed);
+    step(dependencies, change.dependencies.added, change.dependencies.removed);
+    step(capabilities, change.capabilities.added, change.capabilities.removed);
+    step(scripts, change.scripts.added, change.scripts.removed);
+  }
+  if (skill.versions.length < 2) return html`<p class="quiet">Only one version is recorded, so there is nothing to compare yet.</p>`;
+  const groups: Array<[string, Net]> = [['Files', files], ['Dependencies', dependencies], ['Host features', capabilities], ['Scripts', scripts]];
+  const rows = groups.map(([name, net]) => {
+    const parts = (kind: string) => [...net].filter(([, how]) => how === kind).map(([path]) => path).sort();
+    return [name, parts('added'), parts('changed'), parts('removed')] as const;
+  }).filter(([, a, c, r]) => a.length + c.length + r.length > 0);
+  if (rows.length === 0) return html`<p class="quiet">Between the first recorded version and this one, nothing was added, changed or removed in files, dependencies, host features or scripts. The bytes may still differ.</p>`;
+  return html`<h3>Since the first recorded version</h3>
+<p class="quiet">Combined from ${count(steps.length, 'recorded step')}. A file that was added and later removed does not appear.</p>
+<dl class="diff">${rows.map(([name, added, changed, removed]) => html`<div><dt>${name}</dt><dd>${[...added.map((path) => html`added <code>${below(skill, path)}</code>`), ...changed.map((path) => html`changed <code>${below(skill, path)}</code>`), ...removed.map((path) => html`removed <code>${below(skill, path)}</code>`)].map((item, i) => html`${i > 0 ? '; ' : ''}${item}`)}</dd></div>`)}</dl>`;
 }
 
 const below = (skill: CatalogSkill, path: string) => (skill.path !== '' && path.startsWith(`${skill.path}/`) ? path.slice(skill.path.length + 1) : path);
