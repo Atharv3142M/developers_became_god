@@ -199,7 +199,8 @@ test('a live owner that is blocked, with a fresh heartbeat, keeps its lock again
   const sockets: import('node:net').Socket[] = [];
   const owner = join(import.meta.dirname, 'support', 'lock-owner.ts');
   const path = join(dir, 'apply.lock');
-  const busy = spawn(process.execPath, [owner, 'busy', path, '20000'], { stdio: 'pipe' });
+  // The busy window outlasts every probe; the owner is killed at the end, so it cannot release early.
+  const busy = spawn(process.execPath, [owner, 'busy', path, '120000'], { stdio: 'pipe' });
   try {
     await new Promise((resolve) => busy.stdout.once('data', resolve));
     const { endpoint } = JSON.parse(await readFile(path, 'utf8')) as { endpoint: string };
@@ -219,13 +220,14 @@ test('a live owner that is blocked, with a fresh heartbeat, keeps its lock again
       })),
     );
     for (let round = 0; round < 4; round += 1) {
+      assert.equal(busy.exitCode, null, `probe ${round}: the owner ended before the probe`);
       await probe();
+      if (process.platform === 'win32') assert.equal(outcomes.ENOENT, 0, `probe ${round}: ENOENT while busy: ${JSON.stringify(outcomes)}`);
       // The owner must still be blocked at every probe, not finished and released.
       assert.ok(await heartbeatAge() < 1_000, `probe ${round}: the owner should be blocked, with a fresh heartbeat`);
       // A contender must be refused while the owner is blocked.
       await assert.rejects(acquireLock(path, 'this project'), /Another process is using this project/, `probe ${round}`);
     }
-    if (process.platform === 'win32') assert.equal(outcomes.ENOENT, 0, `ENOENT while busy: ${JSON.stringify(outcomes)}`);
     assert.ok(await heartbeatAge() < 1_000, 'the owner must still be blocked at the end');
   } finally {
     for (const socket of sockets) socket.destroy();
