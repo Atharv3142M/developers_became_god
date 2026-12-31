@@ -53,12 +53,12 @@ export function skillRow(row, base, { stars = false, picked = false } = {}) {
 </div>
 <div class="skill-side">
 <p class="skill-status">${mark}${stopped ? html`<strong>${NEEDS[row.needs].label}</strong>` : ''}${notes.length > 0 ? html`${notes.map((note) => html`<span class="tag">${note}</span>`)}` : ''}</p>
-<label class="pick"><input type="checkbox" name="compare" value="${row.slug}"${picked ? html` checked` : ''}> <span>Compare</span></label>
 </div>
 <dl class="skill-facts">
 <div><dt>License</dt><dd${Object.hasOwn(LICENSE, row.license) ? html` class="quiet" title="${LICENSE[row.license].why}"` : ''}>${licenseLabel(row.license)}</dd></div>
-<div><dt>Scan</dt><dd class="scan-${row.scan}" title="${SCAN[row.scan].why}">${SCAN[row.scan].label}</dd></div>
+${row.scan === 'none' ? '' : html`<div><dt>Scan</dt><dd class="scan-${row.scan}" title="${SCAN[row.scan].why}">${SCAN[row.scan].label}</dd></div>`}
 </dl>
+<label class="pick"><input type="checkbox" name="compare" value="${row.slug}"${picked ? html` checked` : ''}> <span>Compare</span></label>
 </li>`;
 }
 

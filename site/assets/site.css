@@ -503,3 +503,13 @@ td > ul.plain { margin: 0; }
   .skill-title { row-gap: 0; }
   .skill-about { font-size: 0.9rem; }
 }
+
+/* Explore rows, review of PR 75: no decorative icon column, Compare at the right edge */
+.skill-figure { display: none; }
+@media (min-width: 900px) {
+  .skill { grid-template-columns: minmax(0, 1fr) minmax(0, 11rem) minmax(0, 14rem); }
+  .skill-main { grid-column: 1; grid-row: 1; }
+  .skill-side { grid-column: 2; grid-row: 1; }
+  .skill-facts { grid-column: 3; grid-row: 1; }
+  .skill > .pick { grid-column: 3; grid-row: 2; justify-self: end; }
+}
