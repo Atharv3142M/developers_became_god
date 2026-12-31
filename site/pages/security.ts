@@ -108,6 +108,7 @@ export function compare(site: Site): Page {
 <h1>Compare two skills</h1>
 <p class="lead">See facts side by side. There is no score, because nothing here measures how well a skill works. To see what changed between versions of one skill, open its page.</p>
 <noscript><p class="note">Comparing needs JavaScript. The same facts are on the page of each <a href="${sitePath(base, 'explore')}">skill</a>.</p></noscript>
+<div class="compare-band">
 <form class="compare-form js-only" method="get" action="${sitePath(base, 'compare')}">
 <div><label for="a">First skill</label><input id="a" name="a" list="skills" autocomplete="off" spellcheck="false" placeholder="owner/repository/skill" required></div>
 <div><label for="b">Second skill</label><input id="b" name="b" list="skills" autocomplete="off" spellcheck="false" placeholder="owner/repository/skill" required></div>
@@ -116,6 +117,7 @@ export function compare(site: Site): Page {
 </form>
 ${example ? html`<p class="js-only" data-example><a href="${sitePath(base, 'compare')}?${example}">Try it with two skills that share a name</a></p>` : ''}
 <div data-result aria-live="polite"></div>
+</div>
 </div>`,
   };
 }
