@@ -95,7 +95,7 @@ function historyCheck(skill: CatalogSkill): Check {
 }
 
 function mark(tone: Tone): Markup {
-  return GLYPH[tone] === '' ? html`` : html`<span class="pp-mark pp-mark--${tone}" aria-hidden="true">${GLYPH[tone]}</span>`;
+  return html`<span class="pp-mark pp-mark--${tone}" aria-hidden="true">${GLYPH[tone]}</span>`;
 }
 
 function verdictMark(tone: Tone): Markup {
@@ -114,7 +114,7 @@ ${mark(check.tone)}
 export function dependencyGraph(skill: CatalogSkill): Markup {
   const nodes: Array<{ label: string; tone: Tone; note: string }> = [
     ...skill.dependency.requires.map((required) => ({ label: required.name, tone: 'good' as Tone, note: 'required' })),
-    ...skill.dependency.unresolved.map((mention) => ({ label: mention.target, tone: 'attention' as Tone, note: 'mentioned, not reviewed' })),
+    ...skill.dependency.unresolved.map((mention) => ({ label: mention.target, tone: 'attention' as Tone, note: 'named, not checked' })),
   ];
   if (nodes.length === 0) return html`<p class="pp-graph-empty">No other skill is needed or mentioned.</p>`;
   const shown = nodes.slice(0, 8);
