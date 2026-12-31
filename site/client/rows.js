@@ -36,7 +36,7 @@ export function blocks({ needs, requires, unresolved, stopped }) {
   return html`<svg class="blocks" viewBox="0 0 ${WIDTH} ${2 * SIZE + GAP}" width="${WIDTH}" height="${2 * SIZE + GAP}" aria-hidden="true" focusable="false"><rect class="${tone}" x="${middle + inset}" y="${top + inset}" width="${SIZE - 2 * inset}" height="${SIZE - 2 * inset}" rx="2.6"/>${needs === 'blocked' ? html`<path class="b-bar" d="M${middle + 3.5} ${top + SIZE - 3.5}l${SIZE - 7} -${SIZE - 7}"/>` : ''}${shown.map((kind, at) => hollow(left + at * (SIZE + GAP), SIZE + GAP, kind))}${below.length > 3 ? [0, 1, 2].map((dot) => html`<rect class="b-more" x="${left + 2 * (SIZE + GAP) + 1 + dot * 4}" y="${SIZE + GAP + SIZE / 2 - 1}" width="2.5" height="2.5"/>`) : ''}</svg>`;
 }
 
-export function skillRow(row, base, { stars = false } = {}) {
+export function skillRow(row, base, { stars = false, picked = false } = {}) {
   const stopped = row.states.includes('attention');
   const removed = row.states.includes('removed-upstream');
   const stale = row.states.includes('stale');
@@ -53,6 +53,7 @@ export function skillRow(row, base, { stars = false } = {}) {
 </div>
 <div class="skill-side">
 <p class="skill-status">${mark}${stopped ? html`<strong>${NEEDS[row.needs].label}</strong>` : ''}${notes.length > 0 ? html`${notes.map((note) => html`<span class="tag">${note}</span>`)}` : ''}</p>
+<label class="pick"><input type="checkbox" name="compare" value="${row.slug}"${picked ? html` checked` : ''}> <span>Compare</span></label>
 <p class="skill-links"><a href="${sitePath(base, 'skills', row.slug)}">Details<span class="visually-hidden"> for ${row.name}</span></a> <a href="${sitePath(base, 'compare')}?a=${encodeURIComponent(row.slug)}">Compare<span class="visually-hidden"> ${row.name}</span></a>${row.inspect === null ? '' : html` <button type="button" class="copy js-only" data-copy="${row.inspect}" aria-label="Copy inspect command for ${row.name}">Copy inspect</button>`}</p>
 </div>
 <dl class="skill-facts">

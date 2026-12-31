@@ -1,10 +1,10 @@
 // Search, filters, sorting and paging. The address holds the whole state, so a
 // result can be reloaded, shared and reached with the back button.
 
-import { html } from './html.js';
+import { html, sitePath } from './html.js';
 import { loadIndex } from './index-data.js';
 import { facetList, pager, skillRow, sortOptions } from './rows.js';
-import { FACETS, parseState, search, toParams } from './search.js';
+import { FACETS, parseState, search, suggest, toParams } from './search.js';
 import { count } from './words.js';
 
 const page = document.querySelector('[data-explore]');
@@ -13,6 +13,51 @@ const [facets, results, total, pages, message, sort, reset, filters, filterCount
 const form = page.querySelector('form[role="search"]');
 const input = form.querySelector('#q');
 const base = document.documentElement.dataset.base;
+
+// Two skills can be picked for comparison. The picks stay for the visit.
+const PICK_KEY = 'dbg-compare';
+const MAX_PICKS = 2;
+const readPicks = () => {
+  try {
+    const list = JSON.parse(sessionStorage.getItem(PICK_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((slug) => typeof slug === 'string').slice(0, MAX_PICKS) : [];
+  } catch {
+    return [];
+  }
+};
+let picks = readPicks();
+const writePicks = () => {
+  try {
+    sessionStorage.setItem(PICK_KEY, JSON.stringify(picks));
+  } catch {
+    // The picks then last only for this page.
+  }
+};
+
+// Built here, so the markup stays where the page was written.
+const suggestions = document.createElement('ul');
+suggestions.id = 'explore-suggestions';
+suggestions.className = 'suggestions';
+suggestions.setAttribute('role', 'listbox');
+suggestions.setAttribute('aria-label', 'Suggestions');
+suggestions.hidden = true;
+form.after(suggestions);
+input.setAttribute('role', 'combobox');
+input.setAttribute('aria-autocomplete', 'list');
+input.setAttribute('aria-controls', 'explore-suggestions');
+input.setAttribute('aria-expanded', 'false');
+
+const browse = document.createElement('section');
+browse.className = 'browse';
+browse.setAttribute('aria-labelledby', 'browse-title');
+browse.hidden = true;
+results.before(browse);
+
+const tray = document.createElement('p');
+tray.className = 'tray';
+tray.setAttribute('role', 'status');
+tray.hidden = true;
+results.before(tray);
 
 let state = parseState(new URLSearchParams(location.search));
 let rows = null;
@@ -34,7 +79,9 @@ function render() {
   put(facets, facetList(result.facets));
   for (const item of facets.querySelectorAll('details')) if (opened.includes(item.dataset.more)) item.open = true;
   if (focused?.name) [...facets.elements].find((item) => item.name === focused.name && item.value === focused.value)?.focus({ preventScroll: true });
-  put(results, html`${result.items.map((row) => skillRow(row, base, { stars: state.sort === 'stars' }))}`);
+  put(results, html`${result.items.map((row) => skillRow(row, base, { stars: state.sort === 'stars', picked: picks.includes(row.slug) }))}`);
+  renderBrowse();
+  renderTray();
   put(pages, pager(result, state));
   put(sort, sortOptions(state));
   total.textContent = result.total === rows.length ? count(rows.length, 'skill') : `${result.total.toLocaleString('en-US')} of ${count(rows.length, 'skill')}`;
@@ -107,6 +154,113 @@ pages.addEventListener('click', (event) => {
   event.preventDefault();
   go({ page: Number(link.dataset.page) }, { top: true });
 });
+// Topics first, for a first visit or a page with no search and no filter.
+function renderBrowse() {
+  const plain = rows && state.q.trim() === '' && state.page === 1 && FACETS.every(({ key }) => !(state.filters[key]?.length));
+  browse.hidden = !plain;
+  if (!plain) return;
+  const counts = new Map();
+  for (const row of rows) for (const topic of row.topics) counts.set(topic, (counts.get(topic) ?? 0) + 1);
+  const topics = [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 16);
+  put(browse, html`<h2 id="browse-title">Browse by topic</h2><ul class="topic-chips">${topics.map(([topic, n]) => html`<li><a href="?${toParams({ q: '', filters: { topic: [topic] }, sort: 'changed', page: 1 })}" data-topic="${topic}">${topic} <span class="quiet">${n}</span></a></li>`)}</ul>`);
+}
+
+browse.addEventListener('click', (event) => {
+  const link = event.target instanceof Element ? event.target.closest('[data-topic]') : null;
+  if (!link || !rows || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+  event.preventDefault();
+  go({ q: '', filters: { topic: [link.dataset.topic] } }, { top: true });
+});
+
+// Two picked skills link to the comparison. Picks show here and in the rows.
+function renderTray() {
+  const names = picks.map((slug) => rows?.find((row) => row.slug === slug)?.name ?? slug);
+  tray.hidden = picks.length === 0;
+  if (picks.length === 0) return;
+  if (picks.length === 1) return put(tray, html`Choose one more skill to compare. Picked: <bdi>${names[0]}</bdi>. <button type="button" data-clear-picks>Clear picks</button>`);
+  const [a, b] = picks;
+  put(tray, html`<a href="${sitePath(base, 'compare')}?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}">Compare <bdi>${names[0]}</bdi> and <bdi>${names[1]}</bdi></a> <button type="button" data-clear-picks>Clear picks</button>`);
+}
+
+tray.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element) || !event.target.closest('[data-clear-picks]')) return;
+  picks = [];
+  writePicks();
+  render();
+});
+
+results.addEventListener('change', (event) => {
+  const box = event.target;
+  if (!(box instanceof HTMLInputElement) || box.name !== 'compare') return;
+  picks = box.checked ? [...picks.filter((slug) => slug !== box.value), box.value].slice(-MAX_PICKS) : picks.filter((slug) => slug !== box.value);
+  writePicks();
+  render();
+  // The row is redrawn, so the focus goes back to its box.
+  [...results.querySelectorAll('input[name="compare"]')].find((item) => item.value === box.value)?.focus({ preventScroll: true });
+});
+
+// Suggestions under the search field: skills and topics, from the same matching as the results.
+let offered = [];
+let at = -1;
+const markOffer = (index) => {
+  at = index;
+  [...suggestions.children].forEach((item, i) => item.setAttribute('aria-selected', String(i === index)));
+  if (index >= 0) input.setAttribute('aria-activedescendant', `explore-suggestion-${index}`);
+  else input.removeAttribute('aria-activedescendant');
+};
+function closeSuggestions() {
+  suggestions.hidden = true;
+  suggestions.replaceChildren();
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+  offered = [];
+  at = -1;
+}
+function showSuggestions() {
+  const typed = input.value.trim();
+  if (!rows || typed === '') return closeSuggestions();
+  const found = suggest(rows, typed, { skills: 6, topics: 3 });
+  offered = [
+    ...found.skills.map((row) => ({ label: row.name, meta: row.source.alias, href: sitePath(base, 'skills', row.slug) })),
+    ...found.topics.map((topic) => ({ label: topic, meta: 'Topic', topic })),
+  ];
+  if (offered.length === 0) return closeSuggestions();
+  suggestions.replaceChildren(...offered.map((item, index) => {
+    const option = document.createElement('li');
+    option.id = `explore-suggestion-${index}`;
+    option.setAttribute('role', 'option');
+    option.className = 'suggestion';
+    const label = document.createElement('span');
+    label.textContent = item.label;
+    const meta = document.createElement('span');
+    meta.className = 'quiet';
+    meta.textContent = item.meta;
+    option.append(label, meta);
+    option.addEventListener('mousedown', (event) => event.preventDefault());
+    option.addEventListener('click', () => choose(index));
+    return option;
+  }));
+  suggestions.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+  markOffer(-1);
+}
+function choose(index) {
+  const item = offered[index];
+  if (!item) return;
+  closeSuggestions();
+  if (item.href) location.href = item.href;
+  else go({ q: '', filters: { topic: [item.topic] } }, { top: true });
+}
+input.addEventListener('keydown', (event) => {
+  if (suggestions.hidden) return;
+  if (event.key === 'ArrowDown') { event.preventDefault(); markOffer(at < offered.length - 1 ? at + 1 : 0); }
+  else if (event.key === 'ArrowUp') { event.preventDefault(); markOffer(at > 0 ? at - 1 : offered.length - 1); }
+  else if (event.key === 'Enter' && at >= 0) { event.preventDefault(); choose(at); }
+  else if (event.key === 'Escape') { event.preventDefault(); closeSuggestions(); }
+});
+input.addEventListener('blur', closeSuggestions);
+input.addEventListener('input', showSuggestions);
+
 addEventListener('popstate', () => {
   state = parseState(new URLSearchParams(location.search));
   input.value = state.q;
