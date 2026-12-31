@@ -37,7 +37,8 @@ The two `.zip` files are the skills-only plugins for Claude and for OpenAI hosts
 
 - On `held-out-4`, the top suggestion was right for 29 of 60 requests that had a fitting skill (48%). It was wrong for 21.
 - On the same set's 30 requests where nothing fits, it gave a suggestion anyway in 2.
-- These figures come from the 597-skill snapshot. The published catalog has 579 listed entries. The 48% was not measured again on that catalog.
+- These figures come from the 597-skill snapshot. The published catalog has 579 listed entries: the 18 skills it leaves out lack license evidence. The 48% was not measured again on the 579 listed entries. See [Tuning on the 597-skill snapshot](tuning-597.md).
+- Earlier results remain. On `held-out-2` (47 tasks), the top suggestion was right for 18 (38%). On `held-out-3` (60 tasks), it was right for 37 (62%) and answered 1 of 30 tasks where nothing fits. Those sets were used to choose and check earlier rankings. See [Evaluation](evaluation.md).
 - The 70% goal is not met, with or without safe abstention. It stays a future milestone.
 
 See [Evaluation](evaluation.md) for the method and the other rankings.

@@ -11,7 +11,8 @@
 - `dbg-skills plan`, `apply`, `impact`, `doctor` and the Passport read saved security reports. A plan now has a `security` field, so plans made before this version must be made again.
 - `dbg-skills explain`: which other skills of its pack a skill needs, why, and whether it can be installed without the rest.
 - `dbg-skills security`: static analysis of one skill and everything it needs, with NVIDIA SkillSpector 2.14.0 as an optional scanner that you install yourself. A missing, failed or partial scan never counts as a pass.
-- `dbg-skills recommend` is experimental. On `held-out-4`, on the 597-skill snapshot, it put the right skill first in 48% of requests with a fitting skill. It is not production-grade. See [Evaluation](docs/evaluation.md).
+- `dbg-skills recommend` finds the right skill about twice as often on unseen tasks: 18 of 47, before 9 of 47. It put a wrong skill first in 5 of them, as before.
+- `dbg-skills recommend` is experimental. On `held-out-4`, measured on the 597-skill snapshot, it put the right skill first in 48% of requests with a fitting skill, and answered 2 of 30 requests where nothing fits. It is not production-grade. See [Evaluation](docs/evaluation.md).
 - The MCP server and the read API have limits for each caller, health checks and an orderly stop, for use behind a proxy. Every successful tool answer starts with a notice that its text is untrusted.
 - A hosting setup in `deploy/`, tried behind a TLS proxy on one machine, and `scripts/staging-check.ts` to check it. Nothing is online.
 - `npm run catalog` writes the public catalog as one checked file, `dbg.catalog/v1`.
