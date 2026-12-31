@@ -2,7 +2,7 @@
 // result can be reloaded, shared and reached with the back button.
 
 import { html, sitePath } from './html.js';
-import { loadIndex } from './index-data.js';
+import { listedCount, loadIndex } from './index-data.js';
 import { facetList, pager, skillRow, sortOptions } from './rows.js';
 import { FACETS, parseState, search, suggest, toParams } from './search.js';
 import { count } from './words.js';
@@ -83,7 +83,9 @@ function render() {
   renderTray();
   put(pages, pager(result, state));
   put(sort, sortOptions(state));
-  total.textContent = result.total === rows.length ? count(rows.length, 'skill') : `${result.total.toLocaleString('en-US')} of ${count(rows.length, 'skill')}`;
+  const distinct = count(rows.length, 'distinct skill');
+  const listings = listedCount > rows.length ? ` from ${count(listedCount, 'listing', 'listings')}` : '';
+  total.textContent = result.total === rows.length ? `${distinct}${listings}` : `${result.total.toLocaleString('en-US')} of ${distinct}${listings}`;
   const chosen = FACETS.reduce((sum, { key }) => sum + (state.filters[key]?.length ?? 0), 0);
   filterCount.textContent = chosen > 0 ? `(${chosen})` : '';
   reset.hidden = chosen === 0 && state.q.trim() === '';

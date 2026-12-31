@@ -482,3 +482,24 @@ td > ul.plain { margin: 0; }
 /* Browse by topic is a native disclosure: open on wide screens, folded on phones */
 .browse-topics > summary { cursor: pointer; font-size: 1.1rem; font-weight: 700; margin: 0 0 0.4rem; list-style-position: inside; }
 .browse-topics > summary:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+
+/* Explore, review of PR 75: topics on phones only, one status colour, compact rows */
+@media (min-width: 900px) { .browse { display: none; } }
+
+/* An unreviewed mention is amber, not an error. Red is only for a blocked skill. */
+.skill--held { box-shadow: inset 3px 0 0 var(--rule); }
+.skill--held .skill-status { color: var(--warn); }
+
+.skill-about { -webkit-line-clamp: 2; }
+.group { margin: 0.5rem 0 0.2rem; }
+.group > summary { cursor: pointer; font-weight: 700; padding: 0.25rem 0; }
+.group > summary:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+@media (max-width: 899px) {
+  .skill { grid-template-columns: minmax(0, 1fr); gap: 0.25rem 0; padding: 0.7rem 0.1rem; }
+  .skill-figure, .skill-facts { display: none; }
+  .skill-side { grid-column: 1; margin-top: 0.15rem; }
+  .skill-status { font-size: 0.82rem; }
+  .skill-title { row-gap: 0; }
+  .skill-about { font-size: 0.9rem; }
+}

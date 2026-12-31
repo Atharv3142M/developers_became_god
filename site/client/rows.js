@@ -54,10 +54,8 @@ export function skillRow(row, base, { stars = false, picked = false } = {}) {
 <div class="skill-side">
 <p class="skill-status">${mark}${stopped ? html`<strong>${NEEDS[row.needs].label}</strong>` : ''}${notes.length > 0 ? html`${notes.map((note) => html`<span class="tag">${note}</span>`)}` : ''}</p>
 <label class="pick"><input type="checkbox" name="compare" value="${row.slug}"${picked ? html` checked` : ''}> <span>Compare</span></label>
-<p class="skill-links"><a href="${sitePath(base, 'skills', row.slug)}">Details<span class="visually-hidden"> for ${row.name}</span></a> <a href="${sitePath(base, 'compare')}?a=${encodeURIComponent(row.slug)}">Compare<span class="visually-hidden"> ${row.name}</span></a>${row.inspect === null ? '' : html` <button type="button" class="copy js-only" data-copy="${row.inspect}" aria-label="Copy inspect command for ${row.name}">Copy inspect</button>`}</p>
 </div>
 <dl class="skill-facts">
-<div><dt>Other skills</dt><dd class="needs-${row.needs}" title="${NEEDS[row.needs].why}">${needsLabel(row.needs, row.requires)}</dd></div>
 <div><dt>License</dt><dd${Object.hasOwn(LICENSE, row.license) ? html` class="quiet" title="${LICENSE[row.license].why}"` : ''}>${licenseLabel(row.license)}</dd></div>
 <div><dt>Scan</dt><dd class="scan-${row.scan}" title="${SCAN[row.scan].why}">${SCAN[row.scan].label}</dd></div>
 </dl>
@@ -65,8 +63,11 @@ export function skillRow(row, base, { stars = false, picked = false } = {}) {
 }
 
 /** Filter groups. The form is posted nowhere: the script reads it. */
+const OPEN_GROUPS = new Set(['topic', 'state', 'license']);
 export function facetList(facets) {
-  return html`${facets.filter((facet) => facet.values.length > 0).map((facet) => html`<fieldset><legend>${facet.label}</legend>${some(facet)}</fieldset>`)}`;
+  return html`${facets.filter((facet) => facet.values.length > 0).map((facet) => OPEN_GROUPS.has(facet.key)
+    ? html`<fieldset><legend>${facet.label}</legend>${some(facet)}</fieldset>`
+    : html`<details class="group" data-more="${facet.key}"${facet.values.some((value) => value.chosen) ? html` open` : ''}><summary>${facet.label}</summary>${some(facet)}</details>`)}`;
 }
 
 const FACET_ROWS = 8;
