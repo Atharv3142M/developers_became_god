@@ -54,3 +54,7 @@ GitHub Pages fits: the repository is public and the site is static. Once the own
 To take it back, switch Pages off in the same settings.
 
 Any other static host works too. Serve `404.html` for unknown addresses. Files under `assets-…` and `data-…` never change, so they can be cached for a year. Everything else should be checked again on each visit.
+
+## Security evidence
+
+`node scripts/sync-security.ts --from <commit on main>` copies `catalog/security.json` from that exact commit into `site/catalog.json`. It refuses a file with another schema, a file made for another snapshot, an entry for an unknown skill, or a "scanned" entry without complete reports. A partial file works: each skill it leaves out shows as not scanned. Run it on the clean snapshot, not on a copy that was already synced.
