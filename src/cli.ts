@@ -15,6 +15,7 @@ import { main as registryMain } from './registry/cli.ts';
 import { ScanError, toSafeError } from './scanner/errors.ts';
 import { collectLicenseEvidence } from './scanner/license.ts';
 import { scanRepository, serializeScan } from './scanner/scan.ts';
+import { SECURITY_USAGE, securityMain } from './security/cli.ts';
 import { TRUST_USAGE, trustMain } from './trust/cli.ts';
 import { SCANNER_VERSION, type Recipe, type ScanResult, type SourceProvider } from './scanner/types.ts';
 
@@ -48,6 +49,8 @@ ${PROJECT_USAGE}
 
 ${TRUST_USAGE}
 
+${SECURITY_USAGE}
+
 Registry commands: dbg-skills registry --help
 
 Usage: dbg-skills --version
@@ -67,6 +70,7 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
   }
   if (argv[0] === 'registry') return registryMain(argv.slice(1));
   if (argv[0] === 'trust') return trustMain(argv.slice(1));
+  if (argv[0] === 'security') return securityMain(argv.slice(1), provider);
   if (PROJECT_COMMANDS.includes(argv[0]) && !argv.includes('--help') && !argv.includes('-h')) return projectMain(argv, provider);
   let parsed;
   try {

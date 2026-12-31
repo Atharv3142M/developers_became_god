@@ -70,7 +70,11 @@ test('the choice needs two words, enough weight and a clear lead', () => {
   assert.equal(decide([], 42).status, 'no-match');
   assert.equal(decide([item('a', 9, ['x'])], 42).status, 'no-match');
   assert.equal(decide([item('a', 3, ['x', 'y'])], 42).status, 'no-match');
-  assert.equal(decide([item('a', 9, ['x', 'y']), item('b', 8, ['z'])], 42).status, 'unsure');
+  assert.equal(decide([item('a', 9, ['x', 'y']), item('b', 8.5, ['z'])], 42).status, 'unsure');
+  // One plainly technical word is enough. Another pack's version of the same skill is not a rival.
+  assert.equal(decide([{ ...item('a', 9, ['graphql']), clear: true }], 42).status, 'match');
+  const twins = decide([item('one:skills/tdd', 9, ['x', 'y']), item('two:skills/tdd', 9, ['x', 'z'])], 42);
+  assert.deepEqual([twins.primary?.id, twins.complementary], ['one:skills/tdd', null]);
   // The second skill has to add something.
   assert.equal(decide([item('a', 12, ['x', 'y']), item('b', 6, ['x', 'y'])], 42).complementary, null);
   const both = decide([item('a', 12, ['x', 'y']), item('b', 7, ['x', 'y']), item('c', 6, ['y', 'z'])], 42);

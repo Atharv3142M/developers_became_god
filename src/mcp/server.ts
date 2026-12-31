@@ -36,15 +36,24 @@ export type ContextSource = () => Promise<ToolContext>;
 export function localContext(dataDir: string): ContextSource {
   let seen = '';
   let query: CatalogQuery | null = null;
+  let opening: { mark: string; done: Promise<CatalogQuery> } | null = null;
   return async () => {
     const info = await stat(join(dataDir, 'ledger.jsonl')).catch(() => null);
     if (!info) throw new ScanError('not-found', 'There is no local catalog. Ask the user to make one with "dbg-skills registry ingest" or "dbg-skills registry demo --no-serve".');
-    const mark = `${info.size} ${info.mtimeMs}`;
-    if (!query || mark !== seen) {
-      query = new CatalogQuery(await Registry.open(dataDir));
+    // The inode tells a restored folder from the one it replaced.
+    const mark = `${info.ino} ${info.size} ${info.mtimeMs}`;
+    let current = query;
+    if (!current || mark !== seen) {
+      // Calls that arrive together over HTTP share one replay.
+      if (opening?.mark !== mark) opening = { mark, done: Registry.open(dataDir).then((registry) => new CatalogQuery(registry)) };
+      const mine = opening;
+      current = await mine.done.finally(() => {
+        if (opening === mine) opening = null;
+      });
+      query = current;
       seen = mark;
     }
-    return { query, trust: await readTrust(), now: new Date() };
+    return { query: current, trust: await readTrust(), now: new Date() };
   };
 }
 

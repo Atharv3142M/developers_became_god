@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { main } from '../src/cli.ts';
@@ -742,20 +742,34 @@ test('the CLI writes versioned JSON and rejects a missing ref', async () => {
   }
 });
 
-test('scanner sources never spawn processes or evaluate code', async () => {
-  const forbidden = /child_process|\beval\s*\(|new Function\s*\(|\bimport\s*\(|node:vm|worker_threads/;
-  const walk = async (dir: string): Promise<string[]> => {
-    const out: string[] = [];
-    for (const item of await readdir(dir, { withFileTypes: true })) {
-      const path = join(dir, item.name);
-      if (item.isDirectory()) out.push(...(await walk(path)));
-      else if (item.name.endsWith('.ts')) out.push(path);
-    }
-    return out;
+test('only the optional external scanner can start a program, and nothing evaluates code', async () => {
+  const runner = join(srcDir, 'security', 'process.ts');
+  const user = join(srcDir, 'security', 'skillspector.ts');
+  const files = (await readdir(srcDir, { recursive: true })).filter((name) => /\.(?:ts|js)$/.test(name)).map((name) => join(srcDir, name));
+  assert.ok(files.length > 5 && files.includes(runner) && files.includes(user));
+  const imports = new Map<string, string[]>();
+  for (const file of files) {
+    const text = await readFile(file, 'utf8');
+    assert.doesNotMatch(text, /\beval\s*\(|new Function\s*\(|\bimport\s*\(|\brequire\s*\(|createRequire|getBuiltinModule|node:vm|worker_threads|node:cluster/, file);
+    if (file === runner) assert.doesNotMatch(text, /shell:(?!\s*false\b)|\bexec(?:File)?(?:Sync)?\s*\(|\bfork\s*\(/, 'the runner uses no shell');
+    else assert.doesNotMatch(text, /child_process/, file);
+    imports.set(file, [...text.matchAll(/\bfrom\s+'(\.[^']+)'|^import\s+'(\.[^']+)'/gm)].map((match) => join(file, '..', match[1] ?? match[2])));
+  }
+  const importersOf = (target: string) => files.filter((file) => imports.get(file)?.includes(target)).map((file) => relative(srcDir, file));
+  assert.deepEqual(importersOf(runner), [join('security', 'skillspector.ts')]);
+  assert.deepEqual(importersOf(user), [join('security', 'cli.ts')]);
+
+  // The scanner, the registry, the installer and the MCP server can't reach it through any import.
+  const reaches = (file: string, seen = new Set<string>()): Set<string> => {
+    if (seen.has(file)) return seen;
+    seen.add(file);
+    for (const next of imports.get(file) ?? []) reaches(next, seen);
+    return seen;
   };
-  const files = await walk(srcDir);
-  assert.ok(files.length > 5);
-  for (const file of files) assert.doesNotMatch(await readFile(file, 'utf8'), forbidden, file);
+  for (const file of files) {
+    const area = relative(srcDir, file).split(sep)[0];
+    if (['scanner', 'registry', 'project', 'mcp', 'providers', 'evidence', 'routing', 'trust', 'catalog'].includes(area)) assert.ok(!reaches(file).has(runner), file);
+  }
 });
 
 test('the GitHub provider follows redirects only inside the same host', async () => {
