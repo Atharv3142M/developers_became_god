@@ -130,7 +130,7 @@ try {
 
   await step('copying a command', async () => {
     const { context, page } = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
-    await page.goto(`${home}docs/`);
+    await page.goto(`${home}docs/get-started/`);
     await page.locator('[data-copy="dbg-skills init"]').click();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'dbg-skills init');
     await page.waitForSelector('.copy:text("Copied")');
