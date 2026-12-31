@@ -58,12 +58,17 @@ export interface Lock {
  * Unix, or a missing pipe on Windows. Any other answer keeps the lock. A lock
  * without an endpoint, such as one from before this change, is judged by its pid.
  */
-export async function acquireLock(path: string, what: string): Promise<Lock> {
+export async function acquireLock(
+  path: string,
+  what: string,
+  // Tests pass a name that cannot be listened on, to check the endpoint-less lock.
+  nameFor: (token: string) => string = endpointFor,
+): Promise<Lock> {
   await mkdir(dirname(path), { recursive: true });
   const token = randomBytes(12).toString('hex');
   // Listening starts before the lock is visible, so no contender can see a lock without its endpoint.
   // When it can't listen, the lock says so (`endpoint: null`) and is judged by its pid alone.
-  const endpoint = await listen(endpointFor(token));
+  const endpoint = await listen(nameFor(token));
   const body = `${JSON.stringify({ pid: process.pid, host: hostname(), token, endpoint: endpoint?.path ?? null })}\n`;
   try {
     // A lock can be released between our failed create and our read. Then there is

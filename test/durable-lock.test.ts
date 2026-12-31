@@ -128,12 +128,10 @@ test('a lock whose owner is busy in synchronous code is never taken', async () =
 
 test('when the owner cannot listen, the lock says so and is judged by its pid', async () => {
   const dir = await folder();
-  const tmp = process.env.TMPDIR;
   try {
-    // A folder that does not exist makes listening fail, as a too-long socket path or a network drive can.
-    process.env.TMPDIR = join(dir, 'missing');
+    // A name inside a folder that does not exist cannot be listened on, on any platform.
     const path = join(dir, 'apply.lock');
-    const lock = await acquireLock(path, 'this project');
+    const lock = await acquireLock(path, 'this project', (token) => join(dir, 'missing', `${token}.sock`));
     assert.equal(JSON.parse(await readFile(path, 'utf8')).endpoint, null);
     await lock.release();
     // Such a lock is still refused while its pid is alive…
@@ -144,8 +142,6 @@ test('when the owner cannot listen, the lock says so and is judged by its pid', 
     const again = await acquireLock(path, 'this project');
     await again.release();
   } finally {
-    if (tmp === undefined) delete process.env.TMPDIR;
-    else process.env.TMPDIR = tmp;
     await rm(dir, { recursive: true, force: true });
   }
 });
