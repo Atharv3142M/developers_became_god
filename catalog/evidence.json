@@ -1,0 +1,926 @@
+{
+  "schemaVersion": "dbg.catalog-evidence/v1",
+  "sources": [
+    {
+      "repository": "obra/superpowers",
+      "id": 1073224795,
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "abf0390320aa14406af7a520b9b0739fdda9bf08",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 15,
+      "leftOut": []
+    },
+    {
+      "repository": "addyosmani/agent-skills",
+      "id": 1158722119,
+      "commit": "abeb209c43eb9fff62ab078d48c16d8d11d6257c",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "d67778ada6b9cda6227e9130da182c13e73c8b2e",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 26,
+      "leftOut": []
+    },
+    {
+      "repository": "Atharv3142M/developers_became_god",
+      "id": 1493740197,
+      "commit": "c8d47298aba45d2b3ca238e27213798db949444a",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "THIRD_PARTY_NOTICES.md",
+          "kind": "notice",
+          "blob": "2304f1f469b85a881dfcb607213560980f8a0924",
+          "spdx": null
+        },
+        {
+          "path": "plugins/developers-became-god/LICENSE",
+          "kind": "license",
+          "blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "listed": 1,
+      "leftOut": []
+    },
+    {
+      "repository": "anthropics/skills",
+      "id": 1061953414,
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "licenseFiles": [
+        {
+          "path": "THIRD_PARTY_NOTICES.md",
+          "kind": "notice",
+          "blob": "ffef92c48b351a3ed036556ed32dda934e8cf41a",
+          "spdx": null
+        },
+        {
+          "path": "skills/academy-guide/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/algorithmic-art/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/brand-guidelines/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/canvas-design/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/claude-api/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/discernment-nudge/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/docx/LICENSE.txt",
+          "kind": "license",
+          "blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/frontend-design/LICENSE.txt",
+          "kind": "license",
+          "blob": "f433b1a53f5b830a205fd2df78e2b34974656c7b",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/internal-comms/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/mcp-builder/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/pdf/LICENSE.txt",
+          "kind": "license",
+          "blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/pptx/LICENSE.txt",
+          "kind": "license",
+          "blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/skill-creator/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/slack-gif-creator/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/theme-factory/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/web-artifacts-builder/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/webapp-testing/LICENSE.txt",
+          "kind": "license",
+          "blob": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/xlsx/LICENSE.txt",
+          "kind": "license",
+          "blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "listed": 18,
+      "leftOut": [
+        {
+          "skill": "skills/doc-coauthoring",
+          "reason": "No license text covers it."
+        },
+        {
+          "skill": "template",
+          "reason": "No license text covers it."
+        }
+      ]
+    },
+    {
+      "repository": "apollographql/skills",
+      "id": 1140259463,
+      "commit": "7bb6475737811c4e20d6cee177d582b091ad44e0",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "a27c8c69a6e0e14352ef9d9beb78bf6a844d1a00",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 15,
+      "leftOut": []
+    },
+    {
+      "repository": "ClickHouse/agent-skills",
+      "id": 1135104451,
+      "commit": "2ffc33593fe04ea9325a8e537b3839f6ebb7ad11",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "NOTICE",
+          "kind": "notice",
+          "blob": "a82dac7aa602a287802c37f1f6196366096151b7",
+          "spdx": null
+        }
+      ],
+      "listed": 12,
+      "leftOut": []
+    },
+    {
+      "repository": "cloudflare/skills",
+      "id": 1113922795,
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "listed": 25,
+      "leftOut": []
+    },
+    {
+      "repository": "dart-lang/skills",
+      "id": 1167064333,
+      "commit": "f8b0bb938461e87c0fd0bd440f9777b7febc6c76",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "dd5b36bbf37f60f6b02f0342e31e076a81dd01b6",
+          "spdx": "BSD-3-Clause"
+        }
+      ],
+      "listed": 15,
+      "leftOut": []
+    },
+    {
+      "repository": "dbt-labs/dbt-agent-skills",
+      "id": 1130059064,
+      "commit": "b8facde20b7a92c40ce3e6b86b71c4b92aa44040",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "2431d32e10834a523e42a214c96a08e202126011",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "listed": 17,
+      "leftOut": []
+    },
+    {
+      "repository": "denoland/skills",
+      "id": 1140026923,
+      "commit": "d5f6ace6b113aee71ba5286612fa1bde34c7d102",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "f16f822d23d3f260bf05038492b60a9a72f24823",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 5,
+      "leftOut": []
+    },
+    {
+      "repository": "duckdb/duckdb-skills",
+      "id": 1177695121,
+      "commit": "44dfbbb414e54187964a2212eae28495f6ae21d9",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "4e1fbb7695a7e4fb679d654ce5391c1a20fa8c5f",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 9,
+      "leftOut": []
+    },
+    {
+      "repository": "expo/skills",
+      "id": 1106846196,
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "548fbcb6e0cc27e99b2cd341feb421a67eafdd2f",
+          "spdx": "MIT"
+        },
+        {
+          "path": "plugins/expo/LICENSE",
+          "kind": "license",
+          "blob": "548fbcb6e0cc27e99b2cd341feb421a67eafdd2f",
+          "spdx": "MIT"
+        },
+        {
+          "path": "plugins/expo/skills/eas-observe/references/third-party.md",
+          "kind": "notice",
+          "blob": "42c15a018699be8f4a9956629bf3d1067a008d6a",
+          "spdx": null
+        },
+        {
+          "path": "plugins/expo/skills/expo-animation/LICENSE",
+          "kind": "license",
+          "blob": "57b46f1fd11dc62351ea548104a88aa3f659c11b",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 25,
+      "leftOut": []
+    },
+    {
+      "repository": "flutter/agent-plugins",
+      "id": 1167049909,
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "fb3be41704868aebd3210d23426580cd3aaf33b3",
+          "spdx": "BSD-3-Clause"
+        }
+      ],
+      "listed": 31,
+      "leftOut": []
+    },
+    {
+      "repository": "google-gemini/gemini-skills",
+      "id": 1151113612,
+      "commit": "f4f25e3c8b55af599231b0a00f97dfd56d031cb2",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "listed": 6,
+      "leftOut": []
+    },
+    {
+      "repository": "google-labs-code/stitch-skills",
+      "id": 1135847870,
+      "commit": "5f0a59a4b58fd4e1eac60b95447bfb8005412902",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "b31ddffd7a087dcdf4d780019f9b6b8c6db7f7b1",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "listed": 16,
+      "leftOut": []
+    },
+    {
+      "repository": "grafana/skills",
+      "id": 1184377378,
+      "commit": "dabe5c7b560e7db1067efd0e9a62be3204cd18e8",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "43533e246a58af3a3c7840e5b6189ea8b95f8c6f",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "listed": 54,
+      "leftOut": []
+    },
+    {
+      "repository": "huggingface/skills",
+      "id": 1102903896,
+      "commit": "a59341a672191f53d63157755606af3c3c3b2194",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "listed": 28,
+      "leftOut": []
+    },
+    {
+      "repository": "obsidianmd/obsidian-skills",
+      "id": 1126947080,
+      "commit": "43d0e1faa2c671b07264cfd5e2406d6f5745eba5",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "33d692ee84f4464f575f2d1e927f19cf1c8ccc57",
+          "spdx": "MIT"
+        },
+        {
+          "path": "plugins/obsidian/LICENSE",
+          "kind": "license",
+          "blob": "33d692ee84f4464f575f2d1e927f19cf1c8ccc57",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 7,
+      "leftOut": []
+    },
+    {
+      "repository": "mattpocock/skills",
+      "id": 1148788086,
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "f1dd2c09108dde1a5f56097cee8461b3ea834499",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 39,
+      "leftOut": []
+    },
+    {
+      "repository": "microsoft/playwright-cli",
+      "id": 273562379,
+      "commit": "030f1f2d2e9462631507ec8a4957d79d5f9ae5c5",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "cefe596afef12e19a8e5e923f1a04c7da3188760",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "listed": 2,
+      "leftOut": []
+    },
+    {
+      "repository": "mongodb/agent-skills",
+      "id": 1167755544,
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "plugins/mongodb-atlas/LICENSE",
+          "kind": "license",
+          "blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "plugins/mongodb/LICENSE",
+          "kind": "license",
+          "blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "listed": 27,
+      "leftOut": []
+    },
+    {
+      "repository": "neondatabase/agent-skills",
+      "id": 1138578572,
+      "commit": "9c0961b7dfac3754e731f23316cc7dea3d21ff81",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "plugins/antigravity/LICENSE",
+          "kind": "license",
+          "blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "listed": 29,
+      "leftOut": []
+    },
+    {
+      "repository": "openai/skills",
+      "id": 1103643573,
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "licenseFiles": [
+        {
+          "path": "skills/.curated/aspnet-core/LICENSE.txt",
+          "kind": "license",
+          "blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/chatgpt-apps/LICENSE.txt",
+          "kind": "license",
+          "blob": "145d9443e3e7da910ac0b1e7c8afda86cfefde3a",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/cli-creator/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/cloudflare-deploy/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/define-goal/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/figma-code-connect-components/LICENSE.TXT",
+          "kind": "license",
+          "blob": "61ff4a8ed958746367201cbedaf4a0d5dc407e42",
+          "spdx": null
+        },
+        {
+          "path": "skills/.curated/figma-create-design-system-rules/LICENSE.TXT",
+          "kind": "license",
+          "blob": "61ff4a8ed958746367201cbedaf4a0d5dc407e42",
+          "spdx": null
+        },
+        {
+          "path": "skills/.curated/figma-create-new-file/LICENSE.TXT",
+          "kind": "license",
+          "blob": "61ff4a8ed958746367201cbedaf4a0d5dc407e42",
+          "spdx": null
+        },
+        {
+          "path": "skills/.curated/figma-generate-design/LICENSE.TXT",
+          "kind": "license",
+          "blob": "61ff4a8ed958746367201cbedaf4a0d5dc407e42",
+          "spdx": null
+        },
+        {
+          "path": "skills/.curated/figma-generate-library/LICENSE.TXT",
+          "kind": "license",
+          "blob": "61ff4a8ed958746367201cbedaf4a0d5dc407e42",
+          "spdx": null
+        },
+        {
+          "path": "skills/.curated/figma-implement-design/LICENSE.txt",
+          "kind": "license",
+          "blob": "61ff4a8ed958746367201cbedaf4a0d5dc407e42",
+          "spdx": null
+        },
+        {
+          "path": "skills/.curated/figma-use/LICENSE.TXT",
+          "kind": "license",
+          "blob": "61ff4a8ed958746367201cbedaf4a0d5dc407e42",
+          "spdx": null
+        },
+        {
+          "path": "skills/.curated/figma/LICENSE.txt",
+          "kind": "license",
+          "blob": "61ff4a8ed958746367201cbedaf4a0d5dc407e42",
+          "spdx": null
+        },
+        {
+          "path": "skills/.curated/gh-address-comments/LICENSE.txt",
+          "kind": "license",
+          "blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/gh-fix-ci/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/hatch-pet/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/jupyter-notebook/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/linear/LICENSE.txt",
+          "kind": "license",
+          "blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/migrate-to-codex/LICENSE.txt",
+          "kind": "license",
+          "blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/netlify-deploy/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/notion-knowledge-capture/LICENSE.txt",
+          "kind": "license",
+          "blob": "08717083b66cc66a7d45267fd9a6998e79bddf04",
+          "spdx": "MIT"
+        },
+        {
+          "path": "skills/.curated/notion-meeting-intelligence/LICENSE.txt",
+          "kind": "license",
+          "blob": "08717083b66cc66a7d45267fd9a6998e79bddf04",
+          "spdx": "MIT"
+        },
+        {
+          "path": "skills/.curated/notion-research-documentation/LICENSE.txt",
+          "kind": "license",
+          "blob": "08717083b66cc66a7d45267fd9a6998e79bddf04",
+          "spdx": "MIT"
+        },
+        {
+          "path": "skills/.curated/notion-spec-to-implementation/LICENSE.txt",
+          "kind": "license",
+          "blob": "08717083b66cc66a7d45267fd9a6998e79bddf04",
+          "spdx": "MIT"
+        },
+        {
+          "path": "skills/.curated/openai-docs/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/pdf/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/playwright-interactive/LICENSE.txt",
+          "kind": "license",
+          "blob": "cefe596afef12e19a8e5e923f1a04c7da3188760",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/playwright-interactive/NOTICE.txt",
+          "kind": "notice",
+          "blob": "aa622cea6ab0bbab8f7eb538598a48bf0f8e4cf1",
+          "spdx": null
+        },
+        {
+          "path": "skills/.curated/playwright/LICENSE.txt",
+          "kind": "license",
+          "blob": "cefe596afef12e19a8e5e923f1a04c7da3188760",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/playwright/NOTICE.txt",
+          "kind": "notice",
+          "blob": "f3a1933ff01c4402bc4210aa30ae4a52aa23c05f",
+          "spdx": null
+        },
+        {
+          "path": "skills/.curated/render-deploy/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/screenshot/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/security-best-practices/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/security-ownership-map/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/security-threat-model/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/sentry/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/speech/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/transcribe/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/vercel-deploy/LICENSE.txt",
+          "kind": "license",
+          "blob": "94df5bf89dbb6210a707fb4edbf3aade96bc4318",
+          "spdx": "MIT"
+        },
+        {
+          "path": "skills/.curated/winui-app/LICENSE.txt",
+          "kind": "license",
+          "blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.curated/yeet/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.system/imagegen/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.system/openai-docs/LICENSE.txt",
+          "kind": "license",
+          "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.system/plugin-creator/LICENSE.txt",
+          "kind": "license",
+          "blob": "b20752a137cd5e8d89b63bcdadbc2ff5fcbf246a",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.system/skill-creator/LICENSE.txt",
+          "kind": "license",
+          "blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+          "spdx": "Apache-2.0"
+        },
+        {
+          "path": "skills/.system/skill-installer/LICENSE.txt",
+          "kind": "license",
+          "blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+          "spdx": "Apache-2.0"
+        }
+      ],
+      "listed": 36,
+      "leftOut": [
+        {
+          "skill": "skills/.curated/figma",
+          "reason": "The license text skills/.curated/figma/LICENSE.txt is not one that DBG recognizes word for word."
+        },
+        {
+          "skill": "skills/.curated/figma-code-connect-components",
+          "reason": "The license text skills/.curated/figma-code-connect-components/LICENSE.TXT is not one that DBG recognizes word for word."
+        },
+        {
+          "skill": "skills/.curated/figma-create-design-system-rules",
+          "reason": "The license text skills/.curated/figma-create-design-system-rules/LICENSE.TXT is not one that DBG recognizes word for word."
+        },
+        {
+          "skill": "skills/.curated/figma-create-new-file",
+          "reason": "The license text skills/.curated/figma-create-new-file/LICENSE.TXT is not one that DBG recognizes word for word."
+        },
+        {
+          "skill": "skills/.curated/figma-generate-design",
+          "reason": "The license text skills/.curated/figma-generate-design/LICENSE.TXT is not one that DBG recognizes word for word."
+        },
+        {
+          "skill": "skills/.curated/figma-generate-library",
+          "reason": "The license text skills/.curated/figma-generate-library/LICENSE.TXT is not one that DBG recognizes word for word."
+        },
+        {
+          "skill": "skills/.curated/figma-implement-design",
+          "reason": "The license text skills/.curated/figma-implement-design/LICENSE.txt is not one that DBG recognizes word for word."
+        },
+        {
+          "skill": "skills/.curated/figma-use",
+          "reason": "The license text skills/.curated/figma-use/LICENSE.TXT is not one that DBG recognizes word for word."
+        }
+      ]
+    },
+    {
+      "repository": "PostHog/skills",
+      "id": 1137564920,
+      "commit": "217d1636ff1970f60b7ecc4b9c3bb39a4f4cd8df",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "b77bf2ab726c6e7cb5a81a9d3b7dc38266ebfd3d",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 13,
+      "leftOut": []
+    },
+    {
+      "repository": "prisma/skills",
+      "id": 1140468701,
+      "commit": "f55a9ed43bdd62cb51b6037c61618c8885151404",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "cff9f2c6d509cccd360cc36634e193b7355dc322",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 11,
+      "leftOut": []
+    },
+    {
+      "repository": "redis/agent-skills",
+      "id": 1144967207,
+      "commit": "74708dab4b3f81a9845803c3f642a4f7d443af69",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "f657577d5fdfa136f56e9e76538308601ae0cd54",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 28,
+      "leftOut": []
+    },
+    {
+      "repository": "stripe/ai",
+      "id": 886826524,
+      "commit": "335fe82ee80360ef58431ed621446dcc5ecad105",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "12ba71df9de6655fda1cca170243a405085d8b12",
+          "spdx": "MIT"
+        },
+        {
+          "path": "providers/gemini/plugin/LICENSE",
+          "kind": "license",
+          "blob": "12ba71df9de6655fda1cca170243a405085d8b12",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 77,
+      "leftOut": []
+    },
+    {
+      "repository": "supabase/agent-skills",
+      "id": 1135501937,
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "d3c9e94fbc6c28f66ecb5a01407d543c99c811b6",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 2,
+      "leftOut": []
+    },
+    {
+      "repository": "vuejs-ai/skills",
+      "id": 1138832642,
+      "commit": "198f0cd8f7f9c0a3d9b566ccc16de6677519ee78",
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "kind": "license",
+          "blob": "3f08a54d01249c8a7afd645b72f0786da7bc2d9b",
+          "spdx": "MIT"
+        }
+      ],
+      "listed": 8,
+      "leftOut": []
+    }
+  ]
+}
