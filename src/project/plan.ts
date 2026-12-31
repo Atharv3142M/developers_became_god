@@ -10,7 +10,7 @@ import { isOutdated } from '../scanner/recipe.ts';
 import type { TrustState } from '../trust/store.ts';
 import { scanRepository } from '../scanner/scan.ts';
 import type { ModuleRecord, Recipe, ScanResult, SourceProvider, TreeEntry, TreeListing } from '../scanner/types.ts';
-import { declaredLicense, installPathReason, privilegesOf, type ContentStore } from './content.ts';
+import { declaredLicense, foldPath, installPathReason, privilegesOf, skillEntryFolder, type ContentStore } from './content.ts';
 import { diffLocks } from './disk.ts';
 import { HOSTS } from './hosts.ts';
 import { lockHash, parseJson, readConfig, readLock, SKILL_NAME, validateLock } from './lock.ts';
@@ -213,7 +213,7 @@ async function resolveSource(
       const own = module.files.includes(file);
       // Shared files keep their place next to the skill, so relative links work.
       const inside = own ? `${name}/${relativeTo(file.path, module.path)}` : root !== null && (root === '' || file.path.startsWith(`${root}/`)) ? relativeTo(file.path, root) : null;
-      const reason = inside === null ? 'shared file outside the skills folder' : installPathReason(inside);
+      const reason = inside === null ? 'shared file outside the skills folder' : !own && skillEntryFolder(inside) !== null ? 'a host would load it as another skill' : installPathReason(inside);
       if (inside === null || reason) {
         blockers.push({ code: 'not-installable', message: `${name} needs ${file.path}, which cannot be installed with it: ${reason}. Use the publisher's native plugin instead.` });
         continue;
@@ -227,9 +227,9 @@ async function resolveSource(
       for (const item of privilegesOf(inside, bytes, file.executable)) privileges.add(item);
       if (own && relativeTo(file.path, module.path) === 'SKILL.md') license = declaredLicense(bytes);
       const entry: LockFileEntry = { path: inside, source: scan.source.id, upstreamPath: file.path, blobSha: file.blobSha, sha256: file.sha256, size: bytes.byteLength, executable: file.executable };
-      const clash = files.get(inside.toLowerCase());
+      const clash = files.get(foldPath(inside));
       if (clash && clash.upstreamPath !== entry.upstreamPath) blockers.push({ code: 'path-clash', message: `${clash.upstreamPath} and ${file.path} would be installed at the same path.` });
-      files.set(inside.toLowerCase(), entry);
+      files.set(foldPath(inside), entry);
     }
     for (const reference of module.references) {
       const target = modules.find((item) => item.id === reference.module);
@@ -265,7 +265,7 @@ async function resolveSource(
   }
   const otherFiles = lock.files.filter((file) => file.source !== scan.source.id);
   for (const file of otherFiles) {
-    if (files.has(file.path.toLowerCase()) && !blockers.some((item) => item.code === 'name-clash')) {
+    if (files.has(foldPath(file.path)) && !blockers.some((item) => item.code === 'name-clash')) {
       blockers.push({ code: 'path-clash', message: `${file.path} is already installed from another source.` });
     }
   }
