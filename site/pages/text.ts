@@ -7,7 +7,7 @@ import { code, command, REPO, table, type Page, type Site } from '../ui.ts';
 const doc = (file: string, label: string): Markup => html`<a href="${REPO}/blob/main/${file}">${label}</a>`;
 
 /** The side navigation of every docs page. The first entry is the docs index. */
-export const DOCS: Array<[path: string, label: string]> = [['docs', 'Overview'], ['docs/get-started', 'Get started'], ['docs/cli', 'Commands'], ['docs/api', 'Read API'], ['docs/mcp', 'MCP server'], ['docs/faq', 'Questions']];
+export const DOCS: Array<[path: string, label: string]> = [['docs', 'Overview'], ['docs/get-started', 'Get started'], ['docs/cli', 'Commands'], ['docs/configuration', 'Configuration'], ['docs/troubleshooting', 'Troubleshooting'], ['docs/api', 'Read API'], ['docs/mcp', 'MCP server'], ['docs/security-model', 'Security model'], ['docs/submit', 'Submit a skill'], ['docs/migration', 'Migration'], ['docs/versions', 'Versions'], ['docs/faq', 'Questions']];
 
 function docs(site: Site, path: string, title: string, description: string, body: Renderable): Page {
   return {
@@ -131,6 +131,82 @@ ${table(['Tool', 'Answers'], [
 <h2>Do I need an account?</h2><p>No. The catalog, the command and the local server work without one.</p>
 <h2>How do I get a skill removed?</h2><p>Every source and skill page has a link to ask for it. See <a href="${sitePath(base, 'contact')}">Contact</a>.</p>
 <h2>How is DBG related to the publishers?</h2><p>It isn’t. DBG is an independent project. Listing a repository doesn’t mean that its publisher, Anthropic, OpenAI or NVIDIA endorses it.</p>`),
+    docs(site, 'docs/configuration', 'Configuration', 'The dbg-skills.json settings file: its fields, the two hosts and when to change them.', html`
+<p class="lead">One settings file in the root of your project decides which agents get skills and whether skills that carry scripts may be installed. <code>init</code> writes it, and you commit it with the lock.</p>
+<h2>Write it</h2>
+${command('dbg-skills init --host claude-code')}
+<p>Without <code>--host</code>, <code>init</code> looks for files such as <code>CLAUDE.md</code> or <code>AGENTS.md</code> and falls back to both hosts. Use <code>--host claude-code,codex</code> to name both.</p>
+<h2>What it contains</h2>
+${code('{\n  "schemaVersion": "dbg.project/v1",\n  "hosts": [\n    "claude-code"\n  ],\n  "allowPrivileged": false\n}')}
+${table(['Field', 'Meaning'], [
+      [html`<code>schemaVersion</code>`, 'The format of the file. Only <code>dbg.project/v1</code> exists so far.'],
+      [html`<code>hosts</code>`, 'Agents that get the skills: <code>claude-code</code> and <code>codex</code>. Nothing else is supported.'],
+      [html`<code>allowPrivileged</code>`, 'Set to <code>true</code> to allow a skill that carries scripts, pre-approved tools, hooks or a command that runs on load. It stays <code>false</code> until you have read those files.'],
+    ], 'Settings')}
+<h2>Change it</h2>
+<p>Edit the file, then run <code>dbg-skills plan</code> again. A plan made before the change still describes the old hosts. Nothing is written until you run <code>dbg-skills apply</code> on a new plan.</p>
+<p>The field list is in ${doc('docs/project.md', 'the project guide')}, and the schema is in ${doc('docs/schemas/dbg.project.v1.schema.json', 'the schemas folder')}.</p>`),
+    docs(site, 'docs/troubleshooting', 'Troubleshooting', 'What the common messages of dbg-skills mean, and what to do next.', html`
+<p class="lead">Each entry starts with the message that you see. None of these steps changes a project unless it says so.</p>
+<h2>“Another process is using this project”</h2>
+<p>A change is already running, or a lock was left behind. Look at the lock file that the message names. Do not delete it while a <code>dbg-skills</code> process is still running.</p>
+<p>When nothing is running, <code>recover</code> cleans up after an interrupted change:</p>
+${command('dbg-skills recover')}
+<p>On Windows, a lock can look live after a crash, because the system can give the dead process’s number to a new one. That is a known problem, and a fix is being prepared. Until it is in a release, check the process list before you remove anything by hand.</p>
+<h2>“The project does not match its lock”</h2>
+<p>Before the first apply there is no lock, so this is expected. Otherwise, a file was edited, added or removed by hand. <code>verify</code> lists what differs and changes nothing:</p>
+${command('dbg-skills verify')}
+<p><code>verify</code> exits with code 3 when files differ. To put the lock’s files back, run <code>dbg-skills restore</code>. Files you edited yourself are replaced, so copy any changes out first.</p>
+<h2>A plan is blocked</h2>
+<p>The plan names what stops it: a mention of another skill that nobody has reviewed, or a skill with scripts while <code>allowPrivileged</code> is <code>false</code>. Read the files it names. Then pick another skill, set the setting if you accept the risk, or use a reviewed recipe with <code>--recipe</code>.</p>
+<h2>The GitHub limit is reached</h2>
+<p>Commands that read a repository can hit GitHub’s request limit. Set <code>GITHUB_TOKEN</code> to a token without any scopes. It only raises the limit and gives no extra access.</p>
+<h2>Did a skill change upstream?</h2>
+${command('dbg-skills check')}
+<p><code>check</code> asks GitHub whether a branch or tag in the lock moved. It changes nothing. It needs the network.</p>
+<h2>Is the project healthy?</h2>
+${command('dbg-skills doctor')}
+<p><code>doctor</code> checks the files only. Start the host and call a skill to confirm that it loaded.</p>`),
+    docs(site, 'docs/security-model', 'Security model', 'What DBG protects, what it does not, and why no result from a scanner means that a skill is safe.', html`
+<p class="lead">DBG shows what a skill is and needs, and installs only the exact version that you read. It does not run skills, and it cannot promise that a skill is safe.</p>
+<h2>What DBG protects</h2>
+<ul><li>Your files, accounts and secrets, which a coding agent can reach.</li><li>The exact match between what you approved and what gets installed.</li><li>The lock’s history, and any list of revoked skills.</li><li>Your GitHub token, if you set one.</li></ul>
+<h2>What it does not do</h2>
+<ul><li>It does not run a skill, its scripts or its hooks during a scan or a plan.</li><li>It does not judge whether a skill works well.</li><li>It does not stop a skill from doing harm once your agent loads it.</li></ul>
+<h2>Scanners look for known patterns</h2>
+<p>The native checks and the optional SkillSpector scanner both look for known patterns. They miss new ones, and they also report harmless text, such as a guide that quotes an attack. <strong>No result means nothing was found. It does not mean that a skill is safe.</strong></p>
+<p>SkillSpector is a separate program. It is not in a sandbox, runs with your rights, and is not installed by DBG. Read ${doc('docs/security-scanning.md', 'the scanning guide')} before you turn it on.</p>
+<h2>Report a problem in DBG</h2>
+<p>Report a security problem privately on GitHub, not in a public issue: <a href="${REPO}/security/advisories/new" rel="noreferrer">report it privately</a>. The full analysis is in ${doc('docs/threat-model.md', 'the threat model')}.</p>`),
+    docs(site, 'docs/submit', 'Submit a skill', 'How a skill or a source gets into the DBG catalog, and what keeps one out.', html`
+<p class="lead">DBG does not accept uploads. It reads public GitHub repositories, each at a pinned commit, and lists only the skills it can license-check.</p>
+<h2>Which skills are listed</h2>
+<p>A skill is listed only when its license text is recognized word for word as a permissive license, and nothing in its files says otherwise. A skill with no license text, a changed license text, a share-alike or copyleft license, or a plain “Proprietary” is left out. This page shows what the catalog recorded.</p>
+<h2>Suggest a source</h2>
+<p>A source is a public repository. Suggest one on the <a href="${sitePath(base, 'sources')}">sources page</a>. Someone looks at its license and content before it is added. Each source is pinned to one commit and a numeric GitHub id.</p>
+<h2>Take a source or a skill out</h2>
+<p>If you publish a repository that DBG reads and you don’t want it listed, ask for its removal on the sources page. You don’t need to give a reason. Removal hides the source from the next snapshot, and the change is recorded.</p>
+<h2>Report a wrong entry</h2>
+<p>Use the link on the skill’s page. It fills in the commit and the hash. For anything else, see <a href="${sitePath(base, 'contact')}">Contact</a>.</p>`),
+    docs(site, 'docs/migration', 'Migration', 'What changes between versions of dbg-skills, and what you must do after an upgrade.', html`
+<p class="lead">Only one version has been published so far, and it is a preview. There is no earlier stable release to migrate from, so most of this page is about the unreleased changes after it.</p>
+<h2>Plans made before the security field</h2>
+<p>A plan now has a <code>security</code> field. A plan made by an older version must be made again before you apply it:</p>
+${command('dbg-skills plan <owner/name> --ref <ref> --skill <name> --output plan.json\ndbg-skills apply plan.json')}
+<h2>Locks</h2>
+<p>Older locks still load. The lock keeps a summary of license evidence, and a lock written by an older version is read as it was. Going back to an older <code>dbg-skills</code> works while it reads the lock’s format. The formats are described in ${doc('docs/formats.md', 'the format guide')}.</p>
+<h2>After any upgrade</h2>
+${command('dbg-skills verify')}
+<p>If <code>verify</code> reports a difference you don’t expect, run <code>dbg-skills revert</code> to undo the last change, then read <a href="${sitePath(base, 'docs/troubleshooting')}">Troubleshooting</a>.</p>`),
+    docs(site, 'docs/versions', 'Versions', 'What each version of dbg-skills has, and how to install that exact one.', html`
+<p class="lead">The current release is a preview on GitHub. It is not on npm or in a plugin directory.</p>
+<h2>1.0.0-rc.1</h2>
+<p>The first preview. It installs skills for Claude Code and Codex, and runs a catalog and a read-only MCP server on your computer. Details are in ${doc('CHANGELOG.md', 'the changelog')}.</p>
+<h2>Unreleased, on main</h2>
+<ul><li><code>plan</code>, <code>apply</code>, <code>impact</code>, <code>doctor</code> and the Passport read saved security reports.</li><li><code>explain</code> shows which other skills of a pack a skill needs.</li><li><code>security</code> analyzes one skill and everything it needs, with SkillSpector as an optional scanner.</li><li><code>recover</code> removes a half-written lock file.</li></ul>
+<h2>Install the exact version you read</h2>
+${command(`git clone ${REPO}\ncd developers_became_god\ngit checkout <tag or commit>\nnpm install --global .`, 'Copy commands')}
+<p>Replace <code>&lt;tag or commit&gt;</code> with a tag or commit that exists in the repository. A clone of <code>main</code> has the unreleased changes.</p>`),
     plain('roadmap', 'Roadmap', 'What works in DBG today and what is planned next.', html`
 <h2>Works today</h2><ul><li>Scan a public repository at one commit, with its dependencies and license evidence.</li><li>Plan, apply, restore and undo an install for Claude Code and Codex.</li><li>Run a catalog and a read-only MCP server on your own computer.</li><li>This website, as a preview.</li></ul>
 <h2>In progress</h2><ul><li>NVIDIA SkillSpector as an optional second scanner.</li><li>More sources, each looked at before it is added.</li><li>Recorded tests of installs in real agents.</li><li>Better recommendations, measured on tasks that were set aside for testing.</li></ul>
