@@ -56,6 +56,19 @@ Left out before the rows above, by license: `trailofbits/skills` (CC BY-SA 4.0, 
 
 The GitHub ids, stars and check times are in `catalog/sources.json`, read by `scripts/check-sources.ts` in the **Catalog sources** job on 2026-12-31. Two repositories have moved since they were added: `flutter/skills` is now `flutter/agent-plugins`, and `kepano/obsidian-skills` is now `obsidianmd/obsidian-skills`. The older names still reach the same commits.
 
+### Skills left out for their license evidence
+
+A skill is listed only when its declared license and its license texts agree. These skills are not listed. Their names and reasons are in `catalog/evidence.json`, and no skill body is copied into the repository.
+
+| Repository (id) | Skills | Reason |
+| --- | --- | --- |
+| anthropics/skills (1061953414) | `academy-guide`, `algorithmic-art`, `brand-guidelines`, `canvas-design`, `claude-api`, `discernment-nudge`, `docx`, `frontend-design`, `internal-comms`, `mcp-builder`, `pdf`, `pptx`, `slack-gif-creator`, `theme-factory`, `web-artifacts-builder`, `webapp-testing`, `xlsx` | SKILL.md says "Complete terms in LICENSE.txt". The LICENSE.txt files hold the Apache-2.0 text, but the skill evidence is `unrecognized`. Re-listing needs a reviewed decision. |
+| huggingface/skills (1102903896) | `hf-mem` | SKILL.md declares MIT while the repository LICENSE is Apache-2.0 (`multiple`). |
+| anthropics/skills (1061953414) | `doc-coauthoring`, `template` | No license text covers them. |
+| openai/skills (1103643573) | eight `figma*` skills under `.curated/` | Figma's developer terms, which are not on the permissive list. |
+
+The Anthropic and Hugging Face rows are the 18 skills that an earlier snapshot listed. Their counts are removed from the snapshot, not hidden.
+
 ## Our own material
 
 - `plugins/developers-became-god/`: the skill, its reference and the manifests. The two plugin archives hold nothing from other projects.

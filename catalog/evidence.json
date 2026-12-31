@@ -206,7 +206,7 @@
         },
         {
           "skill": "skills/doc-coauthoring",
-          "reason": "Its license evidence is \"none-found\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+          "reason": "No license text covers it."
         },
         {
           "skill": "skills/docx",
@@ -254,7 +254,7 @@
         },
         {
           "skill": "template",
-          "reason": "Its license evidence is \"none-found\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+          "reason": "No license text covers it."
         }
       ]
     },
@@ -867,35 +867,35 @@
       "leftOut": [
         {
           "skill": "skills/.curated/figma",
-          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+          "reason": "The license text skills/.curated/figma/LICENSE.txt is not one that DBG recognizes word for word."
         },
         {
           "skill": "skills/.curated/figma-code-connect-components",
-          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+          "reason": "The license text skills/.curated/figma-code-connect-components/LICENSE.TXT is not one that DBG recognizes word for word."
         },
         {
           "skill": "skills/.curated/figma-create-design-system-rules",
-          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+          "reason": "The license text skills/.curated/figma-create-design-system-rules/LICENSE.TXT is not one that DBG recognizes word for word."
         },
         {
           "skill": "skills/.curated/figma-create-new-file",
-          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+          "reason": "The license text skills/.curated/figma-create-new-file/LICENSE.TXT is not one that DBG recognizes word for word."
         },
         {
           "skill": "skills/.curated/figma-generate-design",
-          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+          "reason": "The license text skills/.curated/figma-generate-design/LICENSE.TXT is not one that DBG recognizes word for word."
         },
         {
           "skill": "skills/.curated/figma-generate-library",
-          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+          "reason": "The license text skills/.curated/figma-generate-library/LICENSE.TXT is not one that DBG recognizes word for word."
         },
         {
           "skill": "skills/.curated/figma-implement-design",
-          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+          "reason": "The license text skills/.curated/figma-implement-design/LICENSE.txt is not one that DBG recognizes word for word."
         },
         {
           "skill": "skills/.curated/figma-use",
-          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+          "reason": "The license text skills/.curated/figma-use/LICENSE.TXT is not one that DBG recognizes word for word."
         }
       ]
     },
