@@ -4,6 +4,7 @@
 import { html, sitePath } from './html.js';
 import { SORTS, terms, toParams } from './search.js';
 import { count, licenseLabel, LICENSE, needsLabel, NEEDS, SCAN } from './words.js';
+import { OVERALL } from './status.js';
 
 const SIZE = 13;
 const EDGE = 2.5;
@@ -52,7 +53,7 @@ export function skillRow(row, base, { stars = false, picked = false } = {}) {
 <p class="skill-about">${row.description === null ? html`<span class="quiet">The publisher gave no description.</span>` : html`<bdi>${row.description}</bdi>`}</p>
 </div>
 <div class="skill-side">
-<p class="skill-status">${mark}${stopped ? html`<strong>${NEEDS[row.needs].label}</strong>` : ''}${notes.length > 0 ? html`${notes.map((note) => html`<span class="tag">${note}</span>`)}` : ''}</p>
+<p class="skill-status">${mark}${row.needs === 'blocked' ? html`<strong>${OVERALL.blocked.label}</strong>` : stopped ? html`<strong>${OVERALL['needs-review'].label}</strong>` : ''}${notes.length > 0 ? html`${notes.map((note) => html`<span class="tag">${note}</span>`)}` : ''}</p>
 </div>
 <dl class="skill-facts">
 <div><dt>License</dt><dd${Object.hasOwn(LICENSE, row.license) ? html` class="quiet" title="${LICENSE[row.license].why}"` : ''}>${licenseLabel(row.license)}</dd></div>

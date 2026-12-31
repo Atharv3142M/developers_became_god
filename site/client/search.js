@@ -5,6 +5,7 @@
 import { freshnessAt } from './freshness.js';
 import { inspectCommand as sharedInspect } from './commands.js';
 import { FRESHNESS, HOSTS, licenseLabel, NEEDS, REVIEW, SCAN, COVERAGE, VERSION } from './words.js';
+import { OVERALL } from './status.js';
 
 export const INDEX_VERSION = 3;
 export const PAGE_SIZE = 40;
@@ -23,8 +24,8 @@ const hostText = (value) => {
 };
 
 const STATE_TEXT = {
-  plannable: 'Nothing known stops a plan',
-  attention: 'Something stops a plan',
+  plannable: OVERALL['no-known-blocker'].label,
+  attention: OVERALL['needs-review'].label,
   reviewed: 'Reviewed by a person',
   'not-reviewed': REVIEW.none.label,
   'read-partly': COVERAGE.partial.label,
