@@ -10,7 +10,7 @@ import { isOutdated } from '../scanner/recipe.ts';
 import type { TrustState } from '../trust/store.ts';
 import { scanRepository } from '../scanner/scan.ts';
 import type { ModuleRecord, Recipe, ScanResult, SourceProvider, TreeEntry, TreeListing } from '../scanner/types.ts';
-import { declaredLicense, foldPath, installPathReason, privilegesOf, type ContentStore } from './content.ts';
+import { declaredLicense, foldPath, installPathReason, privilegesOf, skillEntryFolder, type ContentStore } from './content.ts';
 import { diffLocks } from './disk.ts';
 import { HOSTS } from './hosts.ts';
 import { lockHash, parseJson, readConfig, readLock, SKILL_NAME, validateLock } from './lock.ts';
@@ -213,7 +213,7 @@ async function resolveSource(
       const own = module.files.includes(file);
       // Shared files keep their place next to the skill, so relative links work.
       const inside = own ? `${name}/${relativeTo(file.path, module.path)}` : root !== null && (root === '' || file.path.startsWith(`${root}/`)) ? relativeTo(file.path, root) : null;
-      const reason = inside === null ? 'shared file outside the skills folder' : installPathReason(inside);
+      const reason = inside === null ? 'shared file outside the skills folder' : !own && skillEntryFolder(inside) !== null ? 'a host would load it as another skill' : installPathReason(inside);
       if (inside === null || reason) {
         blockers.push({ code: 'not-installable', message: `${name} needs ${file.path}, which cannot be installed with it: ${reason}. Use the publisher's native plugin instead.` });
         continue;

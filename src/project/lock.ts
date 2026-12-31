@@ -9,7 +9,7 @@ import { compareStrings, sha256Hex } from '../scanner/hash.ts';
 import { parseRepository, validateRef } from '../scanner/input.ts';
 import { KNOWN_IDS, LICENSE_STATUSES } from '../scanner/license.ts';
 import { validateRecipe } from '../scanner/recipe.ts';
-import { foldPath, installPathReason } from './content.ts';
+import { foldPath, installPathReason, skillEntryFolder } from './content.ts';
 import { HOST_IDS, HOSTS, isHostId, type HostId } from './hosts.ts';
 import {
   CONFIG_FILE,
@@ -143,6 +143,11 @@ export function validateLock(value: unknown): ProjectLock {
   for (const path of paths) {
     const parts = path.split('/');
     for (let i = 1; i < parts.length; i += 1) if (paths.has(parts.slice(0, i).join('/'))) fail(`${path} is inside another file.`);
+  }
+  // Otherwise a host would load a skill that no command lists.
+  for (const path of paths) {
+    const folder = skillEntryFolder(path);
+    if (folder !== null && !names.has(folder)) fail(`${path} is a skill that the lock does not name.`);
   }
   const exact = new Set(files.map((file) => file.path));
   for (const { name } of sources.flatMap((source) => source.skills)) if (!exact.has(`${name}/SKILL.md`)) fail(`${name} has no SKILL.md.`);

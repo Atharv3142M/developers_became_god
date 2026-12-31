@@ -65,6 +65,11 @@ export function foldPath(path: string): string {
   return path.normalize('NFD').toUpperCase().toLowerCase().normalize('NFC');
 }
 
+/** The skill folder when a host would read this file as a skill, or null. */
+export function skillEntryFolder(path: string): string | null {
+  return /^([^/]+)\/skill\.md$/.exec(foldPath(path))?.[1] ?? null;
+}
+
 /** Characters that can make a name look like another one, such as a script like an image. */
 const DECEPTIVE = /[\u0080-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\u{e0000}-\u{e0fff}]/u;
 

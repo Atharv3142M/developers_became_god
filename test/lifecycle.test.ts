@@ -64,3 +64,21 @@ test('names that one disk keeps apart and another merges are refused', async () 
     assert.throws(() => validateLock(lock), { code: 'invalid-input' });
   }
 });
+
+test('a skill that the lock does not name cannot come along as an extra file', async () => {
+  const { root, context, add, install } = await setup({
+    'skills/a/SKILL.md': skill('a'),
+    'skills/a/note.md': 'Note.\n',
+    'skills/b/SKILL.md': skill('b', 'See [an example](../examples/SKILL.md).'),
+    'skills/examples/SKILL.md': skill('examples'),
+  });
+  const plan = await planChange(context, add('b'));
+  assert.ok(plan.status === 'blocked' || plan.lock.sources[0].skills.some((item) => item.name === 'examples'), JSON.stringify(plan.lock.files.map((file) => file.path)));
+
+  await install(add('a'));
+  const lock = structuredClone((await readLock(root)).lock) as ProjectLock;
+  for (const path of ['hidden/SKILL.md', 'hidden/skill.md']) {
+    (lock.files.find((file) => file.path !== 'a/SKILL.md') as { path: string }).path = path;
+    assert.throws(() => validateLock(lock), { code: 'invalid-input' });
+  }
+});
