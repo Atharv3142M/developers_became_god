@@ -42,7 +42,13 @@ export const FACETS = [
   { key: 'license', label: 'License evidence', values: (row) => [row.license], text: licenseLabel },
   { key: 'host', label: 'Hosts', values: (row) => row.hosts, text: hostText },
   { key: 'source', label: 'Source', values: (row) => [row.source.slug], text: (value) => value },
+  // The owner of the repository, such as `obra` for `obra/superpowers`.
+  { key: 'publisher', label: 'Publisher', values: (row) => [publisherOf(row.source.alias)], text: (value) => value },
 ];
+
+export function publisherOf(alias) {
+  return alias.split('/')[0] || alias;
+}
 
 export const SORTS = {
   relevance: 'Best match',

@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { buildModel, readCatalog, readDistinct } from '../site/model.ts';
-import { parseState, search, suggest } from '../site/client/search.js';
+import { parseState, publisherOf, search, suggest } from '../site/client/search.js';
 import { syntheticCatalog } from './fixtures/site/synthetic.ts';
 
 const find = (rows: ReturnType<typeof buildModel>['rows'], q: string) => search(rows, parseState(new URLSearchParams({ q })));
@@ -69,4 +69,15 @@ test('every row offers the inspect command the skill page shows, or none when a 
   const shown = rows.filter((row) => row.inspect !== null);
   assert.ok(shown.length > 0);
   for (const row of shown) assert.match(row.inspect as string, /^dbg-skills passport [A-Za-z0-9-]+\/[A-Za-z0-9._-]+ --ref [0-9a-f]{7,40} --skill [A-Za-z0-9.][A-Za-z0-9._/-]*$/, row.slug);
+});
+
+test('the publisher filter names the owner of each repository, and matches what the rows show', () => {
+  const { rows } = buildModel(syntheticCatalog());
+  assert.equal(publisherOf('obra/superpowers'), 'obra');
+  const publishers = new Set(rows.map((row) => publisherOf(row.source.alias)));
+  for (const publisher of publishers) {
+    const found = search(rows, parseState(new URLSearchParams({ publisher })), 1000);
+    assert.ok(found.items.length > 0);
+    assert.ok(found.items.every((row) => row.source.alias.startsWith(`${publisher}/`)), publisher);
+  }
 });

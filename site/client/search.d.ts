@@ -59,6 +59,7 @@ export interface SearchResult {
 }
 export const INDEX_VERSION: number;
 export const PAGE_SIZE: number;
+export function publisherOf(alias: string): string;
 export const FACETS: Array<{ key: string; label: string; values(row: Row): string[]; text(value: string): string; order?: string[] }>;
 export const SORTS: Record<string, string>;
 export const STATES: string[];
