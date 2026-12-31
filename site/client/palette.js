@@ -29,7 +29,7 @@ const element = (tag, props = {}, ...children) => {
 };
 
 function build() {
-  input = element('input', { id: 'palette-q', type: 'search', autocomplete: 'off', spellcheck: false, placeholder: 'Search skills, topics or pages' });
+  input = element('input', { id: 'palette-q', type: 'text', autocomplete: 'off', spellcheck: false, placeholder: 'Search skills, topics or pages' });
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-expanded', 'true');
   input.setAttribute('aria-controls', 'palette-list');

@@ -48,7 +48,7 @@ export function skillRow(row, base, { stars = false } = {}) {
   return html`<li class="skill${tone}">
 <div class="skill-figure">${blocks({ needs: row.needs, requires: row.requires, unresolved: row.unresolved, stopped })}</div>
 <div class="skill-main">
-<h3 class="skill-name"><a href="${sitePath(base, 'skills', row.slug)}"><bdi>${row.name}</bdi></a> <span class="skill-from"><bdi>${row.source.alias}</bdi>${stars ? html` · <span class="quiet">${row.source.stars === null ? 'stars not recorded' : count(row.source.stars, 'repository star')}</span>` : ''}</span></h3>
+<div class="skill-title"><h3 class="skill-name"><a href="${sitePath(base, 'skills', row.slug)}"><bdi>${row.name}</bdi></a></h3><p class="skill-from"><bdi>${row.source.alias}</bdi>${stars ? html` · <span class="quiet">${row.source.stars === null ? 'stars not recorded' : count(row.source.stars, 'repository star')}</span>` : ''}</p></div>
 <p class="skill-about">${row.description === null ? html`<span class="quiet">The publisher gave no description.</span>` : html`<bdi>${row.description}</bdi>`}</p>
 </div>
 <div class="skill-side">
