@@ -36,6 +36,16 @@ The snapshot is checked in full before it replaces the old file. If anything is 
 
 There is no "safe" field. A listed skill was read, not approved.
 
+## Which skills are listed
+
+A skill is listed only when its license text is recognized word for word as one of the permissive licenses (MIT, Apache-2.0, BSD, ISC, CC0 and similar), and nothing in its files says otherwise. A skill with no license text, a changed license text, a share-alike or file-level copyleft license, or a plain declaration like "Proprietary" is left out, and the snapshot says why under the skills that depend on it. A license that is not one of these is not listed by default.
+
+## Curated sources
+
+`catalog/sources.json` lists the repositories. Each entry has a pinned commit and a numeric GitHub id. The id, stars and latest pin are read by `scripts/check-sources.ts`, run by the manual **Catalog sources** workflow with the job's token. A repository whose name now belongs to another id is refused.
+
+`scripts/scan-catalog.ts` reads the pins with git (no checkout, no hooks) and writes `catalog.json`, `evidence.json` and `NOTICES.md`. It stops, and does not overwrite anything, when the license files of a source have changed since `evidence.json`, until someone has read them and passes `--accept-licenses`. `--check` writes nothing and fails when the committed files differ from what the pins give.
+
 ## Addresses
 
 A skill's `slug` is `owner/repo/skill` in lower case. If two skills in one repository have the same name, both get their folder path instead. If that is also taken, the name gets a part of the hash of the skill's id. A renamed repository gets new slugs, and its numeric `id` stays the same.

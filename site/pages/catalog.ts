@@ -29,62 +29,89 @@ export function home(site: Site): Page {
   const shown = example(site);
   const open = shown ? shown.dependency.unresolved.length : 0;
   const required = shown ? shown.dependency.requires.length : 0;
-  const licensed = catalog.skills.filter((skill) => skill.license?.status === 'consistent').length;
   const tested = catalog.skills.filter((skill) => skill.hosts.some((host) => host.evidence !== 'untested')).length;
-  const evidence: Array<[label: string, n: number]> = [
+  const licensed = catalog.skills.filter((skill) => skill.license?.status === 'consistent').length;
+  const starters = catalog.skills.filter((skill) => skill.review?.decision === 'approved-standalone' && skill.attention.length === 0);
+  const recent = catalog.changes.filter((change) => change.at !== null).slice(0, 4);
+  const categories = [...model.topics].sort((a, b) => b[1].skills.length - a[1].skills.length || (a[0] < b[0] ? -1 : 1)).slice(0, 10);
+  const first = starters[0] ?? catalog.skills.find((skill) => skill.attention.length === 0);
+  const plan = first ? planCommand(sourceOf(site, first), first.revision.commit, [skillArgument(first, model)]) : null;
+  const coverage: Array<[label: string, n: number]> = [
     ['Source read completely', counts.completeScans], ['License text found', licensed], ['Security scan completed', counts.securityComplete], ['Reviewed by a person', counts.reviewed], ['Tested in a coding agent', tested],
   ];
-  const topics = [...model.topics].sort((a, b) => b[1].skills.length - a[1].skills.length || (a[0] < b[0] ? -1 : 1)).slice(0, 14);
-  const own = catalog.skills.find((skill) => skill.review?.decision === 'approved-standalone' && skill.attention.length === 0);
-  const plan = own ? planCommand(sourceOf(site, own), own.revision.commit, [skillArgument(own, model)]) : null;
   return {
     path: '',
     title: 'DBG Skills: see what a skill needs before you install it',
     description: `Search ${count(counts.skills, 'coding-agent skill')} from ${count(counts.sources, 'repository', 'repositories')}. Each is pinned to an exact commit, with its dependencies, license evidence and scan results.`,
     body: html`<section class="hero wide">
 <div class="hero-text">
-<h1>See what a skill needs before you install it</h1>
-<p class="lead">Skills for coding agents often lean on other skills, scripts and files. DBG reads each one at an exact commit and shows what it found, and what nobody has checked yet.</p>
+<p class="kicker">Trust and lifecycle for coding-agent skills</p>
+<h1>Install agent skills knowing exactly what they need</h1>
+<p class="lead">DBG reads each skill at one commit. It shows what the skill depends on, what its license evidence says, what the scans found, and what nobody has checked yet.</p>
 ${searchForm(site, { big: true })}
-<p class="hint">Or <a href="${sitePath(base, 'explore')}">look through all ${count(counts.skills, 'skill')}</a> from ${count(counts.sources, 'repository', 'repositories')}.</p>
+<p class="hint">Or <a href="${sitePath(base, 'explore')}">browse all ${count(counts.skills, 'skill')}</a>, or <a href="${sitePath(base, 'packs')}">${count(counts.packs, 'pack')}</a>.</p>
 </div>
 ${shown ? html`<figure class="hero-figure">
 ${stack(site, shown, { link: true })}
 <figcaption>${open > 0
-    ? html`<bdi>${shown.name}</bdi> mentions ${count(open, 'other skill')} from the same repository. Nobody has recorded whether it works without ${open === 1 ? 'it' : 'them'}, so DBG won’t plan it alone.`
-    : required > 0 ? html`<bdi>${shown.name}</bdi> needs ${count(required, 'other skill')} from the same commit. A plan brings all of them.` : html`<bdi>${shown.name}</bdi> stands alone: no other skill is required.`}</figcaption>
+    ? html`<bdi>${shown.name}</bdi> mentions ${count(open, 'other skill')} from the same repository. Nobody has recorded whether it works without ${open === 1 ? 'it' : 'them'}, so the plan stays blocked until someone does.`
+    : required > 0 ? html`<bdi>${shown.name}</bdi> needs ${count(required, 'other skill')} from the same commit. A plan brings all of them.` : html`<bdi>${shown.name}</bdi> stands alone. No other skill is required.`}</figcaption>
 </figure>` : ''}
+</section>
+<section class="wide section">
+<div class="split">
+<div>
+<h2>Install from the command line</h2>
+<p>The website shows the plan. The <code>dbg-skills</code> command makes the change, and only after you have read it. It is not on npm yet, so install it from a clone of the repository. Node.js 22.18 or later is required.</p>
+${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .\ndbg-skills init${plan ? `\n${plan}\ndbg-skills apply plan.json` : ''}`, 'Copy commands')}
+<p class="hint"><a href="${sitePath(base, 'docs')}">Quickstart</a>. <code>dbg-skills revert</code> undoes the last change.</p>
+</div>
+<div>
+<h2>Agents</h2>
+<p>Tested means a recorded run of this exact version in the agent. Listed means the skill's format is supported, which is not the same thing.</p>
+<ul class="agents">${Object.entries(HOSTS).map(([id, name]) => html`<li><strong>${name}</strong><span>${catalog.skills.filter((skill) => skill.hosts.some((host) => host.host === id && host.evidence !== 'untested')).length === 0 ? 'No recorded test of any skill yet' : html`${catalog.skills.filter((skill) => skill.hosts.some((host) => host.host === id && host.evidence === 'ran')).length} skills run in a recorded test`}</span></li>`)}</ul>
+<p class="hint">Installs for these agents are supported by the <code>dbg-skills</code> command. A skill whose publisher ships a plugin for an agent is marked on its page.</p>
+</div>
+</div>
 </section>
 <section class="band"><div class="wide split">
 <div>
-<h2>Browse by topic</h2>
-<ul class="topics">${topics.map(([name, topic]) => html`<li><a href="${sitePath(base, 'topics', topic.slug)}">${name}</a> <span>${topic.skills.length}</span></li>`)}</ul>
-<p><a href="${sitePath(base, 'topics')}">All topics</a></p>
-<h3>Skills whose publisher ships a plugin</h3>
-<ul class="topics">${Object.entries(HOSTS).map(([id, name]) => html`<li><a href="${sitePath(base, 'explore')}?host=${id}:native">${name}</a> <span>${catalog.skills.filter((skill) => skill.hosts.some((host) => host.host === id && host.nativePlugin)).length}</span></li>`)}</ul>
+<h2>Start with a skill that needs nothing else</h2>
+${starters.length === 0 ? html`<p class="quiet">None of the skills has a recorded review and no open question yet.</p>` : html`<ul class="plain starters">${starters.slice(0, 4).map((skill) => html`<li>${skillLink(site, skill.id, skill.name)} <span class="quiet">from ${sourceLink(site, sourceOf(site, skill))}</span></li>`)}</ul>`}
+<p class="hint">These are reviewed by a person, for one exact version. Review is not an endorsement.</p>
+<h2>Packs</h2>
+<p>${count(counts.packs, 'pack')} group skills that their publisher ships together, with what each one needs.</p>
+<p><a href="${sitePath(base, 'packs')}">Browse packs</a></p>
 </div>
 <div>
-<h2>How much is known so far</h2>
-<p>Out of ${count(counts.skills, 'skill')} in this snapshot:</p>
-<dl class="coverage">${evidence.map(([label, n]) => html`<div><dt>${label}</dt><dd>${n}</dd><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-all" width="100" height="6"/><rect class="bar-part" width="${counts.skills === 0 ? 0 : Math.round((n / counts.skills) * 1000) / 10}" height="6"/></svg></div>`)}</dl>
-<p class="hint">None of these means that a skill is safe. <a href="${sitePath(base, 'security')}">How checks work</a></p>
+<h2>Categories</h2>
+<ul class="topics">${categories.map(([name, topic]) => html`<li><a href="${sitePath(base, 'topics', topic.slug)}">${name}</a> <span>${topic.skills.length}</span></li>`)}</ul>
+<h2>Recently changed</h2>
+${feed(site, recent, { short: true })}
 </div>
 </div></section>
-<section class="wide split">
+<section class="wide section">
+<div class="split">
 <div>
-<h2>Latest changes</h2>
-${feed(site, catalog.changes.slice(0, 5), { short: true })}
-<p><a href="${sitePath(base, 'changes')}">All recorded changes</a></p>
+<h2>What the numbers cover</h2>
+<p>Out of ${count(counts.skills, 'skill')} in this snapshot, ${count(counts.sources, 'repository', 'repositories')} read. These are counts of what was checked. They are not measures of quality.</p>
+<dl class="coverage">${coverage.map(([label, n]) => html`<div><dt>${label}</dt><dd>${n}</dd><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-all" width="100" height="6"/><rect class="bar-part" width="${counts.skills === 0 ? 0 : Math.round((n / counts.skills) * 1000) / 10}" height="6"/></svg></div>`)}</dl>
 </div>
 <div>
-<h2>Install from your terminal</h2>
-<p>The website only shows information. The <code>dbg-skills</code> command makes the change, after you have seen the plan. It is not on npm, so install it from a clone. You need Node.js 22.18 or later.</p>
-${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .`, 'Copy install commands')}
-${plan ? html`<p>Then, in your own project:</p>
-${command(`dbg-skills init\n${plan}\ndbg-skills apply plan.json`, 'Copy project commands')}` : ''}
-<p><code>plan</code> lists every file and writes only the plan. <code>dbg-skills revert</code> undoes the last change. <a href="${sitePath(base, 'docs')}">Read the quickstart</a></p>
+<h2>How DBG checks a skill</h2>
+<dl class="explain">
+<div><dt>Skill Passport</dt><dd>One document per skill and commit: its files, hashes, license evidence, scripts and open questions.</dd></div>
+<div><dt>Pack Doctor</dt><dd>Shows what a pack needs and which of its skills can be taken alone.</dd></div>
+<div><dt>Version pinning</dt><dd>Every command names an exact commit, so a later change upstream can't reach your project unnoticed.</dd></div>
+<div><dt>Security scanning</dt><dd>Static checks run on your computer. The optional NVIDIA SkillSpector scanner can be added. A clean result is not a guarantee.</dd></div>
+</dl>
+<p class="hint"><a href="${sitePath(base, 'security')}">How the scans work and what they miss</a></p>
 </div>
-</section>`,
+</div>
+</section>
+<section class="band"><div class="wide lead-row">
+<p><a href="${REPO}">Source code on GitHub</a> · <a href="${sitePath(base, 'docs')}">Documentation</a> · <a href="${sitePath(base, 'roadmap')}">Roadmap</a></p>
+</div></section>`,
   };
 }
 

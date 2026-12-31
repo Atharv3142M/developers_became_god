@@ -34,7 +34,7 @@ export interface Page {
 }
 
 export const NAV: Array<[section: string, label: string]> = [
-  ['explore', 'Explore'], ['packs', 'Packs'], ['sources', 'Sources'], ['topics', 'Topics'], ['changes', 'Changes'], ['compare', 'Compare'], ['security', 'Security'], ['docs', 'Docs'],
+  ['explore', 'Explore'], ['packs', 'Packs'], ['security', 'Security'], ['docs', 'Docs'],
 ];
 
 const FOOTER: Array<[title: string, links: Array<[path: string, label: string]>]> = [

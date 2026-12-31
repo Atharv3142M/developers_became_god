@@ -5,6 +5,8 @@
 | [Scanner output](scanner-output.md) | The `dbg-skills scan` command and the `dbg.scan/v1` contract | Works now |
 | [License evidence](license-evidence.md) | The `dbg-skills license` command and the `dbg.license/v1` contract | Works now |
 | [Skill Passport](skill-passport.md) | The `dbg-skills passport` command, its static checks and the `dbg.passport/v1` contract | Works now |
+| [Pack Doctor](pack-doctor.md) | The `dbg-skills explain` command: what a skill needs from its pack, as `dbg.explain/v1` | Works now |
+| [Security scanning](security-scanning.md) | The `dbg-skills security` command, the optional SkillSpector scanner and the `dbg.security/v1` report | Works now. SkillSpector was tried on Linux only. |
 | [Local registry](registry.md) | The catalog demo, storage, pointer rules and read API ([OpenAPI](openapi.json)) | Works now, on one machine |
 | [Install skills in a project](project.md) | The `dbg-skills` project commands, the lock, recovery and host evidence | Works now, from a clone |
 | [Signed approvals and revocations](trust.md) | The `dbg-skills trust` commands, the signed formats and key rotation | Works now, but no signer publishes a list |
@@ -15,6 +17,8 @@
 | [Evaluation](evaluation.md) | How well a ranking finds the right skill, with a baseline | Works now |
 | [Recommendations](recommendations.md) | How `dbg-skills recommend` picks a skill or stays silent | Reference |
 | [MCP server](mcp.md) | Let a coding agent look things up in the local catalog | Reference |
+| [Host the catalog for others](hosting.md) | Running the MCP server and read API on a public address | Tried on one machine. Nothing is online. |
+| [Public catalog snapshot](catalog.md) | The `dbg.catalog/v1` file that the catalog website is built from | Works now. The website is not online. |
 | [File formats](formats.md) | What you can build on, JSON Schemas, and how formats change | Reference |
 | [Runbooks](operations.md) | Running a registry, backups, releases and security reports | Reference |
 | [Privacy](privacy.md) | What leaves your computer. A draft for the owner. | Draft |

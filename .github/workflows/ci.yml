@@ -34,6 +34,7 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run package
+      - run: node scripts/smoke-npm.ts
 
   # One job for all Node.js versions. GitHub has few macOS machines, and with one
   # job per version it cancelled some before they started, which failed the run.
@@ -65,7 +66,7 @@ jobs:
           node-version: '24'
       - name: Test on Node.js 24
         if: ${{ !cancelled() }}
-        run: node --version && npm ci --ignore-scripts && npm test && npm run typecheck && npm run package
+        run: node --version && npm ci --ignore-scripts && npm test && npm run typecheck && npm run package && node scripts/smoke-npm.ts
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ !cancelled() }}
         with:
