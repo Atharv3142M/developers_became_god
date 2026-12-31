@@ -1,6 +1,6 @@
 // Home, explore, topics and the change feed.
 
-import type { Catalog, CatalogChange, CatalogSkill } from '../../src/catalog/types.ts';
+import type { Catalog, CatalogChange, CatalogPack, CatalogSkill } from '../../src/catalog/types.ts';
 import { html, sitePath, type Markup } from '../client/html.js';
 import { facetList, pager, skillRow, sortOptions } from '../client/rows.js';
 import { parseState, search } from '../client/search.js';
@@ -54,6 +54,25 @@ ${command(inspect, 'Copy inspect command')}
 <p>Pinned to commit <code>${skill.revision.commit}</code> in ${sourceLink(site, source)}. The scan is ${SCAN[scan].label.toLowerCase()}, so DBG has no scan result to show for it. ${skill.attention.length === 0 ? 'Nothing is recorded as needing attention.' : `${skill.attention.length} open ${skill.attention.length === 1 ? 'reason is' : 'reasons are'} recorded on its page.`}</p>
 </details>
 </div>`;
+}
+
+/** What a pack needs from outside itself, worked out from its members' recorded dependencies. */
+function packNeeds(catalog: Catalog, pack: CatalogPack): string {
+  const members = new Set(pack.skills);
+  const byId = new Map(catalog.skills.map((skill) => [skill.id, skill] as const));
+  const outside = new Set<string>();
+  let open = 0;
+  for (const id of pack.skills) {
+    const skill = byId.get(id);
+    if (!skill) continue;
+    for (const edge of skill.dependency.requires) if (!members.has(edge.skill)) outside.add(edge.skill);
+    open += skill.dependency.unresolved.length;
+  }
+  if (outside.size === 0 && open === 0) return 'needs nothing outside the pack';
+  const parts = [];
+  if (outside.size > 0) parts.push(`needs ${count(outside.size, 'skill')} outside the pack`);
+  if (open > 0) parts.push(`${count(open, 'mention')} not reviewed`);
+  return parts.join(', ');
 }
 
 export function home(site: Site): Page {
@@ -122,7 +141,7 @@ ${demos.length > 0 ? passportDemos(site, demos) : ''}
 <h2>Featured packs</h2>
 <ol class="packs-featured">${[...catalog.packs].sort((a, b) => b.skills.length - a.skills.length || (a.slug < b.slug ? -1 : 1)).slice(0, 3).map((pack) => html`<li>
 <p class="pack-name"><a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a></p>
-<p class="pack-meta">${sourceLink(site, sourceOf(site, pack))} · ${count(pack.skills.length, 'skill')}</p>
+<p class="pack-meta">${sourceLink(site, sourceOf(site, pack))} · ${count(pack.skills.length, 'skill')} · ${packNeeds(catalog, pack)}</p>
 <p class="quiet">Contains ${pack.skills.slice(0, 4).map((id, i) => html`${i > 0 ? ', ' : ''}${skillLink(site, id, id.split('/').pop() ?? id)}`)}${pack.skills.length > 4 ? ` and ${pack.skills.length - 4} more` : ''}.</p>
 </li>`)}</ol>
 <p><a href="${sitePath(base, 'packs')}">Browse all ${count(counts.packs, 'pack')}</a>, with what each one needs. <a href="${sitePath(base, 'explore')}">Browse all ${count(counts.skills, 'listing')}</a>, with filters for license, dependencies and scan status.</p>
