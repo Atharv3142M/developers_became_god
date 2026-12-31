@@ -13,8 +13,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides whether the core jobs run. A pull request that changes only website
+  # files (site/ and test/browser/site.mjs) skips them, because the Website
+  # workflow covers those. Any other file, a push, or an empty diff runs everything.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      core: ${{ steps.classify.outputs.core }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          core=true
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only "$BASE...$HEAD")
+            if [ -n "$files" ]; then
+              core=false
+              while IFS= read -r f; do
+                case "$f" in
+                  site/*|test/browser/site.mjs) ;;
+                  *) core=true ;;
+                esac
+              done <<< "$files"
+            fi
+          fi
+          echo "core=$core" >> "$GITHUB_OUTPUT"
+          echo "core=$core"
+
   test:
     name: test (${{ matrix.os }}, node ${{ matrix.node }})
+    needs: changes
+    if: ${{ needs.changes.outputs.core == 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -40,6 +78,8 @@ jobs:
   # job per version it cancelled some before they started, which failed the run.
   test-macos:
     name: test (macos-latest, all node versions)
+    needs: changes
+    if: ${{ needs.changes.outputs.core == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -77,6 +117,8 @@ jobs:
 
   # Everything a release needs, except publishing.
   release-check:
+    needs: changes
+    if: ${{ needs.changes.outputs.core == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -93,6 +135,8 @@ jobs:
   # Checks the lockfile against npm's advisories. GitHub's dependency review
   # action needs the repository's dependency graph, which is off.
   audit:
+    needs: changes
+    if: ${{ needs.changes.outputs.core == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -106,6 +150,8 @@ jobs:
 
   # Runs the verify action as a user would: read-only, and without npm install.
   verify-action:
+    needs: changes
+    if: ${{ needs.changes.outputs.core == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -135,3 +181,32 @@ jobs:
           test "$CLEAN" = success
           test "$EDITED" = failure
           node -e 'const p = JSON.parse(require("fs").readFileSync(process.env.PROOF, "utf8")); if (p.schemaVersion !== "dbg.proof/v1" || p.result !== "fail") process.exit(1)'
+
+  # The only required check. It fails unless the classifier's answer matches what
+  # happened: every core job succeeded when core ran, and every core job was
+  # skipped when it did not. A cancelled, failed or missing job fails it too.
+  gate:
+    name: gate
+    if: ${{ always() }}
+    needs: [changes, test, test-macos, release-check, audit, verify-action]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every core job matches the classifier's answer
+        env:
+          CORE: ${{ needs.changes.outputs.core }}
+          CHANGES: ${{ needs.changes.result }}
+          TEST: ${{ needs.test.result }}
+          MACOS: ${{ needs['test-macos'].result }}
+          RELEASE: ${{ needs.release-check.result }}
+          AUDIT: ${{ needs.audit.result }}
+          VERIFY: ${{ needs['verify-action'].result }}
+        run: |
+          if [ "$CHANGES" != success ]; then echo "changes: $CHANGES"; exit 1; fi
+          want=success
+          if [ "$CORE" != true ]; then want=skipped; fi
+          for name in TEST MACOS RELEASE AUDIT VERIFY; do
+            value=$(printenv "$name")
+            if [ "$value" != "$want" ]; then echo "$name: $value (expected $want)"; exit 1; fi
+          done
+          echo "core=$CORE: every core job was $want"
