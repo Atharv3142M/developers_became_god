@@ -110,7 +110,7 @@ ${feed(site, recent, { short: true })}
 </div>
 </section>
 <section class="band"><div class="wide lead-row">
-<p><a href="${REPO}">Source code on GitHub</a> · <a href="${sitePath(base, 'docs')}">Documentation</a> · <a href="${sitePath(base, 'roadmap')}">Roadmap</a></p>
+<div class="wide"><p><a href="${REPO}">Source code on GitHub</a> · <a href="${sitePath(base, 'docs')}">Documentation</a> · <a href="${sitePath(base, 'roadmap')}">Roadmap</a></p></div>
 </div></section>`,
   };
 }

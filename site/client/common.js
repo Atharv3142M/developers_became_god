@@ -5,7 +5,11 @@ const buttons = document.querySelectorAll('[data-theme-button]');
 const THEMES = ['system', 'light', 'dark'];
 
 function showTheme() {
-  for (const button of buttons) button.textContent = `Theme: ${root.dataset.theme ?? 'system'}`;
+  for (const button of buttons) {
+    const label = `Theme: ${root.dataset.theme ?? 'system'}`;
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  }
 }
 
 for (const button of buttons) button.addEventListener('click', () => {
