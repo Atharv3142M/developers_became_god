@@ -12,7 +12,7 @@ You need Node.js 22.18 or later.
 2. Run `npm install --global ./atharv3142m-developers-became-god-1.0.0.tgz`. There are no other packages to download.
 3. In a project, run `dbg-skills init` and follow the [guide](project.md).
 
-The two `.zip` files are the skills-only plugins for Claude and for OpenAI hosts. They are not in a plugin directory.
+The two `.zip` files are the skills-only plugins for Claude and for OpenAI hosts. They are not in a plugin directory. On a Windows PC they were installed, listed and uninstalled in isolated Claude Code 2.1.358 and Codex 0.149.1 setups. The package installs; that is the claim. The skills were not run in a host.
 
 ## What changed since 1.0.0-rc.1
 
@@ -64,7 +64,8 @@ A project's lock is `.dbg-skills/apply.lock`. Only delete it when no DBG command
 - **macOS:** if a crashed owner's process number is reused by another process, the lock stays until you delete it by hand. DBG refuses rather than take a lock from a live process.
 - **Any platform:** if the temporary folder (`TMPDIR`) differs between two DBG processes, the second refuses to proceed. Run every DBG command with the same `TMPDIR`.
 - **Socket files from crashed owners** accumulate in the temporary folder. They are safe to delete when no DBG command runs.
-- **Windows:** tested in CI and on a Windows PC. It is not proven on every Windows version.
+- **Windows:** tested in CI and on a Windows PC, including upgrade and rollback. It is not proven on every Windows version.
+- **Line endings:** no text file in the npm package has Windows line endings. The npm `.tgz` built on Windows differs from the Linux build only in the file mode of `src/cli.js`. See the release handoff.
 
 ## Host evidence
 
@@ -80,6 +81,7 @@ Not tested: explicit invocation, implicit activation, resource loading, and whet
 
 - Codex running an installed skill. It does list one.
 - Claude Code or Codex running an installed skill on Windows or macOS. The file operations are tested on both.
+- Upgrades and rollbacks on macOS.
 - Claude Code with the local MCP server, and a tool call by Codex's model.
 - The MCP server behind a proxy or on a public address.
 - The live scan against GitHub at this commit.
@@ -87,7 +89,7 @@ Not tested: explicit invocation, implicit activation, resource loading, and whet
 
 ## Upgrade from 1.0.0-rc.1
 
-Tested on Linux with the 1.0.0 and rc.1 packages.
+Tested on Linux and on Windows with the 1.0.0 and rc.1 packages. On Windows, an interrupted rc.1 apply was recovered by 1.0.0 safely at each point where the test stopped it. macOS upgrades have not been run.
 
 1. Install the 1.0.0 `.tgz` with the command above.
 2. In each project, run `dbg-skills verify`. A lock from rc.1 loads unchanged.
@@ -96,13 +98,13 @@ Tested on Linux with the 1.0.0 and rc.1 packages.
 
 ## Roll back to 1.0.0-rc.1
 
-Tested on Linux.
+Tested on Linux and on Windows.
 
 1. Run `dbg-skills revert` with 1.0.0 to undo the last change made on this machine.
 2. Install the rc.1 `.tgz` globally, as above. In the project, run `dbg-skills verify`, `dbg-skills list` and `dbg-skills restore --offline`. rc.1 reads a lock that 1.0.0 wrote.
 3. rc.1 refuses a plan made by 1.0.0 with "The project changed after this plan was made. Nothing was applied. Make a new plan." To continue on rc.1, make a new plan with rc.1.
 
-Not tested: upgrades and rollbacks on Windows and macOS, and the plugin zips in a host.
+Not tested: upgrades and rollbacks on macOS, and the plugin zips running a skill in a host.
 
 ## License
 
