@@ -59,6 +59,21 @@ The same numbers, one ranking at a time:
 - `held-out-2` gave 49% for the same unlimited ranking, against 73% here. Two sets of the same size can differ by this much, so no single set should be trusted for a headline number.
 - This set has now been read, so it can't decide a later change. The next ranking change needs a new unseen set.
 
+### Result on held-out-4, the 597-skill catalog
+
+`held-out-4` has 90 requests (60 with a fitting skill, 30 without). They were written by an AI agent from the names and descriptions in the 597-skill catalog only, and then frozen by SHA-256 `31a58176ee8e34c42d03d3019818aef2dc51ef4ae61aef37e72892b85602f584`. Nothing was tuned on it. The labels were checked against names and descriptions, not against the upstream repositories.
+
+| Ranking | Right skill first | Wrong skill first | Answered when nothing fits |
+| --- | --- | --- | --- |
+| current limits (`strength` 1.4, `lead` 1.1) | 29 of 60 (48%) | 21 | 2 of 30 |
+| candidate (`strength` 1.2, `lead` 1.0) | 33 of 60 (55%) | 27 | 6 of 30 |
+| no limits | 33 of 60 (55%) | 27 | 15 of 30 |
+
+- With the larger catalog, every ranking is worse than on the 42-skill sets. The current limits fall from 62% to 48%.
+- The candidate fails the 10% limit on no-fit tasks, so it is not used. The current limits stay.
+- **The 70% goal is not met on the 597-skill catalog, with or without safe abstention.**
+- This set is spent, like the others.
+
 ### How the rankings work
 
 - **BM25** ([`rank.ts`](../src/routing/rank.ts)) scores words in a skill's name and description. It needs no model.
@@ -96,6 +111,7 @@ The words and limits were chosen with the two `tune` sets, so those numbers are 
 | 2026-12-31 | `test` | Two leaks. An AI agent saw part of one task and added two words because of it. They were taken out again. Later the agent that chose the final limits had read the whole file. So this set decides nothing any more. |
 | 2026-12-31 | `held-out-2` | Written by another agent, which wrote the requests before it saw the catalog and had not seen the ranking. The ranking, the limits and the rule for choosing were committed first, then the set was measured once. |
 | 2026-12-31 | `held-out-3` | Written by an AI agent from the demo seed only, then frozen by hash. Measured once for the current limits and one candidate, which was chosen on the tuning sets. The current limits were kept. |
+| 2026-12-31 | `held-out-4` | Written by an AI agent from the 597-skill catalog's names and descriptions only, then frozen by hash. Measured once for three rankings, and the current limits were kept. |
 
 The rule was: use the new ranking if right first, minus wrong first, minus twice the answers when nothing fits, is higher, and if it answers at most 10% of the tasks that nothing fits. It scored 11 against 0.
 
