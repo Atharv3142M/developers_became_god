@@ -265,6 +265,7 @@ try {
     await expect(one, 3, 'plan', REPO, '--ref', 'main', '--skill', 'debug');
     const before = await snapshot(one);
     await expect(one, 0, 'explain', REPO, '--ref', 'main', '--skill', 'debug', '--recipe', recipe, '--json');
+    await expect(one, 0, 'diff', REPO, '--from', 'main', '--ref', 'main', '--skill', 'debug', '--recipe', recipe, '--json');
     const planned = await expect(one, 0, 'plan', REPO, '--ref', 'main', '--skill', 'debug', '--recipe', recipe, '--output', planFile('install'), '--json');
     assert.equal(JSON.parse(planned.out).operations.length, 4);
     await expect(one, 0, 'impact', planFile('install'));
