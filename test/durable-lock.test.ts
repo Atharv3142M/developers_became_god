@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { waitForFirstBeat } from './support/heartbeat.ts';
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { hostname, tmpdir } from 'node:os';
@@ -227,6 +228,7 @@ test('a live owner that is blocked, with a fresh heartbeat, keeps its lock again
 ${JSON.stringify(log, null, 1)}`);
   try {
     await new Promise((resolve) => busy.stdout.once('data', resolve));
+    await waitForFirstBeat(path, busy);
     const { endpoint, token } = JSON.parse(await readFile(path, 'utf8')) as { endpoint: string; token: string };
     for (let round = 0; round < 4; round += 1) {
       const before = await state(`probe ${round} before`, token);
