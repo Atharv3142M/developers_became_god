@@ -156,7 +156,7 @@ export function passport(site: Site, skill: CatalogSkill, { compact = false, onS
 ${compact ? '' : html`<div><dt>License</dt><dd>${license}</dd></div>`}
 </dl>
 <ul class="pp-checks">${checks.map(checkRow)}</ul>
-${compact ? '' : html`<h3 class="pp-sub">Dependencies</h3>${dependencyGraph(skill)}`}
+
 ${compact ? html`<p class="hint"><a href="${sitePath(site.base, 'skills', skill.slug)}">Full passport and source</a></p>` : html`<p class="hint"><a href="${sitePath(site.base, 'skills', skill.slug)}#provenance">Source, hashes and files</a></p>`}
 </section>`;
 }

@@ -27,6 +27,13 @@ export const DEPENDENCY = {
   blocked: { label: 'Blocked' },
 };
 
+/** The one rule for a skill's overall state. Every page and count uses this, so a state means the same thing everywhere. */
+export function overallOf({ blocked = false, needsReview = false } = {}) {
+  if (blocked) return 'blocked';
+  if (needsReview) return 'needs-review';
+  return 'no-known-blocker';
+}
+
 /** "Needs 2 skills", with the count, for a dependency that is not reviewed as blocked. */
 export function dependencyLabel(status, requiredCount = 0) {
   if (status === 'needs-siblings') return `Needs ${requiredCount} skill${requiredCount === 1 ? '' : 's'}`;

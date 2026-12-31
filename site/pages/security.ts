@@ -7,6 +7,7 @@ import { count, NEEDS, PROVIDER_STATE, PROVIDERS, SCAN, SEVERITIES, type ScanKey
 import { scanKey } from '../model.ts';
 import { command, crumbs, REPO, skillLink, sourceLink, sourceOf, table, type Page, type Site } from '../ui.ts';
 import { feed } from './catalog.ts';
+import { OVERALL, overallOf } from '../client/status.js';
 
 export function security(site: Site): Page {
   const { model: { catalog }, base } = site;
@@ -73,10 +74,10 @@ function dependencyRisks(site: Site): Markup {
   const risky = site.model.catalog.skills.filter((skill) => skill.dependency.status === 'blocked' || skill.dependency.status === 'needs-review');
   if (risky.length === 0) return html`<p class="quiet">No skill in this snapshot has an unanswered dependency question.</p>`;
   const shown = risky.slice(0, LIST_LIMIT);
-  return html`<h3 id="dependency-risks">Dependency risks</h3><p class="quiet">${shown.length < risky.length ? `Showing ${shown.length} of ${risky.length}. ` : ''}Each skill page lists its own mentions.</p>${risky.length > shown.length ? html`<p><a href="${sitePath(site.base, 'security', 'dependency-risks')}">See all ${risky.length} on their own page</a>.</p>` : ''}${table(['Skill', 'State', 'Open mentions', 'Blockers'], shown.map((skill) => [
+  return html`<h3 id="dependency-risks">Dependency risks</h3><p class="quiet">${shown.length < risky.length ? `Showing ${shown.length} of ${risky.length}. ` : ''}Each skill page lists its own mentions.</p>${risky.length > shown.length ? html`<p><a href="${sitePath(site.base, 'security', 'dependency-risks')}">See all ${risky.length} on their own page</a>.</p>` : ''}${table(['Skill', 'State', 'Reason', 'Blockers'], shown.map((skill) => [
     skillLink(site, skill.id, skill.name),
-    NEEDS[skill.dependency.status].label,
-    String(skill.dependency.unresolved.length),
+    OVERALL[overallOf({ blocked: skill.dependency.status === 'blocked', needsReview: skill.dependency.unresolved.length > 0 })].label,
+    skill.dependency.unresolved.length > 0 ? `${NEEDS['needs-review'].label} (${skill.dependency.unresolved.length})` : NEEDS[skill.dependency.status].label,
     skill.dependency.blockers.length === 0 ? 'None recorded' : skill.dependency.blockers.map((blocker) => blocker.message).join(' '),
   ]), 'Skills with dependency risks')}`;
 }
@@ -123,10 +124,10 @@ ${flagged.length === 0 ? html`<p class="quiet">${scanned === 0 ? `No skill has a
       body: html`<div class="wide">${back}
 <h1>Skills with dependency risks</h1>
 <p class="lead">${count(risky.length, 'skill')} in this snapshot ${risky.length === 1 ? 'has' : 'have'} a mention or blocker that nobody has answered. Each skill page lists its own mentions.</p>
-${risky.length === 0 ? html`<p class="quiet">No skill in this snapshot has an unanswered dependency question.</p>` : table(['Skill', 'State', 'Open mentions', 'Blockers'], risky.map((skill) => [
+${risky.length === 0 ? html`<p class="quiet">No skill in this snapshot has an unanswered dependency question.</p>` : table(['Skill', 'State', 'Reason', 'Blockers'], risky.map((skill) => [
     skillLink(site, skill.id, skill.name),
-    NEEDS[skill.dependency.status].label,
-    String(skill.dependency.unresolved.length),
+    OVERALL[overallOf({ blocked: skill.dependency.status === 'blocked', needsReview: skill.dependency.unresolved.length > 0 })].label,
+    skill.dependency.unresolved.length > 0 ? `${NEEDS['needs-review'].label} (${skill.dependency.unresolved.length})` : NEEDS[skill.dependency.status].label,
     skill.dependency.blockers.length === 0 ? 'None recorded' : skill.dependency.blockers.map((blocker) => blocker.message).join(' '),
   ]), 'Skills with dependency risks')}
 </div>`,

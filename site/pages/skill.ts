@@ -43,10 +43,10 @@ function skillPage(site: Site, skill: CatalogSkill): Page {
   const names = [...new Set(dependency.unresolved.map((edge) => edge.target))];
   const usedBy = model.catalog.skills.filter((other) => other.dependency.requires.some((edge) => edge.skill === skill.id));
   const blocked = removed || dependency.status === 'blocked';
-  const headline = blocked ? 'Blocked: see the reasons below'
-    : onlyScripts ? 'Needs review: scripts need your approval'
-      : open > 0 && stopped ? 'Needs review: a mention is not reviewed'
-        : stopped ? 'Needs review: see the reasons below'
+  const headline = blocked ? 'Blocked'
+    : onlyScripts ? 'Needs review'
+      : open > 0 && stopped ? 'Needs review'
+        : stopped ? 'Needs review'
           : 'No known blocker';
   return {
     path: `skills/${skill.slug}/`,
