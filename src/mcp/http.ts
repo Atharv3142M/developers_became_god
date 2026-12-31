@@ -11,6 +11,8 @@ import { TOOLS } from './tools.ts';
 
 const PATH = '/mcp';
 const MAX_BODY = 64 * 1024;
+/** Closing while a client still sends can lose the answer, so this much of a body that is too large is read and dropped. */
+const MAX_DROPPED = 2 * 1024 * 1024;
 const MAX_ANSWER = 1024 * 1024;
 const METHODS = ['initialize', 'notifications/initialized', 'ping', 'server/discover', 'tools/call', 'tools/list'];
 
@@ -119,10 +121,11 @@ async function read(req: IncomingMessage): Promise<string | null> {
   let size = 0;
   for await (const part of req) {
     size += (part as Buffer).length;
-    if (size > MAX_BODY) return null;
-    parts.push(part as Buffer);
+    if (size > MAX_DROPPED) return null;
+    if (size > MAX_BODY) parts.length = 0;
+    else parts.push(part as Buffer);
   }
-  return Buffer.concat(parts).toString('utf8');
+  return size > MAX_BODY ? null : Buffer.concat(parts).toString('utf8');
 }
 
 function failure(code: number, message: string, id?: string | number, data?: unknown): object {
