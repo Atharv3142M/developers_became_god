@@ -196,39 +196,74 @@ test('a lock file that holds null is refused as malformed, not as a crash', asyn
 test('a live owner that is blocked, with a fresh heartbeat, keeps its lock against contenders', async () => {
   const dir = await folder();
   const { connect } = await import('node:net');
+  const { existsSync } = await import('node:fs');
   const sockets: import('node:net').Socket[] = [];
   const owner = join(import.meta.dirname, 'support', 'lock-owner.ts');
   const path = join(dir, 'apply.lock');
   // The busy window outlasts every probe; the owner is killed at the end, so it cannot release early.
   const busy = spawn(process.execPath, [owner, 'busy', path, '120000'], { stdio: 'pipe' });
+  const log: unknown[] = [];
+  const state = async (label: string, token: string) => {
+    const lockToken = (JSON.parse(await readFile(path, 'utf8')) as { token: string }).token;
+    const beat = Number(await readFile(`${path}.heartbeat`, 'utf8'));
+    return {
+      label,
+      at: Date.now(),
+      ownerAlive: busy.exitCode === null && busy.signalCode === null,
+      heartbeatAgeMs: Date.now() - beat,
+      tokenHeld: lockToken === token,
+      leftFileExists: existsSync(`${path}.left`),
+    };
+  };
+  const failure = (message: string) => new Error(`${message}
+${JSON.stringify(log, null, 1)}`);
   try {
     await new Promise((resolve) => busy.stdout.once('data', resolve));
-    const { endpoint } = JSON.parse(await readFile(path, 'utf8')) as { endpoint: string };
-    const heartbeatAge = async () => Date.now() - Number(await readFile(`${path}.heartbeat`, 'utf8'));
-    // Each probe opens 60 connections, keeps the ones that connect, and records each outcome.
-    const outcomes = { connected: 0, timedOut: 0, ENOENT: 0, other: 0 };
-    const probe = () => Promise.all(
-      Array.from({ length: 60 }, () => new Promise<void>((resolve) => {
-        const socket = connect(endpoint);
-        socket.once('connect', () => { outcomes.connected += 1; sockets.push(socket); resolve(); });
-        socket.once('error', (error) => {
-          const code = (error as NodeJS.ErrnoException).code;
-          if (code === 'ENOENT') outcomes.ENOENT += 1; else outcomes.other += 1;
-          resolve();
-        });
-        socket.setTimeout(2_000, () => { outcomes.timedOut += 1; socket.destroy(); resolve(); });
-      })),
-    );
+    const { endpoint, token } = JSON.parse(await readFile(path, 'utf8')) as { endpoint: string; token: string };
     for (let round = 0; round < 4; round += 1) {
-      assert.equal(busy.exitCode, null, `probe ${round}: the owner ended before the probe`);
-      await probe();
-      if (process.platform === 'win32') assert.equal(outcomes.ENOENT, 0, `probe ${round}: ENOENT while busy: ${JSON.stringify(outcomes)}`);
-      // The owner must still be blocked at every probe, not finished and released.
-      assert.ok(await heartbeatAge() < 1_000, `probe ${round}: the owner should be blocked, with a fresh heartbeat`);
-      // A contender must be refused while the owner is blocked.
-      await assert.rejects(acquireLock(path, 'this project'), /Another process is using this project/, `probe ${round}`);
+      const before = await state(`probe ${round} before`, token);
+      log.push(before);
+      assert.ok(
+        before.ownerAlive && before.tokenHeld && !before.leftFileExists && before.heartbeatAgeMs < 1_000,
+        failure(`probe ${round}: the owner must be alive and blocked before the probe`),
+      );
+      // Each probe opens 60 connections, keeps the ones that connect, and records each outcome.
+      const outcomes = { connected: 0, timedOut: 0, ENOENT: 0, other: 0 };
+      await Promise.all(
+        Array.from({ length: 60 }, () => new Promise<void>((resolve) => {
+          const socket = connect(endpoint);
+          socket.once('connect', () => { outcomes.connected += 1; sockets.push(socket); resolve(); });
+          socket.once('error', (error) => {
+            if ((error as NodeJS.ErrnoException).code === 'ENOENT') outcomes.ENOENT += 1; else outcomes.other += 1;
+            resolve();
+          });
+          socket.setTimeout(2_000, () => { outcomes.timedOut += 1; socket.destroy(); resolve(); });
+        })),
+      );
+      log.push({ label: `probe ${round} outcomes`, at: Date.now(), outcomes });
+      let contenderGotLock = false;
+      try {
+        await acquireLock(path, 'this project');
+        contenderGotLock = true;
+      } catch (error) {
+        assert.match(
+          String((error as Error).message),
+          /Another process is using this project/,
+          failure(`probe ${round}: unexpected error from the contender`),
+        );
+      }
+      const after = await state(`probe ${round} after`, token);
+      log.push(after);
+      assert.equal(contenderGotLock, false, failure(`probe ${round}: a contender took the lock from a blocked owner`));
+      assert.ok(
+        after.ownerAlive && after.tokenHeld && !after.leftFileExists && after.heartbeatAgeMs < 1_000,
+        failure(`probe ${round}: the owner must still be alive and blocked after the probe`),
+      );
+      if (process.platform === 'win32') {
+        assert.equal(outcomes.ENOENT, 0, failure(`probe ${round}: ENOENT while busy: ${JSON.stringify(outcomes)}`));
+      }
     }
-    assert.ok(await heartbeatAge() < 1_000, 'the owner must still be blocked at the end');
+    assert.equal(existsSync(`${path}.left`), false, failure('the owner left its busy loop before all probes were done'));
   } finally {
     for (const socket of sockets) socket.destroy();
     busy.kill();

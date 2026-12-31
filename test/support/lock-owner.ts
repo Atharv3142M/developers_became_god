@@ -1,6 +1,7 @@
 // A child process that takes the apply lock. It dies without releasing it, or
 // it stays busy in synchronous code for a while, then releases it. While busy it
-// writes a heartbeat file (`<path>.heartbeat`), so a test can prove it was blocked.
+// writes a heartbeat file (`<path>.heartbeat`), and when it leaves the busy loop
+// it writes `<path>.left` before releasing, so a test can tell a steal from a release.
 import { writeFileSync } from 'node:fs';
 import { acquireLock } from '../../src/fs/durable.ts';
 
@@ -16,5 +17,6 @@ while (Date.now() < until) {
     writeFileSync(`${path}.heartbeat`, String(beat));
   }
 }
+writeFileSync(`${path}.left`, String(Date.now()));
 await lock.release();
 console.log('released');
