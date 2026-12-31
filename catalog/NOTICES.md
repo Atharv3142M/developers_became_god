@@ -40,13 +40,11 @@ Source: https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f
 
 Its own list of third-party material: https://github.com/anthropics/skills/blob/719bc4d770751e89b8937629f83a2f87bcdef070/THIRD_PARTY_NOTICES.md
 
-`skills/academy-guide/LICENSE.txt`, `skills/algorithmic-art/LICENSE.txt`, `skills/brand-guidelines/LICENSE.txt` and 10 more with the same text: Apache License 2.0. The full text is at the end.
+`skills/skill-creator/LICENSE.txt`: Apache License 2.0. The full text is at the end.
 
 ```text
 Copyright 2026 Anthropic, PBC.
 ```
-
-`skills/docx/LICENSE.txt`, `skills/frontend-design/LICENSE.txt`, `skills/pdf/LICENSE.txt` and 2 more with the same text: Apache License 2.0. The full text is at the end. The file names no copyright holder.
 
 ## apollographql/skills
 

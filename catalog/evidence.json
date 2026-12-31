@@ -178,15 +178,83 @@
           "spdx": "Apache-2.0"
         }
       ],
-      "listed": 18,
+      "listed": 1,
       "leftOut": [
         {
+          "skill": "skills/academy-guide",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/algorithmic-art",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/brand-guidelines",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/canvas-design",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/claude-api",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/discernment-nudge",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
           "skill": "skills/doc-coauthoring",
-          "reason": "No license text covers it."
+          "reason": "Its license evidence is \"none-found\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/docx",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/frontend-design",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/internal-comms",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/mcp-builder",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/pdf",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/pptx",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/slack-gif-creator",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/theme-factory",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/web-artifacts-builder",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/webapp-testing",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        },
+        {
+          "skill": "skills/xlsx",
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
         },
         {
           "skill": "template",
-          "reason": "No license text covers it."
+          "reason": "Its license evidence is \"none-found\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
         }
       ]
     },
@@ -406,8 +474,13 @@
           "spdx": "Apache-2.0"
         }
       ],
-      "listed": 28,
-      "leftOut": []
+      "listed": 27,
+      "leftOut": [
+        {
+          "skill": "skills/hf-mem",
+          "reason": "Its license evidence is \"multiple\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
+        }
+      ]
     },
     {
       "repository": "obsidianmd/obsidian-skills",
@@ -794,35 +867,35 @@
       "leftOut": [
         {
           "skill": "skills/.curated/figma",
-          "reason": "The license text skills/.curated/figma/LICENSE.txt is not one that DBG recognizes word for word."
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
         },
         {
           "skill": "skills/.curated/figma-code-connect-components",
-          "reason": "The license text skills/.curated/figma-code-connect-components/LICENSE.TXT is not one that DBG recognizes word for word."
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
         },
         {
           "skill": "skills/.curated/figma-create-design-system-rules",
-          "reason": "The license text skills/.curated/figma-create-design-system-rules/LICENSE.TXT is not one that DBG recognizes word for word."
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
         },
         {
           "skill": "skills/.curated/figma-create-new-file",
-          "reason": "The license text skills/.curated/figma-create-new-file/LICENSE.TXT is not one that DBG recognizes word for word."
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
         },
         {
           "skill": "skills/.curated/figma-generate-design",
-          "reason": "The license text skills/.curated/figma-generate-design/LICENSE.TXT is not one that DBG recognizes word for word."
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
         },
         {
           "skill": "skills/.curated/figma-generate-library",
-          "reason": "The license text skills/.curated/figma-generate-library/LICENSE.TXT is not one that DBG recognizes word for word."
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
         },
         {
           "skill": "skills/.curated/figma-implement-design",
-          "reason": "The license text skills/.curated/figma-implement-design/LICENSE.txt is not one that DBG recognizes word for word."
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
         },
         {
           "skill": "skills/.curated/figma-use",
-          "reason": "The license text skills/.curated/figma-use/LICENSE.TXT is not one that DBG recognizes word for word."
+          "reason": "Its license evidence is \"unrecognized\": its declared license and its license texts do not agree, so it is not listed as clearly licensed."
         }
       ]
     },

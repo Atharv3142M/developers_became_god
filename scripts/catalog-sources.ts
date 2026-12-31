@@ -93,6 +93,8 @@ const POINTS_TO_FILE = /^complete terms in licen[cs]e\.txt$/i;
 /** Why a skill can't be listed, or null when an unmodified permissive license text covers it and nothing says otherwise. */
 export function licenseProblem(skill: SkillLicense, report: LicenseReport): string | null {
   if (skill.status === 'incomplete') return 'Its license evidence could not be read completely.';
+  // Only a skill whose declared license and license texts agree is presented as clearly licensed.
+  if (skill.status !== 'consistent') return `Its license evidence is "${skill.status}": its declared license and its license texts do not agree, so it is not listed as clearly licensed.`;
   const files = new Map(report.files.map((file) => [file.path, file]));
   const texts = skill.files.map((path) => files.get(path)).filter((file) => file?.kind === 'license');
   if (texts.length === 0) return 'No license text covers it.';

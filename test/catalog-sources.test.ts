@@ -93,3 +93,10 @@ test('checking sources reads ids, stars and the latest pin, and keeps a source i
   assert.equal(result.failures.length, 1);
   assert.match(result.failures[0], /^missing\/repo:/);
 });
+
+test('a skill whose declaration and texts disagree is not listed as clearly licensed', () => {
+  const texts = report([{ path: 'skills/a/LICENSE', kind: 'license', spdx: 'MIT', blobSha: 'x' } as never]);
+  assert.equal(licenseProblem(skill({ status: 'unrecognized' }), texts)?.includes('not listed as clearly licensed'), true);
+  assert.equal(licenseProblem(skill({ status: 'multiple', licenses: ['Apache-2.0', 'MIT'] }), texts)?.includes('"multiple"'), true);
+  assert.equal(licenseProblem(skill({ status: 'consistent' }), texts), null);
+});
