@@ -1,18 +1,32 @@
 // Home, explore, topics and the change feed.
 
-import type { CatalogChange } from '../../src/catalog/types.ts';
+import type { CatalogChange, CatalogSkill } from '../../src/catalog/types.ts';
 import { html, sitePath, type Markup } from '../client/html.js';
 import { facetList, pager, skillRow, sortOptions } from '../client/rows.js';
 import { parseState, search } from '../client/search.js';
 import { CHANGE, count, HOSTS, LICENSE, needsLabel, SCAN } from '../client/words.js';
-import { planCommand, scanKey, skillArgument } from '../model.ts';
-import { command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
+import { scanKey } from '../model.ts';
+import { commitLink, crumbs, day, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
 
 export function searchForm(site: Site, { value = '', big = false } = {}): Markup {
   return html`<form class="search${big ? ' search--big' : ''}" role="search" action="${sitePath(site.base, 'explore')}" method="get">
 <label for="q">Search skills</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${value}" maxlength="200" autocomplete="off" spellcheck="false" placeholder="debugging, code review, planning"><button type="submit">Search</button></div>
 </form>`;
+}
+
+/** One skill per publisher, from those with recorded license evidence, in name order. */
+function sampleSkills(skills: CatalogSkill[]): CatalogSkill[] {
+  const sorted = [...skills].filter((skill) => skill.license?.status === 'consistent').sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const seen = new Set<string>();
+  const picked: CatalogSkill[] = [];
+  for (const skill of sorted) {
+    if (seen.has(skill.source)) continue;
+    seen.add(skill.source);
+    picked.push(skill);
+    if (picked.length === 8) break;
+  }
+  return picked;
 }
 
 export function home(site: Site): Page {
@@ -24,8 +38,6 @@ export function home(site: Site): Page {
   const starters = catalog.skills.filter((skill) => skill.review?.decision === 'approved-standalone' && skill.attention.length === 0);
   const recent = catalog.changes.filter((change) => change.at !== null).slice(0, 4);
   const categories = [...model.topics].sort((a, b) => b[1].skills.length - a[1].skills.length || (a[0] < b[0] ? -1 : 1)).slice(0, 10);
-  const first = starters[0] ?? catalog.skills.find((skill) => skill.attention.length === 0);
-  const plan = first ? planCommand(sourceOf(site, first), first.revision.commit, [skillArgument(first, model)]) : null;
   const coverage: Array<[label: string, n: number]> = [
     ['Source read completely', counts.completeScans], ['License text found', licensed], ['Security scan completed', counts.securityComplete], ['Reviewed by a person', counts.reviewed], ['Tested in a coding agent', tested],
   ];
@@ -42,9 +54,24 @@ ${searchForm(site, { big: true })}
 </div>
 <aside class="hero-packs" aria-labelledby="largest-packs">
 <h2 id="largest-packs">Largest packs</h2>
-<ol class="plain">${[...catalog.packs].sort((a, b) => b.skills.length - a.skills.length || (a.slug < b.slug ? -1 : 1)).slice(0, 5).map((pack) => html`<li><a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a> <span class="quiet">${count(pack.skills.length, 'skill')} from ${sourceLink(site, sourceOf(site, pack))}</span></li>`)}</ol>
+<ol class="plain">${[...catalog.packs].sort((a, b) => b.skills.length - a.skills.length || (a.slug < b.slug ? -1 : 1)).slice(0, 5).map((pack) => html`<li>${sourceLink(site, sourceOf(site, pack))} <span class="quiet">/</span> <a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a> <span class="quiet">${count(pack.skills.length, 'skill')}</span></li>`)}</ol>
 <p class="hint"><a href="${sitePath(base, 'packs')}">All ${count(counts.packs, 'pack')}</a>, with what each one needs.</p>
 </aside>
+</section>
+<section class="wide section">
+<h2>Browse the registry</h2>
+<p class="hint">Eight skills, one from each publisher, chosen from those with recorded license evidence and taken in name order. ${count(counts.skills, 'skill')} in all, each pinned to one commit.</p>
+<div class="table-wrap"><table class="dense">
+<caption class="unseen">Eight skills with their version, license, dependencies and scan result</caption>
+<thead><tr><th scope="col">Skill</th><th scope="col">Publisher</th><th scope="col">Version</th><th scope="col">License</th><th scope="col">Dependencies</th><th scope="col">Scan</th></tr></thead>
+<tbody>${sampleSkills(catalog.skills).map((skill) => {
+    const scan = scanKey(skill, catalog);
+    const version = skill.revision.refKind === 'tag' ? skill.revision.ref.replace('refs/tags/', '') : skill.revision.commit.slice(0, 10);
+    const license = skill.license ? (skill.license.licenses[0] ?? LICENSE[skill.license.status]?.label ?? skill.license.status) : 'Not recorded';
+    return html`<tr><th scope="row">${skillLink(site, skill.id, skill.name)}<span class="path quiet">${skill.path}</span>${skill.attention.length > 0 ? html`<span class="flag">Needs attention</span>` : ''}</th><td>${sourceLink(site, sourceOf(site, skill))}</td><td><code>${version}</code></td><td>${license}</td><td>${needsLabel(skill.dependency.status, skill.dependency.requires.length)}</td><td>${SCAN[scan].label}</td></tr>`;
+  })}</tbody>
+</table></div>
+<p><a href="${sitePath(base, 'explore')}">Browse all ${count(counts.skills, 'skill')}</a></p>
 </section>
 <section class="wide start">
 <div>
@@ -54,25 +81,8 @@ ${starters.length === 0 ? html`<p class="quiet">None of the skills has a recorde
 </div>
 <div>
 <h2>Install from the command line</h2>
-<p>The website shows the plan. The <code>dbg-skills</code> command makes the change, and only after you have read it. It is not on npm yet, so install it from a clone. Node.js 22.18 or later.</p>
-${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .\ndbg-skills init${plan ? `\n${plan}\ndbg-skills apply plan.json` : ''}`, 'Copy commands')}
-<p class="hint"><a href="${sitePath(base, 'docs')}">Quickstart</a>. <code>dbg-skills revert</code> undoes the last change.</p>
+<p>Run <code>dbg-skills</code> from a clone. It shows the plan first, then makes the change only when you apply it. <a href="${sitePath(base, 'docs')}">Get started</a></p>
 </div>
-</section>
-<section class="wide section">
-<h2>Browse the registry</h2>
-<p class="hint">The first eight skills by name. ${count(counts.skills, 'skill')} in all, each pinned to one commit.</p>
-<div class="table-wrap"><table class="dense">
-<caption class="unseen">Eight skills with their version, license, dependencies and scan result</caption>
-<thead><tr><th scope="col">Skill</th><th scope="col">Publisher</th><th scope="col">Version</th><th scope="col">License</th><th scope="col">Dependencies</th><th scope="col">Scan</th></tr></thead>
-<tbody>${[...catalog.skills].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)).slice(0, 8).map((skill) => {
-    const scan = scanKey(skill, catalog);
-    const version = skill.revision.refKind === 'tag' ? skill.revision.ref.replace('refs/tags/', '') : skill.revision.commit.slice(0, 10);
-    const license = skill.license ? (skill.license.licenses[0] ?? LICENSE[skill.license.status]?.label ?? skill.license.status) : 'Not recorded';
-    return html`<tr><th scope="row">${skillLink(site, skill.id, skill.name)}<span class="path quiet">${skill.path}</span>${skill.attention.length > 0 ? html`<span class="flag">Needs attention</span>` : ''}</th><td>${sourceLink(site, sourceOf(site, skill))}</td><td><code>${version}</code></td><td>${license}</td><td>${needsLabel(skill.dependency.status, skill.dependency.requires.length)}</td><td>${SCAN[scan].label}</td></tr>`;
-  })}</tbody>
-</table></div>
-<p><a href="${sitePath(base, 'explore')}">Browse all ${count(counts.skills, 'skill')}</a></p>
 </section>
 <section class="band"><div class="wide split">
 <div>
@@ -109,7 +119,7 @@ ${feed(site, recent, { short: true })}` : ''}
 </div>
 </div>
 </section>
-<section class="band"><div class="wide"><p><a href="${REPO}">Source code on GitHub</a> · <a href="${sitePath(base, 'docs')}">Documentation</a> · <a href="${sitePath(base, 'roadmap')}">Roadmap</a></p></div></section>`,
+`,
   };
 }
 
