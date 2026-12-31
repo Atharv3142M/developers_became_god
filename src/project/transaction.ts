@@ -13,6 +13,7 @@ import { lstat, mkdir, readdir, rm, rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { acquireLock, errno, isTemporaryFor, syncDirectory, writeFileAtomic } from '../fs/durable.ts';
 import { ScanError } from '../scanner/errors.ts';
+import { basename, dirname } from '../scanner/paths.ts';
 import type { SourceProvider } from '../scanner/types.ts';
 import type { TrustState } from '../trust/store.ts';
 import { revokedSkills } from './revoked.ts';
@@ -246,9 +247,10 @@ async function finishInterrupted(root: string, step: (name: string) => void = ()
   const journal = checkJournal(parseJson(text, JOURNAL));
   const objects = new ContentStore(join(root, STATE_DIR, 'objects'));
 
-  for (const { path } of journal.operations) {
-    const parent = path.slice(0, path.lastIndexOf('/'));
-    const target = path.slice(parent.length + 1);
+  // The lock sits in the project root, where a leftover copy would end up in version control.
+  for (const path of [...journal.operations.map((item) => item.path), LOCK_FILE, JOURNAL, PREVIOUS]) {
+    const parent = dirname(path);
+    const target = basename(path);
     for (const name of await readdir(join(root, parent)).catch(() => [])) if (isTemporaryFor(name, target)) await rm(join(root, parent, name), { force: true });
   }
 
