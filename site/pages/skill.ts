@@ -108,11 +108,11 @@ ${plan === null || inspect === null ? html`<p>This name has characters that coul
 ${dependency.recipe ? html`<p class="note">This result uses the reviewed recipe <code>${dependency.recipe.id}</code>, reviewed by <bdi>${dependency.recipe.reviewedBy}</bdi>. To get the same plan, add <code>--recipe</code> with that recipe’s file.</p>` : ''}
 <h3>Where each host gets it</h3>
 <p>The plan command is the same for every host. Your project’s <code>dbg-skills.json</code> chooses the hosts, and <code>dbg-skills init --host</code> sets them to <code>claude-code</code>, <code>codex</code> or both. Each host has its own folder and its own way to call a skill.</p>
-${table(['Host', 'Folder the install writes to', 'How to call it', 'Tested for this version'], HOST_IDS.map((id) => {
+<details><summary>Host folders and calls</summary>${table(['Host', 'Folder the install writes to', 'How to call it', 'Tested for this version'], HOST_IDS.map((id) => {
     const host = ADAPTERS[id];
     const evidence = skill.hosts.find((item) => item.host === id);
     return [host.label, html`<code>${host.skillsDir}/${skill.name}/</code>`, html`<code>${host.invoke(skill.name)}</code>`, evidence ? word(HOST_EVIDENCE[evidence.evidence]) : 'Not recorded'];
-  }), 'Install folders and calls per host')}
+  }), 'Install folders and calls per host')}</details>
 <h3>Files an install would write</h3>
 <p>Taken from the recorded file list of this version. The plan command is the authority: it lists the exact files for your project and writes nothing until you apply it. Files outside this skill’s folder are placed by the plan, so they are not listed here.</p>
 ${HOST_IDS.map((id) => {
