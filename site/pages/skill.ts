@@ -55,8 +55,19 @@ function skillPage(site: Site, skill: CatalogSkill): Page {
     body: html`<div class="wide">
 ${crumbs([[sitePath(base, 'explore'), 'Skills'], [sitePath(base, 'sources', source.slug), source.alias]], skill.name)}
 <header class="skill-head">
+<p class="skill-from">From <a href="${sitePath(base, 'sources', source.slug)}"><bdi>${source.alias}</bdi></a> at <code title="${skill.revision.commit}">${skill.revision.commit.slice(0, 10)}</code></p>
 <h1><bdi>${skill.name}</bdi></h1>
-<p class="lead">${skill.description === null ? 'The publisher gave no description.' : html`<bdi>${skill.description}</bdi>`}</p>
+<p class="skill-version">${refName(skill.revision)}, committed ${day(skill.revision.committedAt)}</p>
+${stopped ? html`<p class="skill-blocked" role="status"><strong>${headline}.</strong> ${nextStep(skill, open > 0, onlyScripts, removed)}</p>` : html`<p class="skill-clear"><strong>${headline}.</strong></p>`}
+<ul class="skill-status" aria-label="Status of this skill">
+<li><a href="#dependencies"><span>Dependencies</span> ${NEEDS[dependency.status].label}</a></li>
+<li><a href="#security"><span>Security</span> ${scan.label}</a></li>
+<li><a href="#security"><span>Review</span> ${REVIEW[skill.review?.decision ?? 'none'].label}</a></li>
+</ul>
+<div class="skill-command">
+<p>${stopped ? 'Inspect it. This installs nothing:' : 'Plan the install. This writes only plan.json:'}</p>
+${plan === null || inspect === null ? html`<p class="note">This name has characters that could mean something else to a shell, so no command is shown. Open the skill on GitHub instead.</p>` : command(stopped ? inspect : plan, stopped ? 'Copy inspect command' : 'Copy plan command')}
+</div>
 <p class="skill-links">${outside(skill.sourceUrl, 'Read the skill on GitHub')} <a href="${sitePath(base, 'compare')}?${new URLSearchParams({ a: skill.slug })}">Compare with another skill</a></p>
 </header>
 <nav class="skill-sections" aria-label="Sections of this skill"><ul>${SECTIONS.map(([id, label]) => html`<li><a href="#${id}">${label}</a></li>`)}</ul></nav>
@@ -64,6 +75,7 @@ ${crumbs([[sitePath(base, 'explore'), 'Skills'], [sitePath(base, 'sources', sour
 <div class="detail-main">
 <section id="overview" aria-labelledby="overview-title">
 <h2 id="overview-title">Overview</h2>
+<p class="skill-about">${skill.description === null ? 'The publisher gave no description.' : html`<bdi>${skill.description}</bdi>`}</p>
 <div class="verdict">
 ${stack(site, skill)}
 <div>
@@ -79,9 +91,9 @@ ${skill.scripts.length > 0 ? html`<p>It comes with ${count(skill.scripts.length,
 <section id="installation" aria-labelledby="installation-title">
 <h2 id="installation-title">Installation</h2>
 ${plan === null || inspect === null ? html`<p>This name has characters that could mean something else to a shell, so no command is shown. Open the skill on GitHub instead.</p>` : stopped
-    ? html`<p>This prints everything DBG can find out about the skill. It installs nothing.</p>${command(inspect, 'Copy command')}
+    ? html`<p>This prints everything DBG can find out about the skill. It installs nothing. Copy the inspect command at the top of this page.</p>
 <details><summary>Plan it anyway</summary><p>The command below is valid, but it will report the plan as blocked${dependency.recipe ? '' : ' and exit with code 3'}. ${pack ? html`The publisher’s own plugin may be the better choice: see the pack <a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a>.` : ''}</p>${command(plan, 'Copy plan command')}</details>`
-    : html`<p>This lists every file and writes only <code>plan.json</code>. Nothing in your project changes until you run <code>dbg-skills apply plan.json</code>.</p>${command(plan, 'Copy plan command')}
+    : html`<p>The plan command at the top of this page lists every file and writes only <code>plan.json</code>. Nothing in your project changes until you run <code>dbg-skills apply plan.json</code>.</p>
 <details><summary>Inspect it first</summary>${command(inspect, 'Copy inspect command')}</details>`}
 ${dependency.recipe ? html`<p class="note">This result uses the reviewed recipe <code>${dependency.recipe.id}</code>, reviewed by <bdi>${dependency.recipe.reviewedBy}</bdi>. To get the same plan, add <code>--recipe</code> with that recipe’s file.</p>` : ''}
 <h3>Where each host gets it</h3>
@@ -261,6 +273,15 @@ ${shown.map(([from, to]) => {
     const rows = netBetween(skill, from, to);
     return html`<details><summary>${name(from)} to ${name(to)}</summary>${rows.length === 0 ? html`<p class="quiet">Nothing was added, changed or removed in files, dependencies, host features or scripts. The bytes may still differ.</p>` : html`<dl class="diff">${rows.map(([group, added, changed, removed]) => html`<div><dt>${group}</dt><dd>${[...added.map((path) => html`added <code>${below(skill, path)}</code>`), ...changed.map((path) => html`changed <code>${below(skill, path)}</code>`), ...removed.map((path) => html`removed <code>${below(skill, path)}</code>`)].map((item, i) => html`${i > 0 ? '; ' : ''}${item}`)}</dd></div>`)}</dl>`}</details>`;
   })}`;
+}
+
+/** The one thing to do next, for a skill that a plan can't install as it is. */
+function nextStep(skill: CatalogSkill, mentions: boolean, scripts: boolean, removed: boolean): string {
+  if (removed) return 'Choose another version or source, because this one no longer lists the skill.';
+  if (scripts) return 'Read the scripts, then set "allowPrivileged": true in your project’s dbg-skills.json.';
+  if (mentions) return 'Review the skills it mentions. A reviewed recipe records whether any is required.';
+  if (skill.dependency.blockers.length > 0) return 'Fix the blockers listed under Dependencies.';
+  return 'See the reasons under Overview.';
 }
 
 const below = (skill: CatalogSkill, path: string) => (skill.path !== '' && path.startsWith(`${skill.path}/`) ? path.slice(skill.path.length + 1) : path);

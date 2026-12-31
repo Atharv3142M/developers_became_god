@@ -38,7 +38,7 @@ There is no "safe" field. A listed skill was read, not approved.
 
 ## Which skills are listed
 
-A skill is listed only when its license text is recognized word for word as one of the permissive licenses (MIT, Apache-2.0, BSD, ISC, CC0 and similar), and nothing in its files says otherwise. A skill with no license text, a changed license text, a share-alike or file-level copyleft license, or a plain declaration like "Proprietary" is left out, and the snapshot says why under the skills that depend on it. A license that is not one of these is not listed by default.
+A skill is listed only when its license text is recognized word for word as one of the permissive licenses (MIT, Apache-2.0, BSD, ISC, CC0 and similar), and nothing in its files says otherwise. A skill with no license text, a changed license text, a share-alike or file-level copyleft license, or a plain declaration like "Proprietary" is left out, and the snapshot says why under the skills that depend on it. A skill whose license evidence is `unrecognized` or `multiple` (its declared license and its license texts do not agree) is not listed either, so none is presented as clearly licensed. Those skills are left out with the reason shown. The 18 skills that were listed under this rule before are the Anthropic skills (`docx`, `pdf`, `pptx`, `xlsx` and others) whose SKILL.md says "Complete terms in LICENSE.txt", although the LICENSE.txt files hold the Apache-2.0 text, and `hf-mem`, which declares MIT in SKILL.md while its repository is Apache-2.0. Re-listing them needs a reviewed change that says why the evidence is enough.
 
 ## Curated sources
 

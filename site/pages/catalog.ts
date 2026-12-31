@@ -6,12 +6,12 @@ import { facetList, pager, skillRow, sortOptions } from '../client/rows.js';
 import { parseState, search } from '../client/search.js';
 import { CHANGE, count, HOSTS, LICENSE, needsLabel, SCAN } from '../client/words.js';
 import { planCommand, scanKey, skillArgument } from '../model.ts';
-import { command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
+import { clip, command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
 
 export function searchForm(site: Site, { value = '', big = false } = {}): Markup {
   return html`<form class="search${big ? ' search--big' : ''}" role="search" action="${sitePath(site.base, 'explore')}" method="get">
 <label for="q">Search skills</label>
-<div class="search-row"><input id="q" name="q" type="search" value="${value}" maxlength="200" autocomplete="off" spellcheck="false" placeholder="debugging, code review, planning"><button type="submit">Search</button></div>
+<div class="search-row"><input id="q" name="q" type="search" value="${value}" maxlength="200" autocomplete="off" spellcheck="false" placeholder="debugging, code review"><button type="submit">Search</button></div>
 </form>`;
 }
 
@@ -50,7 +50,7 @@ export function home(site: Site): Page {
     body: html`<section class="hero wide">
 <div class="hero-text">
 <h1>Know what a skill needs before you install it</h1>
-<p class="lead">Search ${site.distinct ? html`${count(site.distinct.listed, 'listing', 'listings')}, which hold ${count(site.distinct.distinct, 'distinct skill')}` : count(counts.skills, 'coding-agent skill')}. Each one is pinned to a commit, with its dependencies, license evidence and scan results.</p>
+<p class="lead">Search ${site.distinct ? html`${count(site.distinct.listed, 'listing', 'listings')}, which hold ${count(site.distinct.distinct, 'distinct skill')}` : count(counts.skills, 'coding-agent skill')}. Each one is pinned to a commit, with its dependencies, license evidence and scan status.</p>
 ${searchForm(site, { big: true })}
 <p class="hint">Or <a href="${sitePath(base, 'explore')}">browse all ${count(counts.skills, 'skill')}</a>, or <a href="${sitePath(base, 'packs')}">${count(counts.packs, 'pack')}</a>.</p>
 </div>
@@ -73,14 +73,14 @@ ${searchForm(site, { big: true })}
     return html`<tr><th scope="row">${skillLink(site, skill.id, skill.name)}<span class="path quiet">${skill.path}</span>${skill.attention.length > 0 ? html`<span class="flag">Needs attention</span>` : ''}</th><td>${sourceLink(site, sourceOf(site, skill))}</td><td><code>${version}</code></td><td>${license}</td><td>${needsLabel(skill.dependency.status, skill.dependency.requires.length)}</td><td>${SCAN[scan].label}</td></tr>`;
   })}</tbody>
 </table></div>
-<p class="hint">What the states mean. <strong>Mention not reviewed</strong>: the skill names another skill that nobody has reviewed yet. <strong>Needs no other skill</strong>: it runs alone. <strong>No scan recorded</strong>: no security scan has finished for this version.</p>
+<p class="hint">What the states mean. <strong>Mention not reviewed</strong>: the skill names another skill that nobody has reviewed yet. <strong>Needs no other skill</strong>: it runs alone. <strong>Not scanned</strong>: nobody has recorded a security scan of this version.</p>
 <p><a href="${sitePath(base, 'explore')}">Browse all ${count(counts.skills, 'skill')}</a></p>
 </section>
 <section class="wide start">
 <div>
 <h2>Start with a skill that needs nothing else</h2>
 ${starters.length === 0 ? html`<p class="quiet">None of the skills has a recorded review and no open question yet.</p>` : html`<ul class="plain starters">${starters.slice(0, 4).map((skill) => html`<li>${skillLink(site, skill.id, skill.name)} <span class="quiet">from ${sourceLink(site, sourceOf(site, skill))}</span></li>`)}</ul>`}
-<p class="hint">Reviewed by a person, for one exact version. Review is not an endorsement.</p>
+${starters[0] ? html`<p>${clip(starters[0].description ?? '', 170)}</p>` : ''}<p class="hint">Reviewed by the repository owner, who also publishes it, for one exact version. A self-review is not an independent one, and it is not an endorsement.</p>
 </div>
 <div>
 <h2>Install from the command line</h2>

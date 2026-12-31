@@ -25,7 +25,7 @@ import { parseRepository } from '../src/scanner/input.ts';
 import { licenseEvidence, remembering, type LicenseReport } from '../src/scanner/license.ts';
 import { scanRepository } from '../src/scanner/scan.ts';
 import type { ScanResult } from '../src/scanner/types.ts';
-import { CATALOG_EVIDENCE_VERSION, licenseProblem, noticesText, parseCuratedSources, type CuratedSources, type NoticeInput, type SourceEvidence } from './catalog-sources.ts';
+import { CATALOG_EVIDENCE_VERSION, duplicateGroups, duplicatesText, licenseProblem, noticesText, parseCuratedSources, type CuratedSources, type NoticeInput, type SourceEvidence } from './catalog-sources.ts';
 import { DAY, planRefresh, STALE_AFTER_DAYS } from './catalog-refresh.ts';
 import { GitProvider, type GitProviderOptions } from './git-provider.ts';
 
@@ -158,7 +158,7 @@ async function main(): Promise<number> {
       console.error(`Read the license files of these sources, then run this again with --accept-licenses:\n  ${waiting.join('\n  ')}`);
       return 1;
     }
-    const files = { 'evidence.json': evidenceText(build.evidence), 'NOTICES.md': build.notices };
+    const files = { 'evidence.json': evidenceText(build.evidence), 'NOTICES.md': build.notices, 'duplicates.json': duplicatesText(duplicateGroups(build.catalog.skills), build.catalog.skills.length) };
     if (values.check) {
       const committed = { 'catalog.json': serializeCatalog(build.catalog), ...files };
       const different: string[] = [];

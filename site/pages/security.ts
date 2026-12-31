@@ -2,6 +2,7 @@
 
 import type { CatalogSecurity } from '../../src/catalog/types.ts';
 import { html, sitePath, type Markup } from '../client/html.js';
+import type { CatalogSkill } from '../../src/catalog/types.ts';
 import { count, NEEDS, PROVIDER_STATE, PROVIDERS, SCAN, SEVERITIES, type ScanKey } from '../client/words.js';
 import { scanKey } from '../model.ts';
 import { command, REPO, skillLink, sourceLink, sourceOf, table, type Page, type Site } from '../ui.ts';
@@ -20,6 +21,7 @@ export function security(site: Site): Page {
     description: 'What security scans of the listed skills cover, what they found, what they miss, and how to report a problem.',
     body: html`<div class="wide">
 <h1>Security</h1>
+${summary(site, keys, reports)}
 <p class="lead">A skill is text that tells an agent what to do, and sometimes scripts for it to run. No scan can prove one safe. This page shows which checks ran, what they found and what they can’t see.</p>
 <section><h2>Scan results in this snapshot</h2>
 ${reports.length === 0 ? html`<p class="note">No security scan is recorded for any of the ${count(catalog.skills.length, 'skill')} yet. Read a skill before you use it.</p>` : html`${table(['State', 'Skills', 'What it means'], states.map(([key, n]) => [html`<a href="${sitePath(base, 'explore')}?scan=${key}">${SCAN[key].label}</a>`, n, SCAN[key].why]), 'Scan states')}
@@ -38,7 +40,7 @@ ${table(['Evidence', 'Skills', 'What it means'], [
   ['Removed upstream', catalog.skills.filter((skill) => skill.versionState === 'removed-upstream').length, 'The newest complete read of the source no longer has this skill.'],
   ['From a source that is overdue for a check', catalog.skills.filter((skill) => catalog.sources.find((source) => source.id === skill.source)?.freshness === 'stale').length, 'Newer versions may exist that DBG has not read.'],
 ], 'Review, freshness and removal')}
-${dependencyRisks(site)}
+<div class="sec-risk">${dependencyRisks(site)}</div>
 </section>
 <section><h2>The two scanners</h2>
 <h3>DBG static checks</h3>
@@ -68,12 +70,30 @@ ${command('dbg-skills passport obra/superpowers --ref v7.1.0 --skill systematic-
 function dependencyRisks(site: Site): Markup {
   const risky = site.model.catalog.skills.filter((skill) => skill.dependency.status === 'blocked' || skill.dependency.status === 'needs-review');
   if (risky.length === 0) return html`<p class="quiet">No skill in this snapshot has an unanswered dependency question.</p>`;
-  return html`<h3>Dependency risks</h3>${table(['Skill', 'State', 'Open mentions', 'Blockers'], risky.map((skill) => [
+  return html`<h3 id="dependency-risks">Dependency risks</h3>${table(['Skill', 'State', 'Open mentions', 'Blockers'], risky.map((skill) => [
     skillLink(site, skill.id, skill.name),
     NEEDS[skill.dependency.status].label,
     String(skill.dependency.unresolved.length),
     skill.dependency.blockers.length === 0 ? 'None recorded' : skill.dependency.blockers.map((blocker) => blocker.message).join(' '),
   ]), 'Skills with dependency risks')}`;
+}
+
+/** The main numbers, each one linking to the skills behind it. Counts come from the snapshot only. */
+function summary(site: Site, keys: Map<string, ScanKey>, reports: Array<{ skill: CatalogSkill; report: CatalogSecurity }>): Markup {
+  const { model: { catalog } } = site;
+  const tally = (key: ScanKey) => [...keys.values()].filter((value) => value === key).length;
+  const risks = catalog.skills.filter((skill) => skill.dependency.status === 'blocked' || skill.dependency.status === 'needs-review').length;
+  const bySeverity = SEVERITIES.map((severity) => [severity, reports.reduce((sum, item) => sum + item.report.counts[severity], 0)] as const);
+  const cell = (href: string, n: number, label: string) => html`<a class="sec-cell" href="${href}"><strong>${n.toLocaleString('en-US')}</strong><span>${label}</span></a>`;
+  return html`<section class="sec-summary" aria-label="Summary of scans">
+<div class="sec-cells">
+${cell(`${sitePath(site.base, 'explore')}?scan=complete`, tally('complete'), 'skills with a complete scan and nothing blocking')}
+${cell(`${sitePath(site.base, 'explore')}?scan=needs-review`, tally('needs-review') + tally('blocked'), 'skills with findings to review or blocked')}
+${cell(`${sitePath(site.base, 'explore')}?scan=none`, tally('none'), 'skills not scanned')}
+${cell('#dependency-risks', risks, 'skills whose dependencies stop a plan')}
+</div>
+<p class="quiet">Findings by severity, across all reports: ${bySeverity.map(([severity, n], i) => html`${i > 0 ? ', ' : ''}${n.toLocaleString('en-US')} ${severity}`)}. A clean result is not a claim of safety.</p>
+</section>`;
 }
 
 export function compare(site: Site): Page {
