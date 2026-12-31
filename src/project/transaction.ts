@@ -126,13 +126,16 @@ function assertNotRevoked(context: ApplyContext, lock: ProjectLock): void {
 async function exclusive<T>(context: ApplyContext, work: (recovered: boolean) => Promise<T>): Promise<T> {
   const { root } = context;
   if (!(await stateDir(root))) {
-    await mkdir(join(root, STATE_DIR));
+    await mkdir(join(root, STATE_DIR)).catch(async (error: unknown) => {
+      // Another process can make the folder first. The lock below decides who continues.
+      if (errno(error) !== 'EEXIST' || !(await stateDir(root))) throw error;
+    });
     await syncDirectory(root);
   }
-  // Keeps this machine's state out of version control without editing the user's files.
-  if ((await readProjectFile(root, `${STATE_DIR}/.gitignore`)) === null) await writeFileAtomic(join(root, STATE_DIR, '.gitignore'), '*\n');
   const lock = await acquireLock(join(root, STATE_DIR, 'apply.lock'), 'this project');
   try {
+    // Keeps this machine's state out of version control without editing the user's files.
+    if ((await readProjectFile(root, `${STATE_DIR}/.gitignore`)) === null) await writeFileAtomic(join(root, STATE_DIR, '.gitignore'), '*\n');
     const recovered = await finishInterrupted(root);
     return await work(recovered);
   } finally {
