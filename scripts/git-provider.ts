@@ -10,7 +10,6 @@
 
 import { execFile } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
-import { devNull } from 'node:os';
 import { join } from 'node:path';
 import { ScanError } from '../src/scanner/errors.ts';
 import { validateRef } from '../src/scanner/input.ts';
@@ -32,13 +31,15 @@ export interface GitProviderOptions {
 }
 
 const SHA = /^[0-9a-f]{40}$/;
+/** The literal name works on every system. git refuses Node's name for it on Windows. */
+const NOTHING = '/dev/null';
 const MAX_TREE_BYTES = 64 * 1024 * 1024;
 
 /** Variables that let git reach the network through a proxy. Nothing else of the environment is passed on. */
 const KEPT = /^(path|pathext|systemroot|temp|tmp|tmpdir|https_proxy|http_proxy|no_proxy|all_proxy|ssl_cert_file|ssl_cert_dir|git_ssl_cainfo|curl_ca_bundle)$/i;
 
 const SETTINGS = [
-  `core.hooksPath=${devNull}`,
+  `core.hooksPath=${NOTHING}`,
   'core.fsmonitor=false',
   'credential.helper=',
   'protocol.allow=never',
@@ -53,7 +54,7 @@ export async function runGit(args: string[], options: { protocol?: 'https' | 'fi
   const env: NodeJS.ProcessEnv = {
     ...Object.fromEntries(Object.entries(process.env).filter(([key]) => KEPT.test(key))),
     GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_GLOBAL: devNull,
+    GIT_CONFIG_GLOBAL: NOTHING,
     GIT_TERMINAL_PROMPT: '0',
     GIT_NO_LAZY_FETCH: '1',
     GIT_NO_REPLACE_OBJECTS: '1',
