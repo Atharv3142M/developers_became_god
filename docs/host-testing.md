@@ -1,0 +1,73 @@
+# Testing real hosts
+
+DBG puts files in a folder. Whether Claude Code or Codex then finds, runs and follows the skill is a separate question, and only the host can answer it. `scripts/host-conformance.ts` asks.
+
+It makes a temporary project, installs a small synthetic skill with DBG's own planner and installer, and removes it again. The skill holds words that no model can guess. An answer with those words proves which file the host read.
+
+| Check | What proves it |
+| --- | --- |
+| `discovery` | The host's list has the skill after the install and did not have it before |
+| `explicitInvocation` | Called by name, the host answers with a word that only `SKILL.md` has |
+| `implicitActivation` | The same for a question that never names the skill. Claude Code must also report that it started the skill. Codex reports no such event. |
+| `resourceLoading` | The answers have a word that only the linked file has |
+| `outputCorrectness` | The answers are exactly what the skill asks for |
+| `uninstall` | A new session no longer lists the skill |
+
+The first and last check need no account. The other four send 2 short prompts and need a signed-in host. A check that did not run says `not-tested`, with the reason. An error from the host is also `not-tested`, not a failure.
+
+## Without an account
+
+You need Node.js 22.18 or later, a checkout of this repository, and the host.
+
+```sh
+node scripts/host-conformance.ts --host claude-code
+node scripts/host-conformance.ts --host codex
+```
+
+The host starts with an empty home folder and few environment variables. That keeps your settings out. It is not a sandbox, and a host may still find a sign-in that is stored elsewhere on the machine. No prompt is sent.
+
+The **Host listing** workflow does the same on Linux, Windows and macOS, on machines without an account.
+
+## With your account
+
+This takes about five minutes for both hosts. **It uses your plan or costs money**: 2 short prompts for each host.
+
+1. Start `claude` once, and `codex` once, and check that you are signed in. Then close them.
+2. In the repository folder, run:
+
+   ```sh
+   node scripts/host-conformance.ts --host claude-code --invoke --output claude-code.json
+   node scripts/host-conformance.ts --host codex --invoke --output codex.json
+   ```
+
+3. Look at the printed list. `pass` and `fail` rest on the host's own output. For `not-tested`, the reason says what to do.
+4. Read both files before you share them. They hold the system and host versions, the model, token counts and the answers. They leave out your other skills and the host's error messages.
+
+Claude Code may only use its `Skill` and `Read` tools in this test, and stops at 1 US dollar. Codex runs in its read-only sandbox and ignores your `config.toml`. To choose a model, add `--model <name>`.
+
+If the command is not found, pass its path with `--bin`.
+
+## Is old evidence still good?
+
+```sh
+node scripts/host-conformance.ts --check codex.json
+```
+
+This starts the host only to read its version. Exit code 3 means that the host version or the test skill has changed, so the evidence no longer applies.
+
+## Recorded so far
+
+Files are in [host-evidence](host-evidence), as `dbg.host-evidence/v1`. The format can still change.
+
+| Host | System | Listed | Gone after removal | The four model checks |
+| --- | --- | --- | --- | --- |
+| Claude Code 2.1.358 | Linux x64 | Yes | Yes | Not tested |
+| Codex 0.180.0 | Linux x64 | Yes | Yes | Not tested |
+
+An earlier manual test with another skill is in [project.md](project.md#what-it-does-not-prove).
+
+## Limits
+
+- One small skill on one version of a host. It says nothing about other skills, versions or systems.
+- One answer to each question. Models vary, so a pass is not a rate.
+- The harness itself is tested against a fake host in `test/hosts.test.ts`. That is not evidence about a real one.
