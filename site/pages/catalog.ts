@@ -5,8 +5,8 @@ import { html, sitePath, type Markup } from '../client/html.js';
 import { facetList, pager, skillRow, sortOptions } from '../client/rows.js';
 import { parseState, search } from '../client/search.js';
 import { CHANGE, count, HOSTS, LICENSE, needsLabel, SCAN } from '../client/words.js';
-import { scanKey } from '../model.ts';
-import { commitLink, crumbs, day, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
+import { planCommand, scanKey, skillArgument } from '../model.ts';
+import { command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
 
 export function searchForm(site: Site, { value = '', big = false } = {}): Markup {
   return html`<form class="search${big ? ' search--big' : ''}" role="search" action="${sitePath(site.base, 'explore')}" method="get">
@@ -38,6 +38,8 @@ export function home(site: Site): Page {
   const starters = catalog.skills.filter((skill) => skill.review?.decision === 'approved-standalone' && skill.attention.length === 0);
   const recent = catalog.changes.filter((change) => change.at !== null).slice(0, 4);
   const categories = [...model.topics].sort((a, b) => b[1].skills.length - a[1].skills.length || (a[0] < b[0] ? -1 : 1)).slice(0, 10);
+  const first = starters[0] ?? catalog.skills.find((skill) => skill.attention.length === 0);
+  const plan = first ? planCommand(sourceOf(site, first), first.revision.commit, [skillArgument(first, model)]) : null;
   const coverage: Array<[label: string, n: number]> = [
     ['Source read completely', counts.completeScans], ['License text found', licensed], ['Security scan completed', counts.securityComplete], ['Reviewed by a person', counts.reviewed], ['Tested in a coding agent', tested],
   ];
@@ -82,7 +84,8 @@ ${starters.length === 0 ? html`<p class="quiet">None of the skills has a recorde
 </div>
 <div>
 <h2>Install from the command line</h2>
-<p>Run <code>dbg-skills</code> from a clone. It shows the plan first, then makes the change only when you apply it. <a href="${sitePath(base, 'docs')}">Get started</a></p>
+<p><code>dbg-skills</code> shows the plan first, then makes the change only when you apply it. <a href="${sitePath(base, 'docs')}">Get started</a></p>
+${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .\ndbg-skills init${plan ? `\n${plan}\ndbg-skills apply plan.json` : ''}`, 'Copy commands')}
 </div>
 </section>
 <section class="band"><div class="wide split">
