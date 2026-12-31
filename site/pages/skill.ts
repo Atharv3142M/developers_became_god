@@ -1,14 +1,22 @@
 // The page of one skill: what it is, what stops it, how to plan it, and what is
-// known and not known about it.
+// known and not known about it. Seven sections, each one a fact group that a
+// reader can jump to. Nothing here says a skill is safe or verified.
 
 import type { CatalogSecurity, CatalogSkill, CatalogVersion } from '../../src/catalog/types.ts';
-import { html, sitePath, type Markup, type Renderable } from '../client/html.js';
-import { count, COVERAGE, DECISION, FRESHNESS, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVIDER_STATE, PROVIDERS, REVIEW, SCAN, SEVERITIES, VERSION } from '../client/words.js';
+import { html, sitePath, type Markup } from '../client/html.js';
+import { count, COVERAGE, DECISION, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVIDER_STATE, PROVIDERS, REVIEW, SCAN, SEVERITIES, VERSION } from '../client/words.js';
 import { isExpired, isHeld, planCommand, scanKey, skillArgument } from '../model.ts';
 import { command, commitLink, crumbs, day, facts, issueLink, list, outside, refName, size, skillLink, sourceLink, sourceOf, stack, table, word, type Page, type Site } from '../ui.ts';
+import { HOST_IDS, HOSTS as ADAPTERS } from '../../src/project/hosts.ts';
 import { feed } from './catalog.ts';
 
 const short = (digest: string | null) => (digest ? html`<code title="${digest}">${digest.replace('sha256:', '').slice(0, 16)}</code>` : null);
+
+/** The sections, in reading order. The jump list at the top uses the same names. */
+const SECTIONS = [
+  ['overview', 'Overview'], ['installation', 'Installation'], ['dependencies', 'Dependencies'], ['security', 'Security'],
+  ['versions', 'Versions'], ['compatibility', 'Compatibility'], ['provenance', 'License and provenance'],
+] as const;
 
 export function skillPages(site: Site): Page[] {
   return site.model.catalog.skills.map((skill) => skillPage(site, skill));
@@ -25,18 +33,25 @@ function skillPage(site: Site, skill: CatalogSkill): Page {
   const recent = model.catalog.changes.filter((change) => change.skills.includes(skill.id)).slice(0, 5);
   const stopped = isHeld(skill);
   const onlyScripts = stopped && skill.attention.length === 0;
+  const removed = skill.versionState === 'removed-upstream';
   const scan = SCAN[scanKey(skill, model.catalog)];
   // The mentions have their own table, so they are not said twice.
   const said = new Set(dependency.unresolved.map((edge) => edge.explanation));
   const reasons = skill.attention.filter((reason) => !said.has(reason) && !dependency.unresolved.some((edge) => reason.startsWith(`It mentions ${edge.target},`)));
   const open = dependency.unresolved.length;
   const names = [...new Set(dependency.unresolved.map((edge) => edge.target))];
+  const usedBy = model.catalog.skills.filter((other) => other.dependency.requires.some((edge) => edge.skill === skill.id));
+  const headline = removed ? 'Removed upstream'
+    : onlyScripts ? 'Scripts need your approval'
+      : open > 0 && stopped ? 'Blocked: a mentioned skill has no recorded decision'
+        : stopped ? 'Blocked: see the reasons below'
+          : 'Nothing recorded blocks a plan';
   return {
     path: `skills/${skill.slug}/`,
     section: 'explore',
     title: `${skill.name} from ${source.alias}`,
     description: `${skill.description ?? 'A coding-agent skill without a description.'} Pinned commit, dependencies, license evidence and scan results.`,
-    hidden: skill.versionState === 'removed-upstream',
+    hidden: removed,
     body: html`<div class="wide">
 ${crumbs([[sitePath(base, 'explore'), 'Skills'], [sitePath(base, 'sources', source.slug), source.alias]], skill.name)}
 <header class="skill-head">
@@ -44,80 +59,208 @@ ${crumbs([[sitePath(base, 'explore'), 'Skills'], [sitePath(base, 'sources', sour
 <p class="lead">${skill.description === null ? 'The publisher gave no description.' : html`<bdi>${skill.description}</bdi>`}</p>
 <p class="skill-links">${outside(skill.sourceUrl, 'Read the skill on GitHub')} <a href="${sitePath(base, 'compare')}?${new URLSearchParams({ a: skill.slug })}">Compare with another skill</a></p>
 </header>
+<nav class="skill-sections" aria-label="Sections of this skill"><ul>${SECTIONS.map(([id, label]) => html`<li><a href="#${id}">${label}</a></li>`)}</ul></nav>
 <div class="detail">
 <div class="detail-main">
-<section class="verdict">
+<section id="overview" aria-labelledby="overview-title">
+<h2 id="overview-title">Overview</h2>
+<div class="verdict">
 ${stack(site, skill)}
 <div>
-<h2>${skill.versionState === 'removed-upstream' ? 'The publisher removed this skill' : onlyScripts ? 'Your project has to allow scripts first' : stopped ? 'Something stops this skill from being installed alone' : 'Nothing known stops a plan'}</h2>
+<h3>${headline}</h3>
 ${open > 0 ? html`<p>It mentions ${names.length <= 3 ? html`${names.map((name, i) => html`${i === 0 ? '' : i === names.length - 1 ? ' and ' : ', '}<bdi>${name}</bdi>`)}` : count(names.length, 'other skill')}, and nobody has recorded whether that is required. DBG refuses to guess, so a plan stays blocked until a reviewed recipe answers it.</p>` : ''}
 ${reasons.length > 0 ? list(reasons, '') : ''}
 ${stopped && !onlyScripts ? '' : html`<p>${NEEDS[dependency.status].why} That is not a statement about quality or safety.</p>`}
 ${skill.scripts.length > 0 ? html`<p>It comes with ${count(skill.scripts.length, 'script')}. A plan stays blocked until you have read ${skill.scripts.length === 1 ? 'it' : 'them'} and set <code>"allowPrivileged": true</code> in your project’s <code>dbg-skills.json</code>.</p>` : ''}
+<p>Security: ${scan.label.toLowerCase()}. <a href="#security">See the security results</a>.</p>
+</div>
 </div>
 </section>
-<section>
-<h2>${stopped ? 'Inspect it' : 'Plan an install'}</h2>
+<section id="installation" aria-labelledby="installation-title">
+<h2 id="installation-title">Installation</h2>
 ${plan === null || inspect === null ? html`<p>This name has characters that could mean something else to a shell, so no command is shown. Open the skill on GitHub instead.</p>` : stopped
     ? html`<p>This prints everything DBG can find out about the skill. It installs nothing.</p>${command(inspect, 'Copy command')}
 <details><summary>Plan it anyway</summary><p>The command below is valid, but it will report the plan as blocked${dependency.recipe ? '' : ' and exit with code 3'}. ${pack ? html`The publisher’s own plugin may be the better choice: see the pack <a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a>.` : ''}</p>${command(plan, 'Copy plan command')}</details>`
     : html`<p>This lists every file and writes only <code>plan.json</code>. Nothing in your project changes until you run <code>dbg-skills apply plan.json</code>.</p>${command(plan, 'Copy plan command')}
 <details><summary>Inspect it first</summary>${command(inspect, 'Copy inspect command')}</details>`}
 ${dependency.recipe ? html`<p class="note">This result uses the reviewed recipe <code>${dependency.recipe.id}</code>, reviewed by <bdi>${dependency.recipe.reviewedBy}</bdi>. To get the same plan, add <code>--recipe</code> with that recipe’s file.</p>` : ''}
-<p class="hint">Don’t have <code>dbg-skills</code> yet? <a href="${sitePath(base, 'docs')}">Install it from source</a></p>
+<h3>Where each host gets it</h3>
+<p>The plan command is the same for every host. Your project’s <code>dbg-skills.json</code> chooses the hosts, and <code>dbg-skills init --host</code> sets them to <code>claude-code</code>, <code>codex</code> or both. Each host has its own folder and its own way to call a skill.</p>
+${table(['Host', 'Folder the install writes to', 'How to call it', 'Tested for this version'], HOST_IDS.map((id) => {
+    const host = ADAPTERS[id];
+    const evidence = skill.hosts.find((item) => item.host === id);
+    return [host.label, html`<code>${host.skillsDir}/${skill.name}/</code>`, html`<code>${host.invoke(skill.name)}</code>`, evidence ? word(HOST_EVIDENCE[evidence.evidence]) : 'Not recorded'];
+  }), 'Install folders and calls per host')}
+<h3>Files an install would write</h3>
+<p>Taken from the recorded file list of this version. The plan command is the authority: it lists the exact files for your project and writes nothing until you apply it. Files outside this skill’s folder are placed by the plan, so they are not listed here.</p>
+${HOST_IDS.map((id) => {
+    const host = ADAPTERS[id];
+    const inside = skill.files.map((file) => below(skill, file.path));
+    return html`<details><summary>${host.label}: ${count(inside.length, 'file')} in <code>${host.skillsDir}/${skill.name}/</code></summary>${list(inside.map((path) => html`<code>${host.skillsDir}/${skill.name}/${path}</code>`), 'No files were recorded.')}</details>`;
+  })}
+<p class="hint">Every command is pinned to commit <code>${skill.revision.commit.slice(0, 10)}</code>. Don’t have <code>dbg-skills</code> yet? <a href="${sitePath(base, 'docs')}">Install it from source</a></p>
 </section>
-<section>
-<h2>What it needs</h2>
-<h3>Required skills</h3>
-${list(dependency.requires.map((edge) => html`${skillLink(site, edge.skill, edge.name)}: ${edge.reason}`), 'None recorded.')}
+<section id="dependencies" aria-labelledby="dependencies-title">
+<h2 id="dependencies-title">Dependencies</h2>
+<p>${word(NEEDS[dependency.status])}</p>
+<h3>Requires</h3>
+${requiresTree(site, skill)}
+<h3>Required by</h3>
+${list(usedBy.map((other) => html`${skillLink(site, other.id, other.name)}`), 'No other skill in this snapshot requires it.')}
 ${open > 0 ? html`<h3>Mentions that nobody has reviewed</h3>
 ${table(['Skill', 'Where it is mentioned'], dependency.unresolved.map((edge) => [mentioned(site, skill, edge.target), edge.at ? html`${outside(`${source.url}/blob/${skill.revision.commit}/${edge.at.path.split('/').map(encodeURIComponent).join('/')}#L${edge.at.line}`, html`<code>${edge.at.path}</code>, line ${edge.at.line}`)}` : edge.explanation]), 'Mentions that nobody has reviewed')}` : ''}
 ${dependency.blockers.length > 0 ? html`<h3>Blockers</h3>${list(dependency.blockers.map((blocker) => blocker.message), '')}` : ''}
 ${dependency.conflicts.length > 0 ? html`<h3>Conflicts with</h3>${list(dependency.conflicts.map((id) => skillLink(site, id, id)), '')}` : ''}
 ${skill.supportingFiles.length > 0 ? html`<h3>Files from outside its folder</h3>${fileTable(skill.supportingFiles, 'Files from outside its folder')}` : ''}
+</section>
+<section id="security" aria-labelledby="security-title">
+<h2 id="security-title">Security</h2>
+<p>${word(scan)}</p>
+${facts([
+    ['Skill hash', short(skill.digest) ?? 'Not recorded'],
+    ['Hash with everything it needs', short(skill.closureDigest) ?? 'Not recorded'],
+    ['Review', skill.review ? html`${word(REVIEW[skill.review.decision])} By <bdi>${skill.review.reviewedBy}</bdi>. <q>${skill.review.notes}</q>` : word(REVIEW.none)],
+    ['Upstream', removed ? word(VERSION['removed-upstream']) : word(VERSION[skill.versionState])],
+  ])}
+<p class="quiet">A scan covers only the bytes with these hashes. A new version starts without one.</p>
+${skill.security.length === 0 ? html`<p class="note">Nobody has run a security scan of this version. That is neither good nor bad.</p>` : skill.security.map((report) => scanReport(report, isExpired(report.expiresAt, model.catalog)))}
+<h3>What these results do not tell you</h3>
+<ul class="plain">
+<li>Scanners read text and point at lines worth a look. They do not run the skill or its scripts, so they cannot show what it does in practice.</li>
+<li>No findings is not proof that a skill is safe. A scanner can miss what it was not written to find.</li>
+<li>Anything listed as not analyzed was not checked, and is not counted in the findings.</li>
+<li>Scripts and mentions of other skills are listed in their own sections above, because a scan result does not cover what they do.</li>
+</ul>
+<p class="hint"><a href="${sitePath(base, 'security')}">What the scans cover and what they miss</a></p>
+</section>
+<section id="versions" aria-labelledby="versions-title">
+<h2 id="versions-title">Versions</h2>
+<p>${count(skill.versions.length, 'recorded version')}. Each entry lists what changed from the one before it. Changes to files, dependencies, host features and scripts are shown as they were recorded.</p>
+${sinceFirst(skill)}
+<ol class="versions">${[...skill.versions].reverse().map((version) => versionItem(site, skill, version))}</ol>
+${recent.length > 0 ? html`<h3>Recorded changes</h3>${feed(site, recent, { from: false })}` : ''}
+</section>
+<section id="compatibility" aria-labelledby="compatibility-title">
+<h2 id="compatibility-title">Compatibility</h2>
+<p>A host is listed as tested only when a recorded run of this version exists. A native plugin from the publisher is not a test.</p>
+${table(['Host', 'Evidence', 'Tested', 'Publisher ships a plugin'], skill.hosts.map((host) => [
+    HOSTS[host.host],
+    word(HOST_EVIDENCE[host.evidence]),
+    host.tested ? html`${host.tested.version} on ${host.tested.os}, ${day(host.tested.at)}` : 'Not tested',
+    host.nativePlugin ? 'Yes' : 'No',
+  ]), 'Host compatibility')}
 <h3>Host features</h3>
 ${skill.capabilities.mentioned.length + skill.capabilities.declared.length === 0 ? html`<p class="quiet">No host feature was recorded.</p>` : facts([
     ['Declared in a recipe', skill.capabilities.declared.join(', ') || 'None'], ['Mentioned in its text', skill.capabilities.mentioned.join(', ') || 'None'],
   ])}
 </section>
-<section id="security">
-<h2>Security scans</h2>
-<p>${word(scan)}</p>
-${skill.security.map((report) => scanReport(report, isExpired(report.expiresAt, model.catalog)))}
-<p class="hint"><a href="${sitePath(base, 'security')}">What the scans cover and what they miss</a></p>
-</section>
-<section>
-<h2>Files</h2>
-<p>${count(skill.files.length, 'file')}${skill.files.every((file) => file.size !== null) ? `, ${size(skill.files.reduce((sum, file) => sum + (file.size ?? 0), 0))} in total` : ''}. ${skill.scripts.length > 0 ? html`Scripts: ${skill.scripts.map((path, i) => html`${i > 0 ? ', ' : ''}<code>${below(skill, path)}</code>`)}.` : 'No scripts were found.'}</p>
-<details><summary>Show files and hashes</summary>${fileTable(skill.files.map((file) => ({ ...file, path: below(skill, file.path) })), 'Files')}</details>
-</section>
-<section>
-<h2>Versions</h2>
-<ol class="versions">${[...skill.versions].reverse().map((version) => versionItem(site, skill, version))}</ol>
-</section>
-${recent.length > 0 ? html`<section><h2>Recorded changes</h2>${feed(site, recent, { from: false })}</section>` : ''}
-</div>
-<aside class="detail-side" aria-label="Facts">
+<section id="provenance" aria-labelledby="provenance-title">
+<h2 id="provenance-title">License and provenance</h2>
 ${facts([
-    ['Source', sourceLink(site, source)],
-    ['Pack', pack ? html`<a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a>` : 'Not part of a pack'],
-    ['Commit', commitLink(source, skill.revision.commit)],
+    ['Publisher', sourceLink(site, source)],
+    ['Source commit', commitLink(source, skill.revision.commit)],
     ['Taken from', html`${refName(skill.revision)}, committed ${day(skill.revision.committedAt)}`],
-    ['Version', word(VERSION[skill.versionState])],
-    ['Last checked', source.checkedAt ? html`${day(source.checkedAt, { age: true })}. ${FRESHNESS[source.freshness].label}.` : FRESHNESS.unknown.label],
+    ['Last checked', source.checkedAt ? html`${day(source.checkedAt, { age: 'check' })}. The age is worked out in your browser, so it is current.` : 'Not recorded'],
     ['Coverage', html`${word(COVERAGE[skill.revision.coverage])}${skill.revision.gaps.length > 0 ? list(skill.revision.gaps, '') : ''}`],
     ['License', license(skill)],
-    ...skill.hosts.map((host): [string, Renderable] => [HOSTS[host.host], html`${word(HOST_EVIDENCE[host.evidence])}${host.tested ? html` Version ${host.tested.version} on ${host.tested.os}, ${day(host.tested.at)}.` : ''}${host.nativePlugin ? ' The publisher ships a plugin for it.' : ''}`]),
-    ['Review', skill.review ? html`${word(REVIEW[skill.review.decision])} By <bdi>${skill.review.reviewedBy}</bdi>. <q>${skill.review.notes}</q>` : word(REVIEW.none)],
+    ['Pack', pack ? html`<a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a>` : 'Not part of a pack'],
     ['Topics', skill.topics.length > 0 ? html`${skill.topics.map((name, i) => html`${i > 0 ? ', ' : ''}<a href="${sitePath(base, 'topics', model.topics.get(name)?.slug)}">${name}</a>`)}` : 'None'],
-    ['Skill hash', short(skill.digest)],
-    ['Hash with everything it needs', short(skill.closureDigest)],
   ])}
+<h3>Files</h3>
+<p>${count(skill.files.length, 'file')}${skill.files.every((file) => file.size !== null) ? `, ${size(skill.files.reduce((sum, file) => sum + (file.size ?? 0), 0))} in total` : ''}. ${skill.scripts.length > 0 ? html`Scripts: ${skill.scripts.map((path, i) => html`${i > 0 ? ', ' : ''}<code>${below(skill, path)}</code>`)}.` : 'No scripts were found.'}</p>
+<details><summary>Show files and hashes</summary>${fileTable(skill.files.map((file) => ({ ...file, path: below(skill, file.path) })), 'Files')}</details>
 <p class="hint"><a href="${issueLink(`Catalog entry: ${skill.slug}`, ['What is wrong, or what should be removed?', '', `Skill: ${skill.slug}`, `Commit: ${skill.revision.commit}`, `Digest: ${skill.digest ?? 'unknown'}`])}" rel="noreferrer">Report a wrong entry, or ask for its removal</a>. For a vulnerability, use the <a href="${sitePath(base, 'security')}#report">private route</a>.</p>
+</section>
+</div>
+<aside class="detail-side" aria-labelledby="passport-title">
+<h2 id="passport-title">Skill Passport</h2>
+${facts([
+    ['Skill', html`<bdi>${skill.name}</bdi>`],
+    ['Publisher', source.alias],
+    ['Exact version', refName(skill.revision)],
+    ['Commit', commitLink(source, skill.revision.commit)],
+    ['Version', word(VERSION[skill.versionState])],
+    ['Dependencies', word(NEEDS[dependency.status])],
+    ['Security', word(scan)],
+    ['License', license(skill)],
+    ['Review', word(REVIEW[skill.review?.decision ?? 'none'])],
+    ['Hosts tested', skill.hosts.some((host) => host.evidence !== 'untested') ? skill.hosts.filter((host) => host.evidence !== 'untested').map((host) => HOSTS[host.host]).join(', ') : 'None recorded'],
+  ])}
+<p class="hint"><a href="#provenance">Source, hashes and files</a></p>
 </aside>
 </div>
 </div>`,
   };
+}
+
+/** Nested list of what a skill requires, down to four levels. Each skill is expanded once, so a cycle is shown and not followed. */
+function requiresTree(site: Site, root: CatalogSkill): Markup {
+  if (root.dependency.requires.length === 0) return html`<p class="quiet">No other skill is required.</p>`;
+  const seen = new Set<string>([root.id]);
+  const branch = (skill: CatalogSkill, depth: number): Markup => html`<ul class="plain">${skill.dependency.requires.map((edge) => {
+    const again = seen.has(edge.skill);
+    seen.add(edge.skill);
+    const next = site.model.skills.get(edge.skill);
+    const deeper = !again && next !== undefined && depth < 4 && next.dependency.requires.length > 0;
+    return html`<li>${skillLink(site, edge.skill, edge.name)}: ${edge.reason}${again ? html` <span class="quiet">(listed above)</span>` : ''}${deeper ? branch(next, depth + 1) : ''}</li>`;
+  })}</ul>`;
+  return branch(root, 1);
+}
+
+type Net = Map<string, 'added' | 'removed' | 'changed'>;
+
+/** Adds one recorded step to the net change of a list: a file that comes and goes between two versions is not a change. */
+function step(net: Net, added: string[], removed: string[], changed: string[] = []): void {
+  for (const path of added) {
+    const prior = net.get(path);
+    if (prior === undefined) net.set(path, 'added');
+    else net.set(path, 'changed');
+  }
+  for (const path of removed) {
+    const prior = net.get(path);
+    if (prior === 'added') net.delete(path);
+    else net.set(path, 'removed');
+  }
+  for (const path of changed) if (net.get(path) !== 'added') net.set(path, 'changed');
+}
+
+/** The net change between two recorded versions, from the steps after the first one up to the second. */
+function netBetween(skill: CatalogSkill, from: number, to: number): Array<[string, string[], string[], string[]]> {
+  const files: Net = new Map();
+  const dependencies: Net = new Map();
+  const capabilities: Net = new Map();
+  const scripts: Net = new Map();
+  for (const version of skill.versions.slice(from + 1, to + 1)) {
+    const change = version.changes;
+    if (change === null) continue;
+    step(files, change.files.added, change.files.removed, change.files.changed);
+    step(dependencies, change.dependencies.added, change.dependencies.removed);
+    step(capabilities, change.capabilities.added, change.capabilities.removed);
+    step(scripts, change.scripts.added, change.scripts.removed);
+  }
+  const groups: Array<[string, Net]> = [['Files', files], ['Dependencies', dependencies], ['Host features', capabilities], ['Scripts', scripts]];
+  return groups.map(([name, net]) => {
+    const parts = (kind: string) => [...net].filter(([, how]) => how === kind).map(([path]) => path).sort();
+    return [name, parts('added'), parts('changed'), parts('removed')] as [string, string[], string[], string[]];
+  }).filter(([, a, c, r]) => a.length + c.length + r.length > 0);
+}
+
+const MAX_PAIRS = 15;
+
+/** Every pair of recorded versions, each one netted, so that a reader can pick both ends. Capped on very long histories. */
+function sinceFirst(skill: CatalogSkill): Markup {
+  const n = skill.versions.length;
+  if (n < 2) return html`<p class="quiet">Only one version is recorded, so there is nothing to compare yet.</p>`;
+  const pairs: Array<[number, number]> = [];
+  for (let to = 1; to < n; to += 1) for (let from = 0; from < to; from += 1) pairs.push([from, to]);
+  const shown = pairs.slice(0, MAX_PAIRS);
+  const name = (index: number) => refName(skill.versions[index].revision);
+  return html`<h3>Compare two versions</h3>
+<p class="quiet">Each comparison combines the recorded steps between the two versions. A file that was added and later removed does not appear.${pairs.length > MAX_PAIRS ? html` Showing the first ${MAX_PAIRS} of ${pairs.length} pairs; the recorded steps are listed under each version.` : ''}</p>
+${shown.map(([from, to]) => {
+    const rows = netBetween(skill, from, to);
+    return html`<details><summary>${name(from)} to ${name(to)}</summary>${rows.length === 0 ? html`<p class="quiet">Nothing was added, changed or removed in files, dependencies, host features or scripts. The bytes may still differ.</p>` : html`<dl class="diff">${rows.map(([group, added, changed, removed]) => html`<div><dt>${group}</dt><dd>${[...added.map((path) => html`added <code>${below(skill, path)}</code>`), ...changed.map((path) => html`changed <code>${below(skill, path)}</code>`), ...removed.map((path) => html`removed <code>${below(skill, path)}</code>`)].map((item, i) => html`${i > 0 ? '; ' : ''}${item}`)}</dd></div>`)}</dl>`}</details>`;
+  })}`;
 }
 
 const below = (skill: CatalogSkill, path: string) => (skill.path !== '' && path.startsWith(`${skill.path}/`) ? path.slice(skill.path.length + 1) : path);
@@ -138,14 +281,18 @@ function fileTable(files: Array<{ path: string; size: number | null; sha256: str
   return table(['File', 'Size', 'SHA-256'], files.map((file) => [html`<code>${file.path}</code>${file.executable ? ' (executable)' : ''}`, size(file.size), file.sha256 ? html`<code title="${file.sha256}">${file.sha256.slice(0, 16)}</code>` : 'unknown']), label);
 }
 
+/** One scanner's report. Names the scanner and version, what it covered, and when. Never an excerpt of a file. */
 function scanReport(report: CatalogSecurity, expired: boolean): Markup {
   const found = SEVERITIES.filter((severity) => report.counts[severity] > 0);
+  const analyzed = report.files.analyzed;
+  const scope = analyzed === null ? 'Not recorded' : analyzed === report.files.total ? `All ${report.files.total} files` : `${analyzed} of ${report.files.total} files`;
   return html`<article class="report">
-<h3>${PROVIDERS[report.provider]}${report.providerVersion ? html` <span class="quiet">version ${report.providerVersion}</span>` : ''}</h3>
+<h3>${PROVIDERS[report.provider]}</h3>
 ${facts([
+    ['Scanner version', report.providerVersion ?? 'Not recorded'],
     ['Result', word(PROVIDER_STATE[report.state])],
     ['Policy', html`${word(DECISION[report.decision], report.decision === 'blocked' ? 'bad' : '')}${report.reasons.length > 0 ? list(report.reasons, '') : ''}`],
-    ['Files', `${report.files.analyzed ?? 'Unknown'} of ${report.files.total} analyzed`],
+    ['Analysis scope', scope],
     ['Findings', report.state === 'failed' || report.state === 'unavailable' ? 'No result' : found.length === 0 ? 'None' : found.map((severity) => `${report.counts[severity]} ${severity}`).join(', ')],
     report.suppressed > 0 ? ['Set aside', count(report.suppressed, 'finding')] : null,
     ['Known vulnerabilities', { checked: 'Checked', 'not-checked': 'Not checked', partial: 'Checked in part' }[report.advisories]],

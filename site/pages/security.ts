@@ -1,8 +1,8 @@
 // Security overview and the compare page.
 
 import type { CatalogSecurity } from '../../src/catalog/types.ts';
-import { html, sitePath } from '../client/html.js';
-import { count, PROVIDER_STATE, PROVIDERS, SCAN, SEVERITIES, type ScanKey } from '../client/words.js';
+import { html, sitePath, type Markup } from '../client/html.js';
+import { count, NEEDS, PROVIDER_STATE, PROVIDERS, SCAN, SEVERITIES, type ScanKey } from '../client/words.js';
 import { scanKey } from '../model.ts';
 import { command, REPO, skillLink, sourceLink, sourceOf, table, type Page, type Site } from '../ui.ts';
 import { feed } from './catalog.ts';
@@ -30,6 +30,16 @@ ${table(['Scanner', ...Object.values(PROVIDER_STATE).map((state) => state.label)
     }), 'Reports and findings by scanner')}`}
 ${flagged.length > 0 ? html`<h3>Skills with something to look at</h3>${table(['Skill', 'Source', 'State'], flagged.map((skill) => [html`${skillLink(site, skill.id, skill.name)}`, sourceLink(site, sourceOf(site, skill)), SCAN[keys.get(skill.id) as ScanKey].label]), 'Skills with something to look at')}` : ''}
 </section>
+<section><h2>Review, freshness and dependency risks</h2>
+${table(['Evidence', 'Skills', 'What it means'], [
+  ['Reviewed and approved alone', catalog.skills.filter((skill) => skill.review?.decision === 'approved-standalone').length, 'A person looked at exactly these bytes and recorded that the skill can be used alone.'],
+  ['Reviewed and rejected', catalog.skills.filter((skill) => skill.review?.decision === 'rejected').length, 'A person looked at exactly these bytes and rejected the skill.'],
+  ['Not reviewed', catalog.skills.filter((skill) => skill.review === null).length, 'No person has recorded a review of this version. That is not a finding.'],
+  ['Removed upstream', catalog.skills.filter((skill) => skill.versionState === 'removed-upstream').length, 'The newest complete read of the source no longer has this skill.'],
+  ['From a source that is overdue for a check', catalog.skills.filter((skill) => catalog.sources.find((source) => source.id === skill.source)?.freshness === 'stale').length, 'Newer versions may exist that DBG has not read.'],
+], 'Review, freshness and removal')}
+${dependencyRisks(site)}
+</section>
 <section><h2>The two scanners</h2>
 <h3>DBG static checks</h3>
 <p>They read each text file and point at lines worth a look, such as a command that downloads code and runs it, or characters that a page would hide. They run on your computer, and the only thing they contact is GitHub, to read the files. Someone who tries can avoid them. Run them on any public skill:</p>
@@ -41,7 +51,7 @@ ${command('dbg-skills passport obra/superpowers --ref v7.1.0 --skill systematic-
 <ul class="prose-list">
 <li>A complete scan without findings is not proof that a skill is safe.</li>
 <li>No scanner runs the skill, so nobody sees what it does in practice.</li>
-<li>“No scan recorded” means exactly that. It’s neither good nor bad.</li>
+<li>“Not scanned” means exactly that. It’s neither good nor bad.</li>
 <li>A result belongs to one version. A new version starts without one.</li>
 <li>Nobody checks who is behind a publisher’s GitHub account.</li>
 </ul></section>
@@ -52,6 +62,18 @@ ${command('dbg-skills passport obra/superpowers --ref v7.1.0 --skill systematic-
 <p>How DBG protects itself, and what is left open, is in the <a href="${REPO}/blob/main/docs/threat-model.md">threat model</a>.</p></section>
 </div>`,
   };
+}
+
+/** Skills whose dependencies stop a plan, with what is unresolved. A dependency risk is not a finding of harm. */
+function dependencyRisks(site: Site): Markup {
+  const risky = site.model.catalog.skills.filter((skill) => skill.dependency.status === 'blocked' || skill.dependency.status === 'needs-review');
+  if (risky.length === 0) return html`<p class="quiet">No skill in this snapshot has an unanswered dependency question.</p>`;
+  return html`<h3>Dependency risks</h3>${table(['Skill', 'State', 'Open mentions', 'Blockers'], risky.map((skill) => [
+    skillLink(site, skill.id, skill.name),
+    NEEDS[skill.dependency.status].label,
+    String(skill.dependency.unresolved.length),
+    skill.dependency.blockers.length === 0 ? 'None recorded' : skill.dependency.blockers.map((blocker) => blocker.message).join(' '),
+  ]), 'Skills with dependency risks')}`;
 }
 
 export function compare(site: Site): Page {

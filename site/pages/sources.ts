@@ -115,7 +115,7 @@ ${crumbs([[sitePath(base, 'sources'), 'Sources']], source.alias)}
 </div>
 <aside class="detail-side" aria-label="Facts">${facts([
         ['Commit', commitLink(source, source.revision.commit)], ['Taken from', html`${refName(source.revision)}, committed ${day(source.revision.committedAt)}`], ['Follows', follows(source)],
-        ['Last checked', source.checkedAt ? html`${day(source.checkedAt, { age: true })}. ${word(FRESHNESS[source.freshness])}` : word(FRESHNESS.unknown)],
+        ['Last checked', source.checkedAt ? html`${day(source.checkedAt, { age: 'check' })}.` : word(FRESHNESS.unknown)],
         ['Coverage', html`${word(COVERAGE[source.revision.coverage])}${source.revision.gaps.length > 0 ? list(source.revision.gaps, '') : ''}`],
         ['Packs', packList], ['Repository stars', source.stars === null ? 'Not recorded' : `${source.stars.toLocaleString('en-US')}. Stars are not installs.`],
         ['Publisher', html`The GitHub account <bdi>${source.alias.split('/')[0]}</bdi>. Nobody checked who is behind it.`], ['Repository id', html`<code>${source.id}</code>`],
