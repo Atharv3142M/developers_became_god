@@ -57,3 +57,20 @@ Topics help people browse. A topic means only that the skill's name or descripti
 ## Leaving something out
 
 `dbg-skills registry withdraw` hides a source. The next snapshot has nothing about it except a change entry with its number. The exporter can also leave out single skills. A skill that needs one of them says so.
+
+## Refreshing the curated sources
+
+`scripts/catalog-refresh.ts` decides, source by source, what one refresh may publish. It reads no network and writes no file, so it is tested offline.
+
+| Decision | When | Effect |
+| --- | --- | --- |
+| `updated` | the tracked ref moved | the new pin is used |
+| `current` | nothing moved and the last check is recent | no change |
+| `stale` | never checked, or the last check is older than the limit | marked in the plan; the snapshot is still built |
+| `kept` | `check-sources.ts` failed for this source | the last good snapshot stays for it |
+| `license-review` | the license files changed, or the source is new | nothing is published until someone reads them and accepts |
+| `withdrawn` | the source has a `withdrawn` record, or it left the list | its skills are left out and it is not read |
+
+Withdrawal is a field on the source in `catalog/sources.json`: `withdrawn: { at, kind, reason }`, where `kind` is `publisher-request` or `source-removed`. `scripts/scan-catalog.ts` skips such a source and leaves out the skills it had before. A publisher who asks to leave the catalog is handled by adding that record in a reviewed change.
+
+Not yet wired: `scripts/scan-catalog.ts` still applies its own license gate and does not print `planRefresh` outcomes. Stale marking is therefore a plan only, not yet a visible flag in `catalog.json`, which has a frozen schema.

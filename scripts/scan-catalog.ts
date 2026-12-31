@@ -57,6 +57,12 @@ export async function buildCurated(list: CuratedSources, options: BuildOptions):
     const evidence: SourceEvidence[] = [];
     const notices: NoticeInput[] = [];
     for (const source of list.sources) {
+      if (source.withdrawn) {
+        // Withdrawn sources are not read. Their skills, from the seed or an older build, are left out.
+        if (source.id !== null) for (const id of registry.versions.keys()) if (id.startsWith(`${source.id}:`)) omit.add(id);
+        options.log?.(`${source.repository} withdrawn (${source.withdrawn.kind}): not read`);
+        continue;
+      }
       if (source.id === null) throw new ScanError('invalid-input', `The GitHub id of ${source.repository} is not recorded. Run scripts/check-sources.ts first.`);
       const repo = parseRepository(source.repository);
       let last: { scan: ScanResult; report: LicenseReport; provider: ReturnType<typeof remembering> } | null = null;
