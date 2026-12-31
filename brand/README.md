@@ -1,43 +1,46 @@
 # DBG brand
 
-Status: **provisional.** The mark below is in use for development. Atharv has not yet chosen the final identity, so do not treat it as adopted.
+Status: **provisional.** The mark is the recommended "Pinned D" from round 2. Atharv has not chosen a final mark, so do not treat it as adopted.
 
 ## The mark
 
-A geometric **D** whose accent bar leaves the bowl, like a pin on a verified line. It stands for a product that names what a skill needs and how it is verified.
+A D monogram with an amber pin inside its counter: a pinned commit sits inside the name. The palette and type are the website's tokens, so the brand and the site match.
 
-- Navy `#132040` and light `#E5EAF2` for the letter.
-- Accent amber `#FCA311` for the bar. It is the only accent colour. Nothing is green, because nothing is called safe.
-- Wordmark text uses Inter (700 for the name, 400 for the tagline).
+- Light: page `#fbfbfa`, ink `#1d2025`, amber pin `#fca311`.
+- Dark: page `#0f1113`, ink `#ebe8e1`, amber pin `#f2b35a`.
+- Type: Atkinson Hyperlegible Next. Mono (Atkinson Hyperlegible Mono) is for commands and hashes only.
+- The amber pin is the only accent. Nothing is green.
+
+Contrast: the amber pin on the light page is about 2:1, so it works as a detail on dark tiles. Use the dark tile (`favicon.svg`, `logomark-dark`) for small sizes, and do not rely on the pin alone to carry meaning.
+
+## Single source
+
+All geometry and colours are in `source/mark.json`. To switch to another concept, change `geometry` there, then:
+
+    node brand/build.cjs            # writes svg/
+    node brand/tools/export.cjs     # writes png/ (needs Playwright and Chromium)
+    convert png/favicon-16.png png/favicon-32.png png/favicon-48.png png/favicon.ico
+
+`fonts/` holds the Atkinson Hyperlegible Next file used by the export, under the SIL Open Font License (`fonts/OFL.txt`).
 
 ## Files
 
 | Path | Use |
 | --- | --- |
-| `svg/logomark-light.svg` | Mark on a white tile. Default for light surfaces. |
-| `svg/logomark-dark.svg` | Mark on a navy tile. Default for dark surfaces. |
+| `svg/logomark-light.svg` | Mark on the light page. |
+| `svg/logomark-dark.svg` | Mark on the dark page. |
 | `svg/logomark-mono.svg` | One colour via `currentColor`, no tile. |
-| `svg/logomark-mono-white.svg` | Single white colour on dark backgrounds. |
-| `svg/lockup-horizontal-*.svg` | Mark and product name, light, dark and mono. |
-| `svg/wordmark-*.svg` | Product name only. |
-| `svg/favicon.svg` | Favicon and touch-icon master. |
-| `png/` | Exports at 16, 24, 32, 48, 180, 256 and 512 px, plus `favicon.ico`, `social-preview.png` (1280×640) and `og-image.png` (1200×630). |
-| `concept-sheet.png` | The three concepts and the legibility test. |
-| `tokens.json` | Colour tokens and the status of the mark. |
-
-The text in the SVG wordmarks is live text in Inter, not outlines. Outline it before any print use.
+| `svg/favicon.svg` | Ink tile with a page-coloured D and amber pin. Favicon and touch-icon master. |
+| `svg/lockup-horizontal-*.svg`, `svg/wordmark-*.svg` | Name lockups. The SVG text is live text in Atkinson, not outlines. |
+| `png/` | Exports at 16 to 1024 px, `favicon.ico`, `apple-touch-icon-180.png`, `og-image.png` (1200×630), `social-preview.png` (1280×640), `readme-banner.png` (1600×400). |
+| `concept-sheet.png` | Round 2 concepts on the website tokens, with legibility at 16 to 48 px. |
 
 ## Legibility
 
-Tested at 16, 24, 32 and 48 px on light, dark and mono backgrounds. The D stays readable at every size. At 16 px the accent bar is thin and blends into the bowl, so the favicon is the weakest point. It needs a bolder bar if the 16 px favicon is judged too faint.
-
-## Changing the mark
-
-1. Replace the geometry in `svg/logomark-*.svg` and `svg/favicon.svg`. The D path and the bar path are the same in every file.
-2. Replace the colours in `tokens.json` and in those files together.
-3. Re-export `png/`, then update `plugins/developers-became-god/assets/icon.png` (1024 px).
+Tested at 16, 24, 32 and 48 px on light, dark and mono. The D holds at every size. The pin is the weakest detail at 16 px.
 
 ## Not done
 
 - Trademark and resemblance search for the D monogram.
-- Owner approval of the final mark, then the permanent adoption.
+- Owner approval of the final mark, then permanent adoption.
+- Outlined wordmark for print use.
