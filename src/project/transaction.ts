@@ -194,7 +194,7 @@ async function run(context: ApplyContext, oldLock: string | null, newLock: strin
     }
     await writeLock(root, newLock);
   } catch (error) {
-    await finishInterrupted(root);
+    await finishInterrupted(root, undefined, true);
     throw error;
   }
   step('lock');
@@ -239,7 +239,8 @@ async function writeLock(root: string, text: string | null): Promise<void> {
   else await writeFileAtomic(join(root, LOCK_FILE), text);
 }
 
-async function finishInterrupted(root: string, step: (name: string) => void = () => undefined): Promise<boolean> {
+/** `failed` undoes a restore as well. Its lock stays the same, so the lock can't tell how far it came. */
+async function finishInterrupted(root: string, step: (name: string) => void = () => undefined, failed = false): Promise<boolean> {
   const text = await readProjectFile(root, JOURNAL);
   if (text === null) return false;
   const journal = checkJournal(parseJson(text, JOURNAL));
@@ -251,7 +252,7 @@ async function finishInterrupted(root: string, step: (name: string) => void = ()
     for (const name of await readdir(join(root, parent)).catch(() => [])) if (isTemporaryFor(name, target)) await rm(join(root, parent, name), { force: true });
   }
 
-  const committed = (await readProjectFile(root, LOCK_FILE)) === journal.newLock;
+  const committed = (await readProjectFile(root, LOCK_FILE)) === journal.newLock && !(failed && journal.oldLock === journal.newLock);
   if (!committed) {
     const original = ownedFiles(journal.oldLock === null ? null : validateLock(parseJson(journal.oldLock, JOURNAL)));
     for (const operation of [...journal.operations].reverse()) {

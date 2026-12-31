@@ -1,7 +1,7 @@
 // Attacks on the project lifecycle that test/project.test.ts does not cover.
 
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -105,4 +105,19 @@ test('a damaged undo record does not turn a finished restore into a failure', as
   }
   await writeFile(join(root, '.dbg-skills/previous.json'), 'null');
   await assert.rejects(revert(context), { code: 'invalid-input' });
+});
+
+test('a restore that has to stop puts back what it had already written', async () => {
+  const { root, context, add, install } = await setup({ 'skills/a/SKILL.md': skill('a'), 'skills/a/one.md': 'one', 'skills/a/two.md': 'two' });
+  await install(add('a'));
+  const folder = join(root, '.claude/skills/a');
+  await rm(join(folder, 'one.md'));
+  await rm(join(folder, 'two.md'));
+  const { writeFileSync } = await import('node:fs');
+  const onStep = (step: string) => {
+    if (step.endsWith('one.md')) writeFileSync(join(folder, 'two.md'), 'mine');
+  };
+  await assert.rejects(restore({ ...context, onStep }), /Nothing was applied/);
+  assert.equal(await readFile(join(folder, 'two.md'), 'utf8'), 'mine');
+  await assert.rejects(stat(join(folder, 'one.md')), { code: 'ENOENT' });
 });
