@@ -53,7 +53,7 @@ export function skillRow(row, base, { stars = false } = {}) {
 </div>
 <div class="skill-side">
 <p class="skill-status">${mark}${stopped ? html`<strong>${NEEDS[row.needs].label}</strong>` : ''}${notes.length > 0 ? html`${notes.map((note) => html`<span class="tag">${note}</span>`)}` : ''}</p>
-<p class="skill-links"><a href="${sitePath(base, 'skills', row.slug)}">Details<span class="visually-hidden"> for ${row.name}</span></a> <a href="${sitePath(base, 'compare')}?a=${encodeURIComponent(row.slug)}">Compare<span class="visually-hidden"> ${row.name}</span></a>${row.inspect === null ? '' : html` <button type="button" class="copy js-only" data-copy="${row.inspect}" aria-label="Copy the inspect command for ${row.name}">Copy inspect</button>`}</p>
+<p class="skill-links"><a href="${sitePath(base, 'skills', row.slug)}">Details<span class="visually-hidden"> for ${row.name}</span></a> <a href="${sitePath(base, 'compare')}?a=${encodeURIComponent(row.slug)}">Compare<span class="visually-hidden"> ${row.name}</span></a>${row.inspect === null ? '' : html` <button type="button" class="copy js-only" data-copy="${row.inspect}" aria-label="Copy inspect command for ${row.name}">Copy inspect</button>`}</p>
 </div>
 <dl class="skill-facts">
 <div><dt>Other skills</dt><dd class="needs-${row.needs}" title="${NEEDS[row.needs].why}">${needsLabel(row.needs, row.requires)}</dd></div>
