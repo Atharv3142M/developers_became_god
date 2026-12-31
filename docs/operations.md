@@ -20,6 +20,8 @@ Agents and pages keep working from the last good data while GitHub is down. Noth
 2. To restore, put both in an empty folder and point `--data` at it.
 3. Check it: `dbg-skills registry serve --data <folder>` replays the whole ledger, checks every object it names, and refuses a damaged copy.
 
+In the [hosting setup](hosting.md) the catalog is the Docker volume `dbg_catalog`. Mount it read-only for the copy, and give the restored files to the user `node`.
+
 Keep the list of sources with the backup. Without a backup, ingest again: the current versions come back, but the history before today does not.
 
 ### Something is wrong
