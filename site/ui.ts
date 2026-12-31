@@ -2,12 +2,14 @@
 
 import type { CatalogRevision, CatalogSkill, CatalogSource } from '../src/catalog/types.ts';
 import { githubUrl, html, plain, sitePath, type Markup, type Renderable } from './client/html.js';
-import { isHeld, type Model } from './model.ts';
+import { isHeld, type Distinct, type Model } from './model.ts';
 
 export const REPO = 'https://github.com/Atharv3142M/developers_became_god';
 
 export interface Site {
   model: Model;
+  /** Distinct skills among the listed ones, when catalog/duplicates.json matches the snapshot. */
+  distinct: Distinct | null;
   /** Starts and ends with a slash. */
   base: string;
   /** Scheme and host without a slash, when the public address is known. */
