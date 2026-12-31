@@ -14,6 +14,10 @@ import type { SourceProvider } from '../scanner/types.ts';
 import type { LockFileEntry, LockSource } from './types.ts';
 
 export const MAX_PATH = 240;
+/** Disks allow 255 bytes in one name, and writeFileAtomic adds up to 17 for its temporary file. */
+const MAX_NAME_BYTES = 238;
+/** Names Windows keeps for devices that the scanner's own list does not have. */
+const DEVICE = /^((con|prn|aux|nul|com[0-9]|lpt[0-9]) +|com[\u00b9\u00b2\u00b3]|lpt[\u00b9\u00b2\u00b3]|conin\$|conout\$)(\..*)?$/i;
 
 /** Files named by the SHA-256 of their bytes. Every read is checked. */
 export class ContentStore {
@@ -57,6 +61,19 @@ export async function lockedBytes(file: LockFileEntry, source: LockSource, cache
   return bytes;
 }
 
+/**
+ * Equal for two paths that some supported disk treats as one: macOS and Windows
+ * ignore case, and macOS also ignores how an accent is encoded.
+ */
+export function foldPath(path: string): string {
+  return path.normalize('NFD').toUpperCase().toLowerCase().normalize('NFC');
+}
+
+/** The skill folder when a host would read this file as a skill, or null. */
+export function skillEntryFolder(path: string): string | null {
+  return /^([^/]+)\/skill\.md$/.exec(foldPath(path))?.[1] ?? null;
+}
+
 /** Characters that can make a name look like another one, such as a script like an image. */
 const DECEPTIVE = /[\u0080-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\u{e0000}-\u{e0fff}]/u;
 
@@ -69,7 +86,10 @@ export function installPathReason(path: string): string | null {
   const unsafe = unsafePathReason(path, MAX_PATH);
   if (unsafe) return unsafe;
   if (DECEPTIVE.test(path)) return 'invisible or text-reversing character in the name';
+  if (/\p{Surrogate}/u.test(path)) return 'broken character in the name';
   const segments = path.split('/');
+  if (segments.some((segment) => Buffer.byteLength(segment) > MAX_NAME_BYTES)) return `name longer than ${MAX_NAME_BYTES} bytes`;
+  if (segments.some((segment) => DEVICE.test(segment))) return 'Windows reserved name';
   if (segments.length < 2) return 'file outside a skill folder';
   if (segments.some((segment) => segment.startsWith('.'))) return 'hidden file or folder';
   if (segments.length === 2 && /^(plugin|mcp|gemini-extension)\.json$/i.test(segments[1])) return 'plugin manifest inside a skill';
