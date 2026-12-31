@@ -237,6 +237,11 @@ export function isExpired(expiresAt: string | null, catalog: Catalog): boolean {
   return expiresAt !== null && catalog.checked !== null && Date.parse(expiresAt) <= Date.parse(catalog.checked.newest);
 }
 
+/** The installer refuses scripts until a project allows them, so they stop a plan as well. */
+export function isHeld(skill: CatalogSkill): boolean {
+  return skill.attention.length > 0 || skill.scripts.length > 0;
+}
+
 /** What counts as evidence when sorting. The explore page lists the same five. */
 export function evidenceOf(skill: CatalogSkill): number {
   return [
@@ -280,7 +285,7 @@ export function buildModel(catalog: Catalog): Model {
   const index = catalog.skills.map((skill): IndexRow => {
     const source = sources.get(skill.source) as CatalogSource;
     const states = [
-      skill.attention.length === 0 ? 'plannable' : 'attention',
+      isHeld(skill) ? 'attention' : 'plannable',
       skill.review ? 'reviewed' : 'not-reviewed',
       ...(skill.revision.coverage === 'partial' ? ['read-partly'] : []),
       ...(source.freshness === 'stale' ? ['stale'] : source.freshness === 'unknown' ? ['check-unknown'] : []),

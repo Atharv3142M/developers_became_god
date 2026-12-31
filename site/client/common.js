@@ -1,0 +1,65 @@
+// Small things on every page: colours, copy buttons, ages and the search key.
+
+const root = document.documentElement;
+const button = document.querySelector('[data-theme-button]');
+const THEMES = ['system', 'light', 'dark'];
+
+function showTheme() {
+  if (button) button.textContent = `Theme: ${root.dataset.theme ?? 'system'}`;
+}
+
+button?.addEventListener('click', () => {
+  const next = THEMES[(THEMES.indexOf(root.dataset.theme ?? 'system') + 1) % THEMES.length];
+  if (next === 'system') delete root.dataset.theme;
+  else root.dataset.theme = next;
+  try {
+    if (next === 'system') localStorage.removeItem('dbg-theme');
+    else localStorage.setItem('dbg-theme', next);
+  } catch {
+    // It then lasts until the next page.
+  }
+  showTheme();
+});
+showTheme();
+
+const status = document.createElement('p');
+status.className = 'unseen';
+status.setAttribute('role', 'status');
+document.body.append(status);
+
+document.addEventListener('click', async (event) => {
+  const copy = event.target instanceof Element ? event.target.closest('[data-copy]') : null;
+  if (!copy) return;
+  const label = copy.dataset.label ?? copy.textContent;
+  copy.dataset.label = label;
+  let done = 'Copied';
+  try {
+    await navigator.clipboard.writeText(copy.dataset.copy);
+  } catch {
+    // Without access to the clipboard, select the text so that a key press copies it.
+    const text = copy.parentElement?.querySelector('code');
+    if (text) getSelection()?.selectAllChildren(text);
+    done = 'Selected, press Ctrl or Cmd + C';
+  }
+  copy.textContent = done;
+  status.textContent = done;
+  setTimeout(() => {
+    copy.textContent = label;
+    status.textContent = '';
+  }, 2500);
+});
+
+for (const time of document.querySelectorAll('time[data-age]')) {
+  const days = Math.floor((Date.now() - Date.parse(time.dateTime)) / 86_400_000);
+  if (days >= 0) time.append(` (${days === 0 ? 'today' : days === 1 ? 'yesterday' : days < 60 ? `${days} days ago` : `${Math.floor(days / 30.4)} months ago`})`);
+}
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
+  const search = document.querySelector('#q');
+  if (!search) return;
+  event.preventDefault();
+  search.focus();
+  search.select();
+});

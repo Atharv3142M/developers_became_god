@@ -2,6 +2,7 @@
 // them, so a page looks the same before and after the script takes over.
 
 import { html, sitePath } from './html.js';
+import { SORTS, terms, toParams } from './search.js';
 import { count, licenseLabel, LICENSE, needsLabel, NEEDS, SCAN } from './words.js';
 
 const SIZE = 13;
@@ -55,4 +56,30 @@ ${notes.length > 0 ? html`<p class="skill-notes">${notes.map((note) => html`<spa
 <div><dt>Scan</dt><dd class="scan-${row.scan}" title="${SCAN[row.scan].why}">${SCAN[row.scan].label}</dd></div>
 </dl>
 </li>`;
+}
+
+/** Filter groups. The form is posted nowhere: the script reads it. */
+export function facetList(facets) {
+  return html`${facets.filter((facet) => facet.values.length > 0).map((facet) => html`<fieldset><legend>${facet.label}</legend>${some(facet)}</fieldset>`)}`;
+}
+
+const FACET_ROWS = 8;
+function some(facet) {
+  const option = ({ value, text, count: n, chosen }) => html`<label class="facet"><input type="checkbox" name="${facet.key}" value="${value}"${chosen ? html` checked` : ''}> <span>${text}</span> <span class="facet-n">${n}</span></label>`;
+  const { values } = facet;
+  if (values.length <= FACET_ROWS + 2) return html`${values.map(option)}`;
+  const rest = values.slice(FACET_ROWS);
+  return html`${values.slice(0, FACET_ROWS).map(option)}<details data-more="${facet.key}"${rest.some((value) => value.chosen) ? html` open` : ''}><summary>${rest.length} more</summary>${rest.map(option)}</details>`;
+}
+
+export function sortOptions(state) {
+  const searching = terms(state.q).length > 0;
+  return html`${Object.entries(SORTS).filter(([key]) => key !== 'relevance' || searching).map(([key, label]) => html`<option value="${key}"${key === state.sort ? html` selected` : ''}>${label}</option>`)}`;
+}
+
+/** Real links, so a page can be opened in a new tab or sent to someone. */
+export function pager({ page, pages }, state) {
+  if (pages <= 1) return html``;
+  const link = (to, label) => html`<a href="?${toParams({ ...state, page: to }).toString()}" data-page="${to}">${label}</a>`;
+  return html`${page > 1 ? link(page - 1, 'Previous page') : ''}<span>Page ${page} of ${pages}</span>${page < pages ? link(page + 1, 'Next page') : ''}`;
 }

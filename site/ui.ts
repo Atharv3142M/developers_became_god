@@ -2,7 +2,7 @@
 
 import type { CatalogRevision, CatalogSkill, CatalogSource } from '../src/catalog/types.ts';
 import { githubUrl, html, plain, sitePath, type Markup, type Renderable } from './client/html.js';
-import type { Model } from './model.ts';
+import { isHeld, type Model } from './model.ts';
 
 export const REPO = 'https://github.com/Atharv3142M/developers_became_god';
 
@@ -40,7 +40,7 @@ export const NAV: Array<[section: string, label: string]> = [
 const FOOTER: Array<[title: string, links: Array<[path: string, label: string]>]> = [
   ['Catalog', [['explore', 'Explore skills'], ['packs', 'Packs'], ['sources', 'Sources'], ['topics', 'Topics'], ['changes', 'Changes'], ['compare', 'Compare']]],
   ['Use it', [['docs', 'Quickstart'], ['docs/cli', 'Commands'], ['docs/api', 'Read API'], ['docs/mcp', 'MCP server'], ['docs/faq', 'Questions']]],
-  ['Project', [['security', 'Security'], ['roadmap', 'Roadmap'], ['contribute', 'Contribute'], ['contact', 'Contact'], ['privacy', 'Privacy (draft)'], ['terms', 'Terms (draft)']]],
+  ['Project', [['security', 'Security'], ['roadmap', 'Roadmap'], ['contribute', 'Contribute'], ['contact', 'Contact'], ['privacy', 'Privacy (draft)'], ['terms', 'Terms (draft)'], ['notices', 'Notices']]],
 ];
 
 export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'";
@@ -104,7 +104,7 @@ ${page.body}
 <div class="wide foot-grid">
 <div class="foot-about">
 <p><strong>Developers Became God</strong></p>
-<p>A preview. There is no release yet, and formats and pages can still change.</p>
+<p>A preview. Formats and pages can still change.</p>
 <p>${checked ? html`Sources last checked ${checked.oldest.slice(0, 10) === checked.newest.slice(0, 10) ? html`on ${day(checked.newest)}` : html`between ${day(checked.oldest)} and ${day(checked.newest)}`}.` : 'No check time is recorded for this snapshot.'} <a href="${base}catalog.json">Snapshot</a> <code>${site.snapshot.slice(0, 12)}</code></p>
 <p><a href="${REPO}">Source code on GitHub</a>, Apache-2.0. Skills keep their own licenses.</p>
 </div>
@@ -205,7 +205,7 @@ export function stack(site: Site, skill: CatalogSkill, options: { link?: boolean
   const shown = requires.slice(0, 6);
   const open = unresolved.slice(0, Math.max(0, 6 - shown.length));
   const rest = requires.length + unresolved.length - shown.length - open.length;
-  const held = skill.attention.length > 0;
+  const held = isHeld(skill);
   const top = html`<span class="stack-name"><bdi>${skill.name}</bdi></span><code>${skill.revision.commit.slice(0, 10)}</code>`;
   return html`<div class="stack">
 <div class="stack-top${status === 'blocked' ? ' stack-top--blocked' : held ? ' stack-top--held' : ''}">${options.link ? html`<a href="${sitePath(site.base, 'skills', skill.slug)}">${top}</a>` : top}</div>
