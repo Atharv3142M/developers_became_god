@@ -138,7 +138,7 @@ ${demos.length > 0 ? passportDemos(site, demos) : ''}
 <section class="band"><div class="wide">
 <h2>Featured packs</h2>
 <ol class="packs-featured">${[...catalog.packs].sort((a, b) => b.skills.length - a.skills.length || (a.slug < b.slug ? -1 : 1)).slice(0, 3).map((pack) => html`<li>
-<p class="pack-name"><a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a></p>
+<p class="pack-name"><a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${sourceOf(site, pack).alias} · ${pack.name}</bdi></a></p>
 <p class="pack-meta">${sourceLink(site, sourceOf(site, pack))} · ${count(pack.skills.length, 'skill')} · ${packNeeds(catalog, pack)}</p>
 <p class="quiet">Contains ${pack.skills.slice(0, 4).map((id, i) => html`${i > 0 ? ', ' : ''}${skillLink(site, id, id.split('/').pop() ?? id)}`)}${pack.skills.length > 4 ? ` and ${pack.skills.length - 4} more` : ''}.</p>
 </li>`)}</ol>
