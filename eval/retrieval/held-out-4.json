@@ -1,0 +1,758 @@
+{
+  "schemaVersion": "dbg.retrieval-tasks/v1",
+  "labelledBy": "AI agent, not confirmed by a person",
+  "tasks": [
+    {
+      "id": "held4-1",
+      "area": "vue",
+      "split": "test",
+      "query": "Pinia state leaks between my Vitest specs, what is the clean way to reset stores before each test?",
+      "relevant": [
+        "github:1138832642:skills/vue-testing-best-practices",
+        "github:1138832642:skills/vue-pinia-best-practices"
+      ]
+    },
+    {
+      "id": "held4-2",
+      "area": "vue",
+      "split": "test",
+      "query": "my async data fetch in a Vue component fails quietly and I only see a vague warning in the console",
+      "relevant": [
+        "github:1138832642:skills/vue-debug-guides"
+      ]
+    },
+    {
+      "id": "held4-3",
+      "area": "cooking",
+      "split": "test",
+      "query": "best way to proof sourdough overnight in the fridge before baking a loaf",
+      "relevant": []
+    },
+    {
+      "id": "held4-4",
+      "area": "vue",
+      "split": "test",
+      "query": "we are moving our options API components over to script setup, what should the refactored component look like",
+      "relevant": [
+        "github:1138832642:skills/vue-best-practices"
+      ]
+    },
+    {
+      "id": "held4-5",
+      "area": "graphql",
+      "split": "test",
+      "query": "designing a GraphQL schema for orders and customers, should mutations use input types and what naming should they follow",
+      "relevant": [
+        "github:1140259463:skills/graphql-schema"
+      ]
+    },
+    {
+      "id": "held4-6",
+      "area": "tax",
+      "split": "test",
+      "query": "can I deduct my home office on my federal tax return if I rent my apartment",
+      "relevant": []
+    },
+    {
+      "id": "held4-7",
+      "area": "graphql",
+      "split": "test",
+      "query": "hooking Apollo Client 4 into our React app and setting cache policies for a paginated product list",
+      "relevant": [
+        "github:1140259463:skills/apollo-client"
+      ]
+    },
+    {
+      "id": "held4-8",
+      "area": "graphql",
+      "split": "test",
+      "query": "we want to split one GraphQL server into subgraphs where entities reference each other across teams",
+      "relevant": [
+        "github:1140259463:skills/apollo-federation"
+      ]
+    },
+    {
+      "id": "held4-9",
+      "area": "travel",
+      "split": "test",
+      "query": "plan a three day itinerary in Lisbon with good food stops and a museum or two",
+      "relevant": []
+    },
+    {
+      "id": "held4-10",
+      "area": "graphql",
+      "split": "test",
+      "query": "run schema checks in our CI pipeline with rover before publishing the supergraph",
+      "relevant": [
+        "github:1140259463:skills/rover"
+      ]
+    },
+    {
+      "id": "held4-11",
+      "area": "graphql",
+      "split": "test",
+      "query": "I want AI agents to query our GraphQL API safely, maybe through an MCP server",
+      "relevant": [
+        "github:1140259463:skills/apollo-mcp-server"
+      ]
+    },
+    {
+      "id": "held4-12",
+      "area": "gardening",
+      "split": "test",
+      "query": "my tomato plants have yellow leaves, what should I check in the garden first",
+      "relevant": []
+    },
+    {
+      "id": "held4-13",
+      "area": "mobile",
+      "split": "test",
+      "query": "EAS build for TestFlight keeps failing with a signing error, what should I check first",
+      "relevant": [
+        "github:1106846196:plugins/expo/skills/eas-app-stores"
+      ]
+    },
+    {
+      "id": "held4-14",
+      "area": "mobile",
+      "split": "test",
+      "query": "push JavaScript-only fixes to my Expo app without waiting for an app store review",
+      "relevant": [
+        "github:1106846196:plugins/expo/skills/eas-update"
+      ]
+    },
+    {
+      "id": "held4-15",
+      "area": "legal",
+      "split": "test",
+      "query": "draft a letter ending my apartment lease early since I am moving next month",
+      "relevant": []
+    },
+    {
+      "id": "held4-16",
+      "area": "mobile",
+      "split": "test",
+      "query": "tab groups and dynamic routes in my React Native app with file-based navigation, how is it structured",
+      "relevant": [
+        "github:1106846196:plugins/expo/skills/expo-router"
+      ]
+    },
+    {
+      "id": "held4-17",
+      "area": "mobile",
+      "split": "test",
+      "query": "bump our Expo SDK to the latest version, dependency errors everywhere after the update",
+      "relevant": [
+        "github:1106846196:plugins/expo/skills/expo-upgrade"
+      ]
+    },
+    {
+      "id": "held4-18",
+      "area": "fitness",
+      "split": "test",
+      "query": "suggest a weekly strength training split for a beginner who has sore knees",
+      "relevant": []
+    },
+    {
+      "id": "held4-19",
+      "area": "mobile",
+      "split": "test",
+      "query": "my flutter screen overflows on tablets, make the layout adapt to the available width",
+      "relevant": [
+        "github:1167049909:skills/flutter-build-responsive-layout"
+      ]
+    },
+    {
+      "id": "held4-20",
+      "area": "mobile",
+      "split": "test",
+      "query": "dart analyze reports a pile of warnings, clean those up and apply the automatic fixes",
+      "relevant": [
+        "github:1167064333:skills/dart-run-static-analysis"
+      ]
+    },
+    {
+      "id": "held4-21",
+      "area": "wine",
+      "split": "test",
+      "query": "what wine pairs well with lamb tagine cooked with dried apricots",
+      "relevant": []
+    },
+    {
+      "id": "held4-22",
+      "area": "mobile",
+      "split": "test",
+      "query": "generate json serialization code for my flutter model classes so I stop writing fromJson by hand",
+      "relevant": [
+        "github:1167049909:skills/flutter-implement-json-serialization"
+      ]
+    },
+    {
+      "id": "held4-23",
+      "area": "database",
+      "split": "test",
+      "query": "nested relation filters combined with OR conditions inside a prisma findMany call",
+      "relevant": [
+        "github:1140468701:prisma-client-api"
+      ]
+    },
+    {
+      "id": "held4-24",
+      "area": "car",
+      "split": "test",
+      "query": "how do I replace the brake pads on my 2014 Honda Civic at home",
+      "relevant": []
+    },
+    {
+      "id": "held4-25",
+      "area": "database",
+      "split": "test",
+      "query": "connect my new Node project to a Prisma Postgres database, starting from nothing set up yet",
+      "relevant": [
+        "github:1140468701:prisma-postgres-setup",
+        "github:1140468701:prisma-orm-setup"
+      ]
+    },
+    {
+      "id": "held4-26",
+      "area": "database",
+      "split": "test",
+      "query": "give each pull request its own copy of our Postgres database for preview environments",
+      "relevant": [
+        "github:1138578572:skills/neon-postgres"
+      ]
+    },
+    {
+      "id": "held4-27",
+      "area": "events",
+      "split": "test",
+      "query": "help me write a funny but not cringe wedding toast for my brother",
+      "relevant": []
+    },
+    {
+      "id": "held4-28",
+      "area": "database",
+      "split": "test",
+      "query": "make the results of a SQL query update live in the browser as rows change",
+      "relevant": [
+        "github:1138578572:skills/neon-realtime"
+      ]
+    },
+    {
+      "id": "held4-29",
+      "area": "redis",
+      "split": "test",
+      "query": "should I keep a leaderboard in a sorted set or a hash, choosing the redis data structure",
+      "relevant": [
+        "github:1144967207:skills/redis-core"
+      ]
+    },
+    {
+      "id": "held4-30",
+      "area": "finance",
+      "split": "test",
+      "query": "compare a 15 year fixed mortgage with an adjustable rate one for a first home",
+      "relevant": []
+    },
+    {
+      "id": "held4-31",
+      "area": "redis",
+      "split": "test",
+      "query": "redis connection pool runs out under load, how should I tune the client",
+      "relevant": [
+        "github:1144967207:skills/redis-connections"
+      ]
+    },
+    {
+      "id": "held4-32",
+      "area": "redis",
+      "split": "test",
+      "query": "cut our LLM API bill by caching answers to near-duplicate prompts in redis",
+      "relevant": [
+        "github:1144967207:skills/redis-semantic-cache"
+      ]
+    },
+    {
+      "id": "held4-33",
+      "area": "parenting",
+      "split": "test",
+      "query": "practical tips to get my toddler to share toys without a meltdown",
+      "relevant": []
+    },
+    {
+      "id": "held4-34",
+      "area": "redis",
+      "split": "test",
+      "query": "multi-key commands fail on our redis cluster, how do hash tags help here",
+      "relevant": [
+        "github:1144967207:skills/redis-clustering"
+      ]
+    },
+    {
+      "id": "held4-35",
+      "area": "agents",
+      "split": "test",
+      "query": "give my existing langgraph agent long-term memory so it remembers each user between sessions",
+      "relevant": [
+        "github:1144967207:skills/add-agent-memory"
+      ]
+    },
+    {
+      "id": "held4-36",
+      "area": "music",
+      "split": "test",
+      "query": "make a six week practice plan for learning jazz piano chords as a total beginner",
+      "relevant": []
+    },
+    {
+      "id": "held4-37",
+      "area": "database",
+      "split": "test",
+      "query": "modeling a blog with comments in mongodb, should comments be embedded or referenced",
+      "relevant": [
+        "github:1167755544:skills/mongodb-schema-design"
+      ]
+    },
+    {
+      "id": "held4-38",
+      "area": "database",
+      "split": "test",
+      "query": "a mongo find query is doing a collection scan according to explain, make it fast",
+      "relevant": [
+        "github:1167755544:skills/mongodb-query-optimizer"
+      ]
+    },
+    {
+      "id": "held4-39",
+      "area": "health",
+      "split": "test",
+      "query": "what sleep routine helps when I am switching to night shifts at the hospital",
+      "relevant": []
+    },
+    {
+      "id": "held4-40",
+      "area": "database",
+      "split": "test",
+      "query": "let me ask questions of my Atlas data in plain English and get read-only queries back",
+      "relevant": [
+        "github:1167755544:skills/mongodb-natural-language-querying"
+      ]
+    },
+    {
+      "id": "held4-41",
+      "area": "database",
+      "split": "test",
+      "query": "add vector search and autocomplete to our Atlas collection for product lookup",
+      "relevant": [
+        "github:1167755544:skills/mongodb-search-and-ai"
+      ]
+    },
+    {
+      "id": "held4-42",
+      "area": "translation",
+      "split": "test",
+      "query": "translate this short Japanese haiku into English and keep the seasonal word",
+      "relevant": []
+    },
+    {
+      "id": "held4-43",
+      "area": "payments",
+      "split": "test",
+      "query": "we are starting Stripe for a SaaS with subscriptions and invoices, which products should we pick",
+      "relevant": [
+        "github:886826524:skills/stripe-implementation-planner"
+      ]
+    },
+    {
+      "id": "held4-44",
+      "area": "payments",
+      "split": "test",
+      "query": "marketplace sellers are onboarding, what verification details do connected accounts have to provide",
+      "relevant": [
+        "github:886826524:skills/connect-required-verification-information"
+      ]
+    },
+    {
+      "id": "held4-45",
+      "area": "home repair",
+      "split": "test",
+      "query": "the plumber says my water heater needs a new anode rod, is that normal",
+      "relevant": []
+    },
+    {
+      "id": "held4-46",
+      "area": "payments",
+      "split": "test",
+      "query": "build a small extension that shows up inside the Stripe dashboard using their apps SDK",
+      "relevant": [
+        "github:886826524:skills/stripe-apps"
+      ]
+    },
+    {
+      "id": "held4-47",
+      "area": "cloudflare",
+      "split": "test",
+      "query": "I need something to coordinate a multiplayer room across Workers requests with persistent state",
+      "relevant": [
+        "github:1113922795:skills/durable-objects"
+      ]
+    },
+    {
+      "id": "held4-48",
+      "area": "pets",
+      "split": "test",
+      "query": "which dog breed suits a small apartment with two young kids at home",
+      "relevant": []
+    },
+    {
+      "id": "held4-49",
+      "area": "cloudflare",
+      "split": "test",
+      "query": "run my worker locally with wrangler dev, bindings for KV and D1 are not working",
+      "relevant": [
+        "github:1113922795:skills/workers-development"
+      ]
+    },
+    {
+      "id": "held4-50",
+      "area": "cloudflare",
+      "split": "test",
+      "query": "my deployed worker shows CPU spikes and memory growth, profile where the time goes",
+      "relevant": [
+        "github:1113922795:skills/workers-profiling"
+      ]
+    },
+    {
+      "id": "held4-51",
+      "area": "crafts",
+      "split": "test",
+      "query": "give me a beginner garter stitch scarf pattern with simple instructions to knit",
+      "relevant": []
+    },
+    {
+      "id": "held4-52",
+      "area": "security",
+      "split": "test",
+      "query": "add bot protection to our signup form, the captcha keeps annoying real users",
+      "relevant": [
+        "github:1113922795:skills/turnstile-spin"
+      ]
+    },
+    {
+      "id": "held4-53",
+      "area": "web",
+      "split": "test",
+      "query": "our largest contentful paint is about four seconds on phones, audit why the page loads slowly",
+      "relevant": [
+        "github:1113922795:skills/web-perf"
+      ]
+    },
+    {
+      "id": "held4-54",
+      "area": "health",
+      "split": "test",
+      "query": "what supplements could interact with the blood thinner my father takes",
+      "relevant": []
+    },
+    {
+      "id": "held4-55",
+      "area": "observability",
+      "split": "test",
+      "query": "set up SLO burn rate alerts and alerting rules in Grafana Cloud for our API",
+      "relevant": [
+        "github:1184377378:skills/grafana-core/alerting-irm"
+      ]
+    },
+    {
+      "id": "held4-56",
+      "area": "testing",
+      "split": "test",
+      "query": "write a load test script that ramps up virtual users gradually against our REST endpoints",
+      "relevant": [
+        "github:1184377378:skills/grafana-k6/k6"
+      ]
+    },
+    {
+      "id": "held4-57",
+      "area": "gardening",
+      "split": "test",
+      "query": "plan a vegetable garden layout for a four by eight foot raised bed",
+      "relevant": []
+    },
+    {
+      "id": "held4-58",
+      "area": "observability",
+      "split": "test",
+      "query": "instrument our node service with OpenTelemetry so traces reach our collector",
+      "relevant": [
+        "github:1184377378:skills/grafana-core/opentelemetry"
+      ]
+    },
+    {
+      "id": "held4-59",
+      "area": "data",
+      "split": "test",
+      "query": "mock upstream input rows and check the expected output of a dbt model with a unit test",
+      "relevant": [
+        "github:1130059064:skills/dbt/skills/adding-dbt-unit-test"
+      ]
+    },
+    {
+      "id": "held4-60",
+      "area": "fitness",
+      "split": "test",
+      "query": "what is a good marathon training plan for a first race in sixteen weeks",
+      "relevant": []
+    },
+    {
+      "id": "held4-61",
+      "area": "data",
+      "split": "test",
+      "query": "our dbt Cloud job failed overnight, go through the run logs and tell me the cause",
+      "relevant": [
+        "github:1130059064:skills/dbt/skills/troubleshooting-dbt-job-errors"
+      ]
+    },
+    {
+      "id": "held4-62",
+      "area": "data",
+      "split": "test",
+      "query": "renaming a column in a dbt model other teams depend on, what downstream things will break",
+      "relevant": [
+        "github:1130059064:skills/dbt/skills/working-with-dbt-mesh"
+      ]
+    },
+    {
+      "id": "held4-63",
+      "area": "cleaning",
+      "split": "test",
+      "query": "how do I get a red wine stain out of a linen tablecloth",
+      "relevant": []
+    },
+    {
+      "id": "held4-64",
+      "area": "data",
+      "split": "test",
+      "query": "query a folder of parquet files with plain SQL without standing up a database server",
+      "relevant": [
+        "github:1177695121:skills/query"
+      ]
+    },
+    {
+      "id": "held4-65",
+      "area": "data",
+      "split": "test",
+      "query": "turn an Excel export into a parquet file so the analytics job can read it",
+      "relevant": [
+        "github:1177695121:skills/convert-file"
+      ]
+    },
+    {
+      "id": "held4-66",
+      "area": "outdoors",
+      "split": "test",
+      "query": "recommend a trail running shoe for wet rocky terrain in the Pacific Northwest",
+      "relevant": []
+    },
+    {
+      "id": "held4-67",
+      "area": "data",
+      "split": "test",
+      "query": "design a ClickHouse table for billions of event rows, picking the primary key and column types",
+      "relevant": [
+        "github:1135104451:skills/clickhouse-best-practices"
+      ]
+    },
+    {
+      "id": "held4-68",
+      "area": "data",
+      "split": "test",
+      "query": "inserts with the clickhouse node client keep timing out in production, help me debug",
+      "relevant": [
+        "github:1135104451:skills/clickhouse-js-node-troubleshooting"
+      ]
+    },
+    {
+      "id": "held4-69",
+      "area": "sports",
+      "split": "test",
+      "query": "explain the leg before wicket rule in cricket with a simple example",
+      "relevant": []
+    },
+    {
+      "id": "held4-70",
+      "area": "database",
+      "split": "test",
+      "query": "set up row level security policies and auth for my supabase project from scratch",
+      "relevant": [
+        "github:1135501937:skills/supabase"
+      ]
+    },
+    {
+      "id": "held4-71",
+      "area": "database",
+      "split": "test",
+      "query": "which indexes should a busy Postgres table behind my app get, and why are queries slow",
+      "relevant": [
+        "github:1135501937:skills/supabase-postgres-best-practices"
+      ]
+    },
+    {
+      "id": "held4-72",
+      "area": "health",
+      "split": "test",
+      "query": "physical therapy exercises for a rotator cuff strain that are safe to do at home",
+      "relevant": []
+    },
+    {
+      "id": "held4-73",
+      "area": "runtimes",
+      "split": "test",
+      "query": "moving our Express app from Node to Deno, how do the npm dependencies behave",
+      "relevant": [
+        "github:1140026923:skills/migrate-to-deno"
+      ]
+    },
+    {
+      "id": "held4-74",
+      "area": "ai",
+      "split": "test",
+      "query": "real-time voice streaming with the Gemini live API for a bidirectional audio app",
+      "relevant": [
+        "github:1151113612:skills/gemini-live-api-dev"
+      ]
+    },
+    {
+      "id": "held4-75",
+      "area": "business",
+      "split": "test",
+      "query": "what permits do I need to open a small bakery in my city",
+      "relevant": []
+    },
+    {
+      "id": "held4-76",
+      "area": "ml",
+      "split": "test",
+      "query": "fine-tune a sentence embedding model on pairs of similar questions to improve retrieval",
+      "relevant": [
+        "github:1102903896:skills/train-sentence-transformers"
+      ]
+    },
+    {
+      "id": "held4-77",
+      "area": "notes",
+      "split": "test",
+      "query": "extract clean markdown from a messy web article so I can drop it into my notes vault",
+      "relevant": [
+        "github:1126947080:plugins/obsidian/skills/defuddle"
+      ]
+    },
+    {
+      "id": "held4-78",
+      "area": "personal",
+      "split": "test",
+      "query": "help me write a eulogy for my grandmother who loved gardening and old jazz",
+      "relevant": []
+    },
+    {
+      "id": "held4-79",
+      "area": "notes",
+      "split": "test",
+      "query": "draw a canvas in obsidian that maps out the links between my project notes",
+      "relevant": [
+        "github:1126947080:plugins/obsidian/skills/json-canvas"
+      ]
+    },
+    {
+      "id": "held4-80",
+      "area": "process",
+      "split": "test",
+      "query": "before I touch any code I want a written step-by-step plan for this feature",
+      "relevant": [
+        "github:1073224795:skills/writing-plans"
+      ]
+    },
+    {
+      "id": "held4-81",
+      "area": "home repair",
+      "split": "test",
+      "query": "how to bleed a radiator in an old flat before winter starts",
+      "relevant": []
+    },
+    {
+      "id": "held4-82",
+      "area": "process",
+      "split": "test",
+      "query": "a test is failing and I cannot see why, I need a root cause approach not guesses",
+      "relevant": [
+        "github:1073224795:skills/systematic-debugging"
+      ]
+    },
+    {
+      "id": "held4-83",
+      "area": "testing",
+      "split": "test",
+      "query": "write a failing test first for this bug, then fix it",
+      "relevant": [
+        "github:1158722119:skills/test-driven-development"
+      ]
+    },
+    {
+      "id": "held4-84",
+      "area": "cooking",
+      "split": "test",
+      "query": "what is the best way to store fresh basil so it lasts about a week",
+      "relevant": []
+    },
+    {
+      "id": "held4-85",
+      "area": "process",
+      "split": "test",
+      "query": "poke holes in my plan before I commit to it, ask me the hard questions",
+      "relevant": [
+        "github:1148788086:skills/productivity/grill-me"
+      ]
+    },
+    {
+      "id": "held4-86",
+      "area": "process",
+      "split": "test",
+      "query": "sort these incoming GitHub issues into triage categories and states for the maintainers",
+      "relevant": [
+        "github:1148788086:skills/engineering/triage"
+      ]
+    },
+    {
+      "id": "held4-87",
+      "area": "tools",
+      "split": "test",
+      "query": "compare two cordless drills for installing closet shelves in a rental",
+      "relevant": []
+    },
+    {
+      "id": "held4-88",
+      "area": "security",
+      "split": "test",
+      "query": "threat model our new file upload feature before we launch it to customers next week",
+      "relevant": [
+        "github:1103643573:skills/.curated/security-threat-model"
+      ]
+    },
+    {
+      "id": "held4-89",
+      "area": "docs",
+      "split": "test",
+      "query": "pull the tables out of this PDF report and put them into a spreadsheet I can filter",
+      "relevant": [
+        "github:1061953414:skills/pdf"
+      ]
+    },
+    {
+      "id": "held4-90",
+      "area": "gardening",
+      "split": "test",
+      "query": "when should I fertilize a lawn in Ohio, and what product type to use",
+      "relevant": []
+    }
+  ]
+}

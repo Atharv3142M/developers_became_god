@@ -76,6 +76,7 @@ test('the task set is balanced, and every expected skill is in the demo catalog'
 const FROZEN: Record<string, string> = {
   test: '2976d4e85d0a37a2de54ec45bd5fdb6ffb6da6887a28bb3ac788ad364ad0e51a',
   'held-out-2': '09231bebf9cf42d922da07c33af1b676bd45e390f2246d990f25848d67524888',
+  'held-out-3': 'cf69c7265447432001f2785d74d0db0fcdf9eba7bac67a421c741d518d2ed5ee',
 };
 
 test('the held-out tasks are the frozen ones', async () => {
