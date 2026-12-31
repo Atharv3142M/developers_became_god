@@ -544,3 +544,13 @@ td > ul.plain { margin: 0; }
 .agents-table td:nth-child(n+2) { color: var(--quiet); }
 .pack-name { margin: 0; font-weight: 650; font-size: 1.05rem; }
 .pack-meta { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--quiet); }
+
+/* Narrow phones: the dependency graph stacks vertically with full-width boxes */
+@media (max-width: 30rem) {
+  .passport .stack-low { padding-left: 0.6rem; }
+  .passport .stack-low li { width: 100%; font-size: 0.85rem; }
+  .passport .stack-low li::before { display: none; }
+  .passport .stack-low li.stack-open { display: block; }
+  .passport .stack-low li.stack-open span { display: block; margin-top: 0.2rem; }
+  .passport .stack-top::after { display: none; }
+}
