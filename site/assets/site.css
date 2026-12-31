@@ -453,3 +453,4 @@ td > ul.plain { margin: 0; }
 
 /* Home: headings inside a band sit clear of the text above them */
 .band .split > div > h2:not(:first-child) { margin-top: 2rem; }
+/* ci skip-path test, closed without merge */
