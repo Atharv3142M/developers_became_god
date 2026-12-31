@@ -5,7 +5,11 @@ const buttons = document.querySelectorAll('[data-theme-button]');
 const THEMES = ['system', 'light', 'dark'];
 
 function showTheme() {
-  for (const button of buttons) button.textContent = `Theme: ${root.dataset.theme ?? 'system'}`;
+  for (const button of buttons) {
+    const label = `Theme: ${root.dataset.theme ?? 'system'}`;
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  }
 }
 
 for (const button of buttons) button.addEventListener('click', () => {
@@ -56,6 +60,8 @@ document.addEventListener('click', async (event) => {
 for (const time of document.querySelectorAll('time[data-age]')) {
   const days = Math.floor((Date.now() - Date.parse(time.dateTime)) / 86_400_000);
   if (days >= 0) time.append(` (${days === 0 ? 'today' : days === 1 ? 'yesterday' : days < 60 ? `${days} days ago` : `${Math.floor(days / 30.4)} months ago`})`);
+  // A check older than 14 days may miss newer versions. Judged here, against today's date, so an old build never looks current.
+  if (time.dataset.age === 'check' && days > 14) time.parentElement?.append(' Newer versions may exist that were not checked.');
 }
 
 const menu = document.querySelector('.menu');

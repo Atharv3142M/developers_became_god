@@ -48,6 +48,9 @@ export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img
 /** The logo: one block standing on two others. */
 export const mark = html`<svg class="mark" viewBox="0 0 40 40" width="32" height="32" aria-hidden="true" focusable="false"><rect class="mark-ground" width="40" height="40" rx="7"/><rect class="mark-top" x="14" y="7.2" width="12" height="12" rx="2.2"/><path class="mark-check" d="M17.5 13.4l1.9 1.9 3.3-3.9"/><rect class="mark-low" x="7.9" y="21.9" width="9.8" height="9.8" rx="1.2"/><rect class="mark-low" x="22.3" y="21.9" width="9.8" height="9.8" rx="1.2"/></svg>`;
 
+/** A half-filled circle: the theme control's icon. Its label is in aria-label. */
+const THEME_ICON = html`<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg>`;
+
 export function renderPage(site: Site, page: Page): string {
   const { base, model: { catalog } } = site;
   const home = page.path === '';
@@ -76,7 +79,7 @@ ${site.indexable && !page.hidden ? '' : html`<meta name="robots" content="noinde
 <meta property="og:site_name" content="DBG Skills">
 <meta property="og:title" content="${page.title}">
 <meta property="og:description" content="${clip(page.description, 200)}">
-<meta name="theme-color" content="#fdfcf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1113" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="${base}${site.assets}/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="${base}${site.assets}/favicon.png" type="image/png" sizes="64x64">
@@ -94,8 +97,8 @@ ${catalog.data === 'synthetic' ? html`<p class="notice"><strong>Synthetic data.<
 <a class="brand" href="${base}">${mark}<span>DBG Skills</span></a>
 <nav class="nav" aria-label="Main"><ul>${nav}</ul></nav>
 <button class="palette-open js-only" type="button" data-palette-open aria-keyshortcuts="Control+K Meta+K">Search <kbd>Ctrl K</kbd></button>
-<button class="theme js-only" type="button" data-theme-button>Theme: system</button>
-<details class="menu"><summary>Menu</summary><nav aria-label="Main, small screen"><ul>${nav}</ul><button class="theme js-only" type="button" data-theme-button>Theme: system</button></nav></details>
+<button class="theme js-only" type="button" data-theme-button aria-label="Theme: system" title="Theme: system">${THEME_ICON}</button>
+<details class="menu"><summary>Menu</summary><nav aria-label="Main, small screen"><ul>${nav}</ul><button class="theme js-only" type="button" data-theme-button aria-label="Theme: system" title="Theme: system">${THEME_ICON}</button></nav></details>
 </div>
 </header>
 <main id="content" tabindex="-1">
@@ -125,10 +128,10 @@ export function clip(text: string, length: number): string {
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** The date in UTC. The browser adds how long ago that was. */
-export function day(iso: string | null, { age = false } = {}): Markup {
+export function day(iso: string | null, { age = false }: { age?: boolean | 'check' } = {}): Markup {
   if (iso === null) return html`<span class="unknown">not recorded</span>`;
   const [year, month, date] = iso.slice(0, 10).split('-').map(Number);
-  return html`<time datetime="${iso}"${age ? html` data-age` : ''}>${date} ${MONTHS[month - 1]} ${year}</time>`;
+  return html`<time datetime="${iso}"${age ? html` data-age="${age === 'check' ? 'check' : 'time'}"` : ''}>${date} ${MONTHS[month - 1]} ${year}</time>`;
 }
 
 export function size(bytes: number | null): string {

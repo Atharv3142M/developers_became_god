@@ -78,7 +78,7 @@ async function layout(width, colorScheme) {
 }
 
 try {
-  await Promise.all([layout(390, 'light'), layout(768, 'dark'), layout(1280, 'light'), layout(1280, 'dark'), layout(320, 'light')]);
+  await Promise.all([layout(320, 'light'), layout(390, 'light'), layout(768, 'dark'), layout(1024, 'light'), layout(1280, 'light'), layout(1280, 'dark'), layout(1440, 'dark')]);
 
   await step('search, filters, paging, sorting and the back button', async () => {
     const { context, page, problems } = await open();

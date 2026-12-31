@@ -139,8 +139,54 @@ test('a skill with scripts or an open question is never shown as ready', () => {
     const states = rowBySlug.get(skill.slug)?.states ?? [];
     assert.equal(states.includes('plannable'), skill.attention.length === 0 && skill.scripts.length === 0, skill.slug);
     const page = text(files, `skills/${skill.slug}/index.html`);
-    assert.equal(page.includes('<h2>Nothing known stops a plan</h2>'), states.includes('plannable') && skill.versionState !== 'removed-upstream', skill.slug);
+    assert.equal(page.includes('<h3>Nothing recorded blocks a plan</h3>'), states.includes('plannable') && skill.versionState !== 'removed-upstream', skill.slug);
+    assert.doesNotMatch(page, /Something stops|something stops/, skill.slug);
   }
+});
+
+test('every skill page has the seven sections in order, and a jump link to each', () => {
+  const order = ['overview', 'installation', 'dependencies', 'security', 'versions', 'compatibility', 'provenance'];
+  for (const skill of buildModel(syntheticCatalog()).catalog.skills) {
+    const page = text(files, `skills/${skill.slug}/index.html`);
+    const at = order.map((id) => page.indexOf(`<section id="${id}"`));
+    assert.ok(at.every((position) => position >= 0), `${skill.slug} is missing a section`);
+    assert.deepEqual([...at].sort((a, b) => a - b), at, `${skill.slug} sections are out of order`);
+    for (const id of order) assert.ok(page.includes(`href="#${id}"`), `${skill.slug} has no link to ${id}`);
+  }
+});
+
+test('a scan names its scanner, its version, what it covered and the bytes it covers', () => {
+  const { catalog } = buildModel(syntheticCatalog());
+  const skill = catalog.skills.find((item) => item.security.length > 0);
+  assert.ok(skill, 'the synthetic data has a scanned skill');
+  const page = text(files, `skills/${skill.slug}/index.html`);
+  for (const report of skill.security) {
+    assert.ok(page.includes(words.PROVIDERS[report.provider]), report.provider);
+    assert.ok(page.includes(report.providerVersion ?? 'Not recorded'), `${report.provider} version`);
+  }
+  assert.ok(page.includes('Scanner version'));
+  assert.ok(page.includes('Analysis scope'));
+  assert.ok(page.includes('Hash with everything it needs'));
+  assert.ok(page.includes(skill.closureDigest?.replace('sha256:', '').slice(0, 16) ?? 'Not recorded'));
+});
+
+test('a skill that another one requires says so on its own page', () => {
+  const { catalog } = buildModel(syntheticCatalog());
+  const edges = catalog.skills.flatMap((skill) => skill.dependency.requires.map((edge) => ({ target: edge.skill, from: skill })));
+  assert.ok(edges.length > 0, 'the synthetic data has a required skill');
+  for (const { target, from } of edges) {
+    const required = catalog.skills.find((item) => item.id === target);
+    assert.ok(required, target);
+    const page = text(files, `skills/${required.slug}/index.html`);
+    assert.ok(page.includes(`href="${base}skills/${from.slug}/"`), `${required.slug} does not list ${from.slug} under Required by`);
+  }
+});
+
+test('a skill with several versions can compare any two of them, and the security page shows review and dependency risks', () => {
+  const { catalog } = buildModel(syntheticCatalog());
+  const multi = catalog.skills.find((skill) => skill.versions.length >= 3);
+  if (multi) assert.ok(text(files, `skills/${multi.slug}/index.html`).includes('Compare two versions'), multi.slug);
+  assert.ok(text(files, 'security/index.html').includes('Review, freshness and dependency risks'));
 });
 
 test('no label calls a skill safe, verified or trusted', () => {
