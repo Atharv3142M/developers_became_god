@@ -568,6 +568,20 @@ test('a file name cannot pose as another type, and printed text shows hidden cha
   assert.match(written.join(''), /x\\u\{202e\}gnp\.sh/);
 });
 
+test('a file edited after the plan was made is not overwritten when the plan is applied', async () => {
+  const { root, context, plan, install, commits } = await setup({ hosts: ['claude-code'] });
+  await install(addDebug('v1'));
+  const guide = '.claude/skills/debug/references/trace-guide.md';
+  const made = await plan({ kind: 'update', repository: REPO, ref: 'v2' });
+  assert.equal(made.status, 'ready', JSON.stringify(made.blockers));
+  assert.ok(commits.v2);
+  // The file the plan will replace has not changed yet; the user edits it between planning and applying.
+  await writeFile(join(root, guide), 'my guide, written after the plan');
+  await assert.rejects(applyPlan(context, made), (error: unknown) => error instanceof Error && /changed (after this plan was made|while dbg-skills was working)/.test(error.message));
+  assert.equal((await snapshot(root))[guide], 'my guide, written after the plan');
+  assert.equal(await readFile(join(root, '.claude/skills/debug/references/new.md'), 'utf8').catch(() => null), null, 'no part of the plan was applied');
+});
+
 test('a shared file that differs only by case from another source is refused, not overwritten', async () => {
   const { root, context, install } = await setup({ hosts: ['claude-code'] }, {
     'skills/a/SKILL.md': skill('a', 'Read [the guide](../shared/Guide.md).'),
