@@ -42,3 +42,11 @@ Caveat on the labels: with 597 skills, some "no fit" requests may have a plausib
 - **Copies.** 129 of the 597 skills have the same content digest as another skill. They are 468 distinct digests. A result counts as right when its content digest matches a right label's, not only its id. With the current limits, copy-aware scoring moves the decided answers from 86 to 89 right of 120, and no-fit answers stay at 16 of 30.
 - **Second labelling pass.** A second agent labelled the same 150 requests against the same catalog, blind to the first labels and to the ranking.
 - **Rule, fixed before reading the second pass.** A request is scored as fitting only where both passes list at least one skill. Where the passes disagree on whether anything fits, the request is set aside as contested and listed for a person to check. Each skill counts as right only if both passes list it, with copies matched by digest.
+
+## Result of the second labelling pass
+
+- The second pass was written by an AI agent that did not see the first labels or the ranking, from the same catalog and the same rules.
+- It disagreed with the first pass on 1 request about whether anything fits, and on the skills for 20 more. Of the 150 requests, 119 have a fitting skill in both passes, and 30 have none in both.
+- On the 119 agreed requests, the current limits put a right skill first in 89 (75%), answered 95, and answered 16 of the 30 that nothing fits. The counts use copy-aware matching.
+- These figures are a best case. Both passes were made the same way, so their agreement does not show the labels are right. The 20 least-agreed labels are in `docs/tuning-597-hard-labels.md` for a person to check. Nothing there has been checked by a person yet.
+- Neither idea from the earlier section helped on the tuning sets, so no new frozen set is measured. `recommend` stays experimental for 1.0.0, with the 48% result from `held-out-4` as the figure in the release notes.
