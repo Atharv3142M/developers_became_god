@@ -20,15 +20,13 @@ Updated 2026-12-30. Pull request descriptions hold the test output for each chan
 - `dbg-skills passport` with static checks (#15).
 - `dbg-skills trust`: signed approvals and revocations (#16). Nobody runs a signer.
 - An offline benchmark for finding the right skill (#17).
-
-## In review
-
-- `claude/threat-model`: the threat model, safe printing of file names and no redirects to other hosts.
-- `claude/recommend`: `dbg-skills recommend`.
-- `claude/impact-report`: `dbg-skills impact`, `dbg-skills verify` and the verify action.
-- `claude/intake`: `dbg-skills registry intake` and `withdraw`, and a faster search.
-- `claude/mcp-server`: `dbg-skills mcp`, a read-only MCP server for the local catalog.
-- `claude/portable-packages`: HTTP mode for that server, a separate plugin for a hosted catalog, a draft icon and a privacy draft.
+- A threat model, safe printing of file names and no redirects to other hosts (#19).
+- `dbg-skills recommend` (#20).
+- `dbg-skills impact`, `dbg-skills verify` and the verify action (#21).
+- `dbg-skills registry intake` and `withdraw`, and a faster search (#22).
+- `dbg-skills mcp`, a read-only MCP server for the local catalog (#23).
+- HTTP mode for that server, a separate plugin for a hosted catalog, a draft icon and a privacy draft (#24).
+- Format rules and schemas, runbooks, an offline lifecycle demo, a release check and draft release notes (#18).
 
 Older branches: `claude/project-thread-op2zvf` holds the original registry commit, which #4 keeps in its history. `claude/project-thread-l8c45t` has the same tree as the merge of #1, so nothing in it is missing from `main`.
 
@@ -40,15 +38,18 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 - Paid host runs, to compare work with and without a skill.
 - Approving a first release, including whether to publish to npm.
 - Turning on private vulnerability reporting, so `SECURITY.md` can point to it.
+- Approving the icon and the [privacy text](privacy.md), and supplying terms and a support contact, before any store submission.
 
 ## Not verified
 
 - Codex running an installed skill. That needs a signed-in Codex account. Codex does list it.
 - Either host on Windows or macOS with a skill installed by `dbg-skills`. CI covers the file operations there.
 - `npm run test:live`. It could not reach GitHub's API without hitting the anonymous rate limit. Run the **Live scan** workflow on `main`.
+- Claude Code with the local MCP server, and a tool call by Codex's model. Codex does connect and list the tools.
+- The MCP server behind a proxy or on a public address.
 - Any store submission.
 
 ## Next
 
-1. A release candidate: a check of every documented command, install tests and release notes.
+1. After the owner approves a release: set the version, run the [release checklist](release-checklist.md) and tag it. The manifests still say 0.1.0.
 2. More curated sources in `demo/sources.json`. Each needs a look at its license and content first.

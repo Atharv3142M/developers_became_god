@@ -74,6 +74,21 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --version && npm ci --ignore-scripts && npm test && npm run typecheck && npm run package
 
+  # Everything a release needs, except publishing.
+  release-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npm run release:check
+      - run: npm run demo:lifecycle
+
   # Checks the lockfile against npm's advisories. GitHub's dependency review
   # action needs the repository's dependency graph, which is off.
   audit:

@@ -50,6 +50,8 @@ dbg-skills plan Atharv3142M/developers_became_god --ref main --skill plan-projec
 dbg-skills apply plan.json
 ```
 
+`npm run demo:lifecycle` shows the whole cycle offline, in about a second, on a synthetic repository.
+
 The plan shows every file before anything is written. The lock pins exact bytes for Claude Code and Codex, `dbg-skills restore` recreates them on another machine, and `dbg-skills revert` undoes the last change. See [Install skills in a project](docs/project.md).
 
 ## Develop

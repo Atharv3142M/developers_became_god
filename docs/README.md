@@ -15,8 +15,11 @@
 | [Evaluation](evaluation.md) | How well a ranking finds the right skill, with a baseline | Works now |
 | [Recommendations](recommendations.md) | How `dbg-skills recommend` picks a skill or stays silent | Reference |
 | [MCP server](mcp.md) | Let a coding agent look things up in the local catalog | Reference |
+| [File formats](formats.md) | What you can build on, JSON Schemas, and how formats change | Reference |
+| [Runbooks](operations.md) | Running a registry, backups, releases and security reports | Reference |
 | [Privacy](privacy.md) | What leaves your computer. A draft for the owner. | Draft |
 | [Threat model](threat-model.md) | Attackers, defences and what is left open | Reference |
+| [Release notes](release-notes.md) | Text for the first release | Draft |
 | [Release checklist](release-checklist.md) | Checks before a tag, and the owner's decisions | Reference |
 | [Implementation milestones](implementation.md) | The order of work | Plan |
 | [Architecture](architecture.md) | The intended design of the full product | Plan |

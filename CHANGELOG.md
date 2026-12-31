@@ -18,6 +18,8 @@ Nothing has been released yet. Version 0.1.0 in the manifests is a preview.
 - `dbg-skills registry license` stores license evidence for ingested commits. The catalog shows it, and search can filter by license or evidence status.
 - `npm run eval:retrieval`: a benchmark of 48 tasks that measures how well a ranking finds the right skill.
 - `npm run demo`: a local registry and catalog with immutable versions, a change feed, version diffs and a read API.
+- JSON Schemas for the settings, the lock and recipes, rules for how formats change, runbooks, and an example client for the read API.
+- `npm run demo:lifecycle` runs install, restore, update and undo offline. `npm run release:check` builds everything twice and writes checksums.
 - `dbg-skills mcp`: a read-only MCP server for the local catalog, for protocol version 2026-07-28 and older clients.
 - `dbg-skills mcp --port` answers over HTTP on loopback, for a TLS proxy. No public server exists.
 - `npm run package -- --mcp-url` also makes a separate catalog plugin that points at a hosted server. The archives now hold a README and a draft icon.
