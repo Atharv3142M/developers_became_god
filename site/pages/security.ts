@@ -55,7 +55,6 @@ ${command('dbg-skills passport obra/superpowers --ref v7.1.0 --skill systematic-
 <li>No scanner runs the skill, so nobody sees what it does in practice.</li>
 <li>“Not scanned” means exactly that. It’s neither good nor bad.</li>
 <li>A result belongs to one version. A new version starts without one.</li>
-<li>Nobody checks who is behind a publisher’s GitHub account.</li>
 </ul></section>
 <section><h2>Held updates, reviews and withdrawals</h2>${feed(site, relevant)}</section>
 <section id="report"><h2>Report a problem</h2>

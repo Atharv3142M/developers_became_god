@@ -2,7 +2,7 @@
 // words, so a state has the same name everywhere.
 
 export const NEEDS = {
-  standalone: { label: 'Needs no other skill', why: 'No other skill is required, and no unexplained mention of one was found.' },
+  standalone: { label: 'None needed', why: 'No other skill is required, and no unexplained mention of one was found.' },
   'needs-siblings': { label: 'Needs other skills', why: 'It has to be installed together with other skills from the same commit.' },
   'needs-review': { label: 'Mention not reviewed', why: 'It mentions another skill, and nobody has recorded whether that skill is required. A plan stays blocked until someone does.' },
   blocked: { label: 'Blocked', why: 'DBG refuses to plan this skill by itself. Its page lists the reasons.' },

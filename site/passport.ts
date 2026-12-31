@@ -5,14 +5,15 @@
 
 import type { CatalogSkill } from '../src/catalog/types.ts';
 import { html, sitePath, type Markup } from './client/html.js';
+import { OVERALL, dependencyLabel } from './client/status.js';
 import { HOSTS, LICENSE, NEEDS, REVIEW, SCAN, VERSION } from './client/words.js';
 import { isExpired, isHeld, scanKey } from './model.ts';
 import { commitLink, refName, sourceOf, type Site } from './ui.ts';
 
-/** good: a check passed. attention: a person has to look. bad: a real finding or blocker. unknown: nothing was recorded. */
-export type Tone = 'good' | 'attention' | 'bad' | 'unknown';
+/** good: a check passed. attention: a person has to look. bad: a real finding or blocker. unknown: nothing was recorded. info: a plain fact. */
+export type Tone = 'good' | 'attention' | 'bad' | 'unknown' | 'info' | 'neutral';
 
-const GLYPH: Record<Tone, string> = { good: '✓', attention: '!', bad: '✕', unknown: '–' };
+const GLYPH: Record<Tone, string> = { good: '✓', attention: '!', bad: '✕', unknown: '–', info: '', neutral: '·' };
 
 interface Check {
   label: string;
@@ -22,43 +23,31 @@ interface Check {
   detail?: Markup;
 }
 
-/** Installation readiness in plain words, with the one thing to do next. */
-export function readiness(skill: CatalogSkill, scan: ReturnType<typeof scanKey> = 'none'): { label: string; reason: string; next: string; tone: Tone; held: boolean } {
+export type Overall = keyof typeof OVERALL;
+
+/** The one verdict: No known blocker, Needs review, or Blocked, with the reason and the next step. */
+export function readiness(skill: CatalogSkill, scan: ReturnType<typeof scanKey> = 'none'): { key: Overall; label: string; reason: string; next: string; tone: Tone } {
+  const verdict = (key: Overall, reason: string, next: string) => ({ key, label: OVERALL[key].label, reason, next, tone: OVERALL[key].tone as Tone });
   if (skill.versionState === 'removed-upstream') {
-    return { label: 'Removed upstream', reason: 'The newest complete read of the source no longer has this skill.', next: 'Choose another version or source.', tone: 'attention', held: true };
+    return verdict('blocked', 'The newest complete read of the source no longer has this skill.', 'Choose another version or source.');
   }
-  if (scan === 'blocked') {
-    return { label: 'Blocked by scan findings', reason: SCAN.blocked.why, next: 'Read the findings on the skill page. DBG will not plan this version.', tone: 'bad', held: true };
-  }
-  if (skill.dependency.status === 'blocked') {
-    return { label: 'Blocked', reason: NEEDS.blocked.why, next: 'See the reasons on the skill page.', tone: 'bad', held: true };
-  }
+  if (scan === 'blocked') return verdict('blocked', SCAN.blocked.why, 'Read the findings on the skill page. DBG will not plan this version.');
+  if (skill.dependency.status === 'blocked') return verdict('blocked', NEEDS.blocked.why, 'See the reasons on the skill page.');
   if (skill.attention.length === 0 && skill.scripts.length > 0) {
-    return { label: 'Scripts need your approval', reason: 'The skill ships scripts, and the installer refuses them until a project allows it.', next: 'Read the scripts, then set "allowPrivileged": true in dbg-skills.json.', tone: 'attention', held: true };
+    return verdict('needs-review', 'It ships scripts, and the installer refuses them until a project allows it.', 'Read the scripts, then set "allowPrivileged": true in dbg-skills.json.');
   }
   if (isHeld(skill)) {
-    const open = skill.dependency.unresolved.length > 0;
-    return {
-      label: open ? 'Held: a mention is not reviewed' : 'Held: something is unresolved',
-      reason: open ? NEEDS['needs-review'].why : 'Something recorded for this version stops a plan.',
-      next: open ? 'Review the skills it mentions.' : 'See the reasons on the skill page.',
-      tone: 'attention',
-      held: true,
-    };
+    return skill.dependency.unresolved.length > 0
+      ? verdict('needs-review', NEEDS['needs-review'].why, 'Review the skills it mentions.')
+      : verdict('needs-review', 'Something recorded for this version needs a person.', 'See the reasons on the skill page.');
   }
-  return {
-    label: 'Ready to plan',
-    reason: 'Nothing recorded stops a plan. That is not a guarantee of safety.',
-    next: 'Run the plan command. It writes only plan.json.',
-    tone: 'good',
-    held: false,
-  };
+  return verdict('no-known-blocker', OVERALL['no-known-blocker'].why, 'Run the plan command. It writes only plan.json.');
 }
 
 function dependencyCheck(skill: CatalogSkill): Check {
   const state = NEEDS[skill.dependency.status];
   const tone: Tone = skill.dependency.status === 'standalone' ? 'good' : skill.dependency.status === 'blocked' ? 'bad' : 'attention';
-  return { label: 'Dependencies', tone, word: state.label, why: state.why };
+  return { label: 'Dependencies', tone, word: dependencyLabel(skill.dependency.status, skill.dependency.requires.length), why: state.why };
 }
 
 function securityCheck(site: Site, skill: CatalogSkill): Check {
@@ -99,13 +88,17 @@ function historyCheck(skill: CatalogSkill): Check {
   const count = skill.versions.length;
   return {
     label: 'History',
-    tone: 'unknown',
+    tone: 'info',
     word: `${count} recorded version${count === 1 ? '' : 's'}`,
     why: skill.versionState === 'current' ? 'This is the version the followed source had when it was last checked.' : VERSION[skill.versionState].why,
   };
 }
 
 function mark(tone: Tone): Markup {
+  return GLYPH[tone] === '' ? html`` : html`<span class="pp-mark pp-mark--${tone}" aria-hidden="true">${GLYPH[tone]}</span>`;
+}
+
+function verdictMark(tone: Tone): Markup {
   return html`<span class="pp-mark pp-mark--${tone}" aria-hidden="true">${GLYPH[tone]}</span>`;
 }
 
@@ -144,7 +137,7 @@ export function passport(site: Site, skill: CatalogSkill, { compact = false }: {
   const id = compact ? 'passport-compact' : 'passport-full';
   return html`<section class="passport${compact ? ' passport--compact' : ''}" aria-labelledby="${id}">
 <div class="pp-verdict pp-verdict--${ready.tone}">
-<p class="pp-verdict-line">${mark(ready.tone)} <strong id="${id}">${ready.label}</strong></p>
+<p class="pp-verdict-line">${verdictMark(ready.tone)} <strong id="${id}">${ready.label}</strong></p>
 <p class="pp-reason">${ready.reason}</p>
 <p class="pp-next"><span>Next</span> ${ready.next}</p>
 </div>
