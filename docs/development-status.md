@@ -60,4 +60,4 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 ## Next
 
 1. Publish v1.0.0-rc.1 as a GitHub pre-release. CI passed on its commit, `3c05013`.
-2. Toward 1.0.0: a public catalog website, which lives on the branch `Website`, more curated sources, saved security reports in plans, and more host tests. The suggestions miss the goal of 70% right first. That stays a known limit for 1.0.0.
+2. Toward 1.0.0: a public catalog website, which lives on the branch `website`, more curated sources, saved security reports in plans, and more host tests. The suggestions miss the goal of 70% right first. That stays a known limit for 1.0.0.

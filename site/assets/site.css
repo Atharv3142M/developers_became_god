@@ -471,10 +471,14 @@ td > ul.plain { margin: 0; }
 .tray a { font-weight: 700; }
 .tray button { background: var(--page); border: 1px solid var(--edge); border-radius: 6px; padding: 0.25rem 0.65rem; font: inherit; color: var(--text); }
 .pick { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 24px; font-size: 0.9rem; cursor: pointer; }
-.pick input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--text); }
+.pick input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--text); }
 
 /* Row actions stay on one line each, so words never break mid-word */
-.skill { grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 13.5rem) minmax(0, 20rem); }
+@media (min-width: 900px) { .skill { grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 13.5rem) minmax(0, 20rem); } }
 .skill-links { flex-wrap: wrap; }
 .skill-links a { white-space: nowrap; }
 .skill-links .copy { margin: 0; white-space: nowrap; padding: 0.15rem 0.55rem; }
+
+/* Browse by topic is a native disclosure: open on wide screens, folded on phones */
+.browse-topics > summary { cursor: pointer; font-size: 1.1rem; font-weight: 700; margin: 0 0 0.4rem; list-style-position: inside; }
+.browse-topics > summary:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }

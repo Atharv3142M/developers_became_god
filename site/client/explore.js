@@ -49,7 +49,6 @@ input.setAttribute('aria-expanded', 'false');
 
 const browse = document.createElement('section');
 browse.className = 'browse';
-browse.setAttribute('aria-labelledby', 'browse-title');
 browse.hidden = true;
 results.before(browse);
 
@@ -181,7 +180,9 @@ function renderBrowse() {
   const sections = [...groups]
     .filter(([, list]) => list.length > 0)
     .map(([name, list]) => html`<div class="topic-group"><h3>${name}</h3><ul class="topic-chips">${list.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(chip)}</ul></div>`);
-  put(browse, html`<h2 id="browse-title">Browse by topic</h2>${sections}`);
+  put(browse, html`<details class="browse-topics" open><summary>Browse by topic</summary>${sections}</details>`);
+  // On a phone the topics start folded, so the results are on the first screen.
+  if (window.matchMedia('(max-width: 899px)').matches) browse.querySelector('details').open = false;
 }
 
 browse.addEventListener('click', (event) => {
