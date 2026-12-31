@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { MARKER, serveSite, writeSite } from '../scripts/build-site.ts';
 import { buildSite, CHUNK, weigh, type Files } from '../site/build.ts';
 import { githubUrl, html } from '../site/client/html.js';
-import { decode, parseState, search, terms, toParams, type IndexMeta, type IndexRow } from '../site/client/search.js';
+import { decode, near, parseState, search, suggest, terms, toParams, typos, type IndexMeta, type IndexRow } from '../site/client/search.js';
 import * as words from '../site/client/words.js';
 import { buildModel, planCommand, readCatalog, scanKey } from '../site/model.ts';
 import { COMMANDS } from '../site/pages/text.ts';
@@ -199,6 +199,37 @@ test('search finds, filters, sorts and pages, and its state survives the address
   assert.equal(search(rows, { ...parseState(new URLSearchParams('page=999')) }, 10).page, Math.ceil(rows.length / 10));
   for (const query of ['q=plan&topic=planning&needs=blocked&sort=name&page=2', 'license=MIT', '']) assert.equal(toParams(parseState(new URLSearchParams(query))).toString(), query);
   assert.equal(toParams(parseState(new URLSearchParams('sort=__proto__&page=-1&constructor=x'))).toString(), '');
+});
+
+test('a typo in a long word still finds the skill, and a short word must be exact', () => {
+  const { rows } = buildModel(syntheticCatalog());
+  const words = (row: { name: string }) => row.name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const named = rows.find((row) => words(row).some((part) => part.length >= 6 && !part.endsWith('s')));
+  assert.ok(named, 'the fixture has a name to misspell');
+  const word = words(named).find((part) => part.length >= 6 && !part.endsWith('s')) as string;
+  const typo = word.slice(0, 2) + word.slice(3);
+  const found = search(rows, parseState(new URLSearchParams({ q: typo }))).items.map((row) => row.slug);
+  assert.ok(found.includes(named.slug), `${typo} should find ${named.slug}`);
+  assert.equal(typos('ci'), 0);
+  assert.equal(typos('trace'), 1);
+  assert.equal(typos('deployment'), 2);
+  assert.equal(near('debug', 'dbg', 1), false);
+  assert.equal(near('plannning', 'planning', 1), true);
+  assert.equal(near('planning', 'plan', 1), false);
+  // A typo does not outrank an exact name match.
+  const exact = search(rows, parseState(new URLSearchParams({ q: word }))).items[0];
+  assert.equal(exact.slug, named.slug);
+});
+
+test('suggestions name the best skills and topics for what was typed so far', () => {
+  const { rows } = buildModel(syntheticCatalog());
+  assert.deepEqual(suggest(rows, '  '), { skills: [], topics: [] });
+  assert.deepEqual(suggest(rows, '!!'), { skills: [], topics: [] });
+  const found = suggest(rows, 'trace a failure');
+  assert.equal(found.skills[0].name, 'trace-a-failure');
+  assert.ok(found.skills.length <= 6);
+  for (const topic of found.topics) assert.ok(rows.some((row) => row.topics.includes(topic)));
+  assert.ok(suggest(rows, 'debugging').skills.length > 0);
 });
 
 test('a large index is split, stays complete and stays small', async () => {

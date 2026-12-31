@@ -95,7 +95,31 @@ export function terms(query) {
   return [...found];
 }
 
-/** 0 when a term is missing. A name counts most, then topics, then the description. */
+/** How many edits a term may be off and still count as a typo. Short words must be exact. */
+export function typos(term) {
+  if (term.length >= 8) return 2;
+  return term.length >= 5 ? 1 : 0;
+}
+
+/** Levenshtein distance is at most `max`: insertions, deletions and changes, each one edit. */
+export function near(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let previous = Array.from({ length: b.length + 1 }, (_, at) => at);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    let least = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
+      least = Math.min(least, current[j]);
+    }
+    if (least > max) return false;
+    previous = current;
+  }
+  return previous[b.length] <= max;
+}
+
+/** 0 when a term is missing. A name counts most, then topics, then the description. A typo in a name still counts, for less. */
 export function score(row, wanted) {
   let total = 0;
   for (const term of wanted) {
@@ -105,6 +129,7 @@ export function score(row, wanted) {
     if (row.text.parts.includes(term)) points = 12;
     else if (row.text.parts.some((part) => part.startsWith(term))) points = 9;
     else if (term.length > 2 && row.text.name.includes(term)) points = 5;
+    else if (row.text.parts.some((part) => near(part, term, typos(term)))) points = 3;
     if (row.text.topics.includes(start)) points += 4;
     if (row.text.description.includes(start)) points += 3;
     if (row.text.from.includes(start)) points += 2;
@@ -144,6 +169,28 @@ export function toParams(state) {
   if (state.sort !== (terms(state.q).length > 0 ? 'relevance' : 'changed')) params.set('sort', state.sort);
   if (state.page > 1) params.set('page', String(state.page));
   return params;
+}
+
+/**
+ * Suggestions for the search box: the best skills for the words typed so far,
+ * and topics that contain one of them. Uses the same matching as the results.
+ */
+export function suggest(rows, query, { skills = 6, topics = 4 } = {}) {
+  const wanted = terms(query.slice(0, MAX_QUERY));
+  if (wanted.length === 0) return { skills: [], topics: [] };
+  const best = rows
+    .map((row) => ({ row, points: score(row, wanted) }))
+    .filter((item) => item.points > 0)
+    .sort((a, b) => b.points - a.points || byName(a.row, b.row));
+  const found = new Set();
+  for (const { row } of best) for (const topic of row.topics) {
+    const words = topic.toLowerCase();
+    if (wanted.some((term) => words.includes(term) || near(words, term, typos(term)))) found.add(topic);
+  }
+  return {
+    skills: best.slice(0, skills).map((item) => item.row),
+    topics: [...found].sort(byText).slice(0, topics),
+  };
 }
 
 export function search(rows, state, size = PAGE_SIZE) {

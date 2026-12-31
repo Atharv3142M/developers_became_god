@@ -317,3 +317,18 @@ td > ul.plain { margin: 0; }
 @media print {
   .top, .foot, .filters, .copy, .pager { display: none; }
 }
+
+/* Command palette, opened with Ctrl or Cmd + K. The browser draws the focus ring
+   and the backdrop; these rules only set the box, the list and the states. */
+.palette { width: min(40rem, calc(100vw - 2rem)); max-height: min(34rem, calc(100vh - 3rem)); margin: 10vh auto auto; padding: 0; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--page); color: var(--text); overflow: hidden; display: flex; flex-direction: column; }
+.palette::backdrop { background: color-mix(in srgb, var(--text) 40%, transparent); }
+.palette-form { display: flex; gap: 0.5rem; padding: 0.75rem; border-bottom: 1px solid var(--line); }
+.palette-form input { flex: 1; min-width: 0; font: inherit; padding: 0.5rem 0.65rem; border: 1px solid var(--edge); border-radius: 0.35rem; background: var(--page); color: var(--text); }
+.palette-close { font: inherit; padding: 0.4rem 0.75rem; border: 1px solid var(--edge); border-radius: 0.35rem; background: transparent; color: var(--text); cursor: pointer; }
+.palette-status { margin: 0; padding: 0.4rem 0.75rem 0; font-size: 0.9rem; min-height: 1.4em; }
+.palette-list { list-style: none; margin: 0; padding: 0.25rem; overflow: auto; flex: 1; }
+.palette-item { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0.6rem; border-radius: 0.3rem; cursor: pointer; }
+.palette-item[aria-selected="true"] { background: var(--band); box-shadow: inset 3px 0 0 var(--rule); }
+.palette-label { min-width: 0; overflow-wrap: anywhere; }
+.palette-meta { flex: none; font-size: 0.9rem; }
+.palette-hint { margin: 0; padding: 0.5rem 0.75rem; border-top: 1px solid var(--line); font-size: 0.85rem; }
