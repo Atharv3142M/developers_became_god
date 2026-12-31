@@ -43,6 +43,8 @@ dbg-skills explain <owner/name> --ref <ref> --skill <name>
 
 [`passport`](docs/skill-passport.md) shows license evidence, scripts, suspicious lines and what nobody has checked. [`explain`](docs/pack-doctor.md) shows which other skills of a pack it needs, and why. Both read one commit as data and run nothing from it.
 
+[`dbg-skills security`](docs/security-scanning.md) checks a skill and everything it needs for dangerous patterns. It can also use NVIDIA SkillSpector, if you install it yourself.
+
 ## Find a skill
 
 ```sh

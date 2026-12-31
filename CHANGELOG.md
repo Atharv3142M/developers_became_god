@@ -5,6 +5,14 @@
 ## Unreleased
 
 - `dbg-skills explain`: which other skills of its pack a skill needs, why, and whether it can be installed without the rest.
+- `dbg-skills security`: static analysis of one skill and everything it needs, with NVIDIA SkillSpector 2.14.0 as an optional scanner that you install yourself. A missing, failed or partial scan never counts as a pass.
+- `dbg-skills recommend` finds the right skill about twice as often on unseen tasks: 18 of 47, before 9 of 47. It put a wrong skill first in 5 of them, as before.
+- The MCP server and the read API have limits for each caller, health checks and an orderly stop, for use behind a proxy. Every successful tool answer starts with a notice that its text is untrusted.
+- A hosting setup in `deploy/`, tried behind a TLS proxy on one machine, and `scripts/staging-check.ts` to check it. Nothing is online.
+- `node scripts/build-catalog.ts` writes the public catalog as one checked file, `dbg.catalog/v1`.
+- `dbg-skills recover` also removes a half-written lock file from the project folder.
+- `dbg-skills --version`.
+- CI installs the packed npm package on Linux, Windows and macOS, uses every command and stops it at each step of a change.
 - The README starts with installing a skill.
 
 ## 1.0.0-rc.1

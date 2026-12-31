@@ -30,6 +30,11 @@ Updated 2026-12-31. Pull request descriptions hold the test output for each chan
 - Notices, a provenance audit and version 1.0.0-rc.1 in every manifest (#25).
 - Seven installer fixes, and the shared types for a public catalog and for security reports (#26).
 - `dbg-skills explain` (#28).
+- Limits, health checks and an orderly stop for the HTTP servers (#27), and a hosting setup tried on one machine (#33).
+- `dbg-skills security`, with NVIDIA SkillSpector as an optional scanner (#31).
+- A new ranking for `dbg-skills recommend`, chosen on unseen tasks (#32).
+- The public catalog file and its strict check (#29).
+- A test that installs the npm package and uses every command, on three systems (#30).
 
 Older branches: `claude/project-thread-op2zvf` holds the original registry commit, which #4 keeps in its history. `claude/project-thread-l8c45t` has the same tree as the merge of #1, so nothing in it is missing from `main`.
 
@@ -47,11 +52,12 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 - Codex running an installed skill. That needs a signed-in Codex account. Codex does list it.
 - Either host on Windows or macOS with a skill installed by `dbg-skills`. CI covers the file operations there.
 - `npm run test:live`. It could not reach GitHub's API without hitting the anonymous rate limit. Run the **Live scan** workflow on `main`.
-- Claude Code with the local MCP server, and a tool call by Codex's model. Codex does connect and list the tools.
-- The MCP server behind a proxy or on a public address.
+- A tool call by the model in Claude Code or Codex. Both connect to the local MCP server.
+- The MCP server on a public address. It was tried behind a TLS proxy on one machine.
+- SkillSpector on Windows or macOS.
 - Any store submission.
 
 ## Next
 
 1. Publish v1.0.0-rc.1 as a GitHub pre-release. CI passed on its commit, `3c05013`.
-2. Toward 1.0.0: a public catalog website, which lives on the branch `Website`, an optional outside scanner, more curated sources, better suggestions, hosting for the MCP server and more host tests.
+2. Toward 1.0.0: a public catalog website, which lives on the branch `Website`, more curated sources, saved security reports in plans, and more host tests. The suggestions miss the goal of 70% right first. That stays a known limit for 1.0.0.

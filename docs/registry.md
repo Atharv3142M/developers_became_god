@@ -192,7 +192,7 @@ dbg-skills registry license license.json
 
 All routes are `GET` and return JSON. [`openapi.json`](openapi.json) is the machine-readable contract, and a test checks it against the server.
 
-The server has no TLS, accounts or rate limits, so it only binds to a loopback address and only answers requests addressed to one. Bad parameters get `400`, and an error body is `{"error":{"code","message"}}`. Successful answers carry an `ETag`; send it back in `If-None-Match` to get `304` when nothing changed.
+The server has no TLS and no accounts. `dbg-skills registry serve` and the demo listen on a loopback address only and answer only requests addressed to one. With a public name behind a proxy, which only the [hosting setup](hosting.md) uses, it has limits too and shows no local folders. Bad parameters get `400`, and an error body is `{"error":{"code","message"}}`. Successful answers carry an `ETag`; send it back in `If-None-Match` to get `304` when nothing changed.
 
 | Route | Returns |
 | --- | --- |
