@@ -36,7 +36,9 @@ export interface RefreshPlan {
   publish: boolean;
 }
 
-const DAY = 86_400_000;
+export const DAY = 86_400_000;
+/** Two weeks without a check makes a source stale. The catalog's freshness uses the same limit. */
+export const STALE_AFTER_DAYS = 14;
 
 export function planRefresh(input: RefreshInput): RefreshPlan {
   const previous = new Map(input.previous.sources.map((source) => [key(source.repository), source]));
