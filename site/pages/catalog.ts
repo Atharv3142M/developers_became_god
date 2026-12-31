@@ -50,6 +50,9 @@ function passportPanel(site: Site, skill: CatalogSkill, i: number, catalog: Cata
 </dl>
 ${stack(site, skill, { link: true })}
 ${command(inspect, 'Copy inspect command')}
+<details class="evidence"><summary>Evidence for this skill</summary>
+<p>Pinned to commit <code>${skill.revision.commit}</code> in ${sourceLink(site, source)}. The scan is ${SCAN[scan].label.toLowerCase()}, so DBG has no scan result to show for it. ${skill.attention.length === 0 ? 'Nothing is recorded as needing attention.' : `${skill.attention.length} open ${skill.attention.length === 1 ? 'reason is' : 'reasons are'} recorded on its page.`}</p>
+</details>
 </div>`;
 }
 
@@ -72,6 +75,7 @@ export function home(site: Site): Page {
   return {
     path: '',
     title: 'DBG Skills: see what a skill needs before you install it',
+    scripts: ['home-search.js'],
     description: `Search ${count(counts.skills, 'coding-agent skill')} from ${count(counts.sources, 'repository', 'repositories')}. Each is pinned to an exact commit, with its dependencies, license evidence and scan results.`,
     body: html`<section class="hero wide">
 <div class="hero-text">
