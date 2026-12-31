@@ -39,7 +39,7 @@ export type Change =
 
 export interface PlanContext {
   root: string;
-  cache: ContentStore;
+  cache: Pick<ContentStore, 'dir' | 'get' | 'put'>;
   provider: SourceProvider;
   /** What this user's trusted signer revoked. Null when no signer is trusted. */
   trust?: TrustState | null;
@@ -138,7 +138,8 @@ function removeSkills(lock: ProjectLock, names: string[], notes: string[]): Proj
   return { ...lock, sources, files };
 }
 
-async function resolveSource(
+/** The next lock for one source. Adds what stops it to `blockers`. Also used by explain.ts. */
+export async function resolveSource(
   context: PlanContext,
   lock: ProjectLock,
   change: Extract<Change, { kind: 'add' | 'update' }>,
