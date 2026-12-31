@@ -87,11 +87,12 @@ try {
     await page.keyboard.type('trace failure');
     await page.keyboard.press('Enter');
     await page.waitForURL(/explore\/\?q=trace/);
-    await page.waitForFunction(() => /of \d+ skills/.test(document.querySelector('[data-total]').textContent));
+    await page.waitForFunction(() => /of \d+ distinct skills/.test(document.querySelector('[data-total]').textContent));
     assert.equal(await page.locator('.skill-name a').first().textContent(), 'trace-a-failure');
 
     await page.click('[data-reset]');
     assert.equal(new URL(page.url()).search, '');
+    await page.click('details[data-more="needs"] > summary');
     const box = page.locator('input[name="needs"][value="blocked"]');
     const expected = Number(await box.locator('xpath=../span[@class="facet-n"]').textContent());
     await box.focus();
@@ -124,7 +125,7 @@ try {
     await page.waitForSelector('text=The search index didn’t load');
     await page.unroute('**/index.json');
     await page.click('[data-retry]');
-    await page.waitForSelector('text=/\\d+ of \\d+ skills/');
+    await page.waitForSelector('text=/\\d+ of \\d+ distinct skills/');
     await context.close();
   });
 

@@ -299,7 +299,7 @@ test('the freshness filter follows the visitor\'s date, not the build\'s', () =>
   for (const row of dated) assert.ok(row.states.includes('stale'), row.slug);
   const undated = old.filter((row) => row.source.checkedAt === null);
   for (const row of undated) assert.ok(row.states.includes('check-unknown') && !row.states.includes('stale'), row.slug);
-  assert.equal(search(old, parseState(new URLSearchParams('state=stale'))).total, old.length - undated.length);
+  assert.equal(search(old, parseState(new URLSearchParams('review=stale'))).total, old.length - undated.length);
 });
 
 test('a large index is split, stays complete and stays small', async () => {

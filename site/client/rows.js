@@ -4,6 +4,7 @@
 import { html, sitePath } from './html.js';
 import { SORTS, terms, toParams } from './search.js';
 import { count, licenseLabel, LICENSE, needsLabel, NEEDS, SCAN } from './words.js';
+import { OVERALL } from './status.js';
 
 const SIZE = 13;
 const EDGE = 2.5;
@@ -36,15 +37,16 @@ export function blocks({ needs, requires, unresolved, stopped }) {
   return html`<svg class="blocks" viewBox="0 0 ${WIDTH} ${2 * SIZE + GAP}" width="${WIDTH}" height="${2 * SIZE + GAP}" aria-hidden="true" focusable="false"><rect class="${tone}" x="${middle + inset}" y="${top + inset}" width="${SIZE - 2 * inset}" height="${SIZE - 2 * inset}" rx="2.6"/>${needs === 'blocked' ? html`<path class="b-bar" d="M${middle + 3.5} ${top + SIZE - 3.5}l${SIZE - 7} -${SIZE - 7}"/>` : ''}${shown.map((kind, at) => hollow(left + at * (SIZE + GAP), SIZE + GAP, kind))}${below.length > 3 ? [0, 1, 2].map((dot) => html`<rect class="b-more" x="${left + 2 * (SIZE + GAP) + 1 + dot * 4}" y="${SIZE + GAP + SIZE / 2 - 1}" width="2.5" height="2.5"/>`) : ''}</svg>`;
 }
 
-export function skillRow(row, base, { stars = false } = {}) {
+export function skillRow(row, base, { stars = false, picked = false, scanned = false } = {}) {
   const stopped = row.states.includes('attention');
+  const blocked = row.states.includes('blocked');
   const removed = row.states.includes('removed-upstream');
   const stale = row.states.includes('stale');
   const partly = row.states.includes('read-partly');
   const notes = [removed && 'Removed upstream', stale && 'Check overdue', partly && 'Read partly', row.states.includes('reviewed') && 'Reviewed by a person', row.copy > 0 && count(row.copy, 'other location', 'other locations')].filter(Boolean);
-  const tone = row.needs === 'blocked' ? ' skill--blocked' : stopped ? ' skill--held' : '';
+  const tone = blocked ? ' skill--blocked' : stopped ? ' skill--held' : '';
   // The mark is a letter, not only a colour, so the status reads without colour.
-  const mark = row.needs === 'blocked' ? html`<span class="mark-status" aria-hidden="true">×</span>` : stopped ? html`<span class="mark-status" aria-hidden="true">!</span>` : '';
+  const mark = blocked ? html`<span class="mark-status" aria-hidden="true">×</span>` : stopped ? html`<span class="mark-status" aria-hidden="true">!</span>` : '';
   return html`<li class="skill${tone}">
 <div class="skill-figure">${blocks({ needs: row.needs, requires: row.requires, unresolved: row.unresolved, stopped })}</div>
 <div class="skill-main">
@@ -52,20 +54,22 @@ export function skillRow(row, base, { stars = false } = {}) {
 <p class="skill-about">${row.description === null ? html`<span class="quiet">The publisher gave no description.</span>` : html`<bdi>${row.description}</bdi>`}</p>
 </div>
 <div class="skill-side">
-<p class="skill-status">${mark}${stopped ? html`<strong>${NEEDS[row.needs].label}</strong>` : ''}${notes.length > 0 ? html`${notes.map((note) => html`<span class="tag">${note}</span>`)}` : ''}</p>
-<p class="skill-links"><a href="${sitePath(base, 'skills', row.slug)}">Details<span class="visually-hidden"> for ${row.name}</span></a> <a href="${sitePath(base, 'compare')}?a=${encodeURIComponent(row.slug)}">Compare<span class="visually-hidden"> ${row.name}</span></a>${row.inspect === null ? '' : html` <button type="button" class="copy js-only" data-copy="${row.inspect}" aria-label="Copy inspect command for ${row.name}">Copy inspect</button>`}</p>
+<p class="skill-status">${mark}${blocked ? html`<strong>${OVERALL.blocked.label}</strong>` : stopped ? html`<strong>${OVERALL['needs-review'].label}</strong>` : ''}${notes.length > 0 ? html`${notes.map((note) => html`<span class="tag">${note}</span>`)}` : ''}</p>
 </div>
 <dl class="skill-facts">
-<div><dt>Other skills</dt><dd class="needs-${row.needs}" title="${NEEDS[row.needs].why}">${needsLabel(row.needs, row.requires)}</dd></div>
 <div><dt>License</dt><dd${Object.hasOwn(LICENSE, row.license) ? html` class="quiet" title="${LICENSE[row.license].why}"` : ''}>${licenseLabel(row.license)}</dd></div>
-<div><dt>Scan</dt><dd class="scan-${row.scan}" title="${SCAN[row.scan].why}">${SCAN[row.scan].label}</dd></div>
+${scanned || row.scan !== 'none' ? html`<div><dt>Scan</dt><dd class="scan-${row.scan}" title="${SCAN[row.scan].why}">${SCAN[row.scan].label}</dd></div>` : ''}
 </dl>
+<label class="pick"><input type="checkbox" name="compare" value="${row.slug}"${picked ? html` checked` : ''}> <span>Compare</span></label>
 </li>`;
 }
 
 /** Filter groups. The form is posted nowhere: the script reads it. */
+const OPEN_GROUPS = new Set(['topic', 'state', 'license']);
 export function facetList(facets) {
-  return html`${facets.filter((facet) => facet.values.length > 0).map((facet) => html`<fieldset><legend>${facet.label}</legend>${some(facet)}</fieldset>`)}`;
+  return html`${facets.filter((facet) => facet.values.length > 0).map((facet) => OPEN_GROUPS.has(facet.key)
+    ? html`<fieldset><legend>${facet.label}</legend>${some(facet)}</fieldset>`
+    : html`<details class="group" data-more="${facet.key}"${facet.values.some((value) => value.chosen) ? html` open` : ''}><summary>${facet.label}</summary>${some(facet)}</details>`)}`;
 }
 
 const FACET_ROWS = 8;
