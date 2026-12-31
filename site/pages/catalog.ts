@@ -68,11 +68,9 @@ function packNeeds(catalog: Catalog, pack: CatalogPack): string {
     for (const edge of skill.dependency.requires) if (!members.has(edge.skill)) outside.add(edge.skill);
     open += skill.dependency.unresolved.length;
   }
-  if (outside.size === 0 && open === 0) return 'needs nothing outside the pack';
-  const parts = [];
-  if (outside.size > 0) parts.push(`needs ${count(outside.size, 'skill')} outside the pack`);
-  if (open > 0) parts.push(`${count(open, 'mention')} not reviewed`);
-  return parts.join(', ');
+  if (outside.size === 0 && open === 0) return 'no known needs outside the pack';
+  const needs = outside.size > 0 ? `needs ${count(outside.size, 'skill')} outside the pack` : 'no known needs outside the pack';
+  return open > 0 ? `${needs}, ${count(open, 'mention')} not reviewed` : needs;
 }
 
 export function home(site: Site): Page {
