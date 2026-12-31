@@ -500,7 +500,7 @@ function validateAncestry(value: AncestryEvidence): AncestryEvidence & { id: str
     typeof value.head === 'string' &&
     SHA.test(value.head) &&
     ['ahead', 'behind', 'identical', 'diverged'].includes(value.status) &&
-    (value.via === 'github-compare' || value.via === 'fixture');
+    ['github-compare', 'git-history', 'fixture'].includes(value.via);
   if (!ok) throw new ScanError('invalid-input', `Ancestry evidence must be a valid ${ANCESTRY_SCHEMA_VERSION} document.`);
   const clean: AncestryEvidence = {
     schemaVersion: ANCESTRY_SCHEMA_VERSION,

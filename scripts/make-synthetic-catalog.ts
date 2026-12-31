@@ -15,7 +15,7 @@ import type { Catalog } from '../src/catalog/types.ts';
 import { writeCatalog } from '../src/catalog/validate.ts';
 import { FixtureProvider, textBytes } from '../src/providers/fixture.ts';
 import { Registry } from '../src/registry/store.ts';
-import { ANCESTRY_SCHEMA_VERSION } from '../src/registry/types.ts';
+import { ANCESTRY_SCHEMA_VERSION, type AncestryEvidence } from '../src/registry/types.ts';
 import { licenseEvidence, remembering } from '../src/scanner/license.ts';
 import { scanRepository } from '../src/scanner/scan.ts';
 
@@ -76,7 +76,7 @@ export async function syntheticCatalog(skills = 2_000): Promise<Catalog> {
         provider.setBranch('main', commit);
         const memory = remembering(provider);
         const scan = await scanRepository({ provider: memory, repository, ref: 'main' });
-        const ancestry = position === 0 ? null : { schemaVersion: ANCESTRY_SCHEMA_VERSION, source: id, ...(await provider.compareCommits(repo, commits[position - 1], commit)), via: 'fixture' as const };
+        const ancestry: AncestryEvidence | null = position === 0 ? null : { schemaVersion: ANCESTRY_SCHEMA_VERSION, source: id, ...(await provider.compareCommits(repo, commits[position - 1], commit)), via: 'fixture' };
         await registry.ingestScan(scan, { ancestry });
         await registry.recordLicense(await licenseEvidence(scan, memory.tree(), memory));
       }
