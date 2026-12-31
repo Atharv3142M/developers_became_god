@@ -222,8 +222,7 @@ ${command(`git clone ${REPO}\ncd developers_became_god\ngit checkout <tag or com
 <p>The code is on <a href="${REPO}">GitHub</a> under the Apache License 2.0.</p>`),
     plain('contact', 'Contact', 'How to reach the DBG project.', html`
 <p><strong>A vulnerability:</strong> <a href="${REPO}/security/advisories/new" rel="noreferrer">report it privately on GitHub</a>.</p>
-<p><strong>Anything else</strong>, including a request to take a skill or a source out: <a href="${REPO}/issues" rel="noreferrer">open an issue on GitHub</a>. Issues are public.</p>
-<p class="note"><strong>Draft.</strong> A support address has not been chosen yet.</p>`, true),
+<p><strong>Anything else</strong>, including general support and a request to take a skill or a source out: <a href="${REPO}/issues" rel="noreferrer">open an issue on GitHub Issues</a>. Issues are public, so do not put private details in them.</p>`),
     plain('privacy', 'Privacy', 'A draft of the DBG privacy text.', html`
 <p class="note"><strong>Draft.</strong> The project’s owner has not approved this text, and no lawyer has read it.</p>
 <h2>This website</h2><p>It has no accounts, ads, analytics or cookies, and loads nothing from other sites. Search runs in your browser, but the words you look for become part of the page’s address. The web host receives them when that page loads. Your choice of light or dark colours is stored in your browser.</p>
