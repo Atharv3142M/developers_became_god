@@ -2,8 +2,9 @@
 
 import { randomBytes } from 'node:crypto';
 import { mkdir, open, readFile, rename, rm } from 'node:fs/promises';
-import { hostname } from 'node:os';
-import { dirname } from 'node:path';
+import { createServer, connect, type Server } from 'node:net';
+import { hostname, tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { ScanError } from '../scanner/errors.ts';
 
 export function errno(error: unknown): string | undefined {
@@ -50,40 +51,53 @@ export interface Lock {
 }
 
 /**
- * An exclusive lock file. A lock whose process is gone from this machine is
- * replaced. Any other existing lock is refused, and the error names the file.
+ * An exclusive lock file. The owner listens on a local endpoint named in the
+ * lock, and keeps listening until it releases the lock. A contender asks that
+ * endpoint instead of the process id, because a pid can be reused. Only a
+ * definite "nobody is there" makes the lock stale: a refused connection on
+ * Unix, or a missing pipe on Windows. Any other answer keeps the lock. A lock
+ * without an endpoint, such as one from before this change, is judged by its pid.
  */
 export async function acquireLock(path: string, what: string): Promise<Lock> {
   await mkdir(dirname(path), { recursive: true });
   const token = randomBytes(12).toString('hex');
-  const body = `${JSON.stringify({ pid: process.pid, host: hostname(), token })}\n`;
-  // A lock can be released between our failed create and our read. Then there is
-  // nothing to judge, so the create is tried again instead of refusing.
-  for (let attempt = 1; attempt <= LOCK_ATTEMPTS; attempt += 1) {
-    if (await createExclusive(path, body)) return ownLock(path, body);
-    const held = await readHeld(path, what);
-    if (held === null) continue;
-    if (!(await isStale(held))) throw busy(path, what);
-    // Only one process may replace a stale lock, and only the one it judged stale.
-    const takeover = `${path}.takeover`;
-    if (!(await createExclusive(takeover, body))) throw busy(takeover, what);
-    try {
-      if ((await readHeld(path, what)) !== held) throw busy(path, what);
-      await writeFileAtomic(path, body);
-    } finally {
-      await rm(takeover, { force: true });
+  // Listening starts before the lock is visible, so no contender can see a lock without its endpoint.
+  const endpoint = await listen(endpointFor(token));
+  const body = `${JSON.stringify({ pid: process.pid, host: hostname(), token, ...(endpoint ? { endpoint: endpoint.path } : {}) })}\n`;
+  try {
+    // A lock can be released between our failed create and our read. Then there is
+    // nothing to judge, so the create is tried again instead of refusing.
+    for (let attempt = 1; attempt <= LOCK_ATTEMPTS; attempt += 1) {
+      if (await createExclusive(path, body)) return ownLock(path, body, endpoint);
+      const held = await readHeld(path, what);
+      if (held === null) continue;
+      if (!(await isStale(held))) throw busy(path, what);
+      // Only one process may replace a stale lock, and only the one it judged stale.
+      const takeover = `${path}.takeover`;
+      if (!(await createExclusive(takeover, body))) throw busy(takeover, what);
+      try {
+        if ((await readHeld(path, what)) !== held) throw busy(path, what);
+        await writeFileAtomic(path, body);
+      } finally {
+        await rm(takeover, { force: true });
+      }
+      await removeEndpointOf(held);
+      return ownLock(path, body, endpoint);
     }
-    return ownLock(path, body);
+    throw busy(path, what);
+  } catch (error) {
+    await endpoint?.close();
+    throw error;
   }
-  throw busy(path, what);
 }
 
 const LOCK_ATTEMPTS = 50;
 
-function ownLock(path: string, body: string): Lock {
+function ownLock(path: string, body: string, endpoint: Listener | null): Lock {
   return {
     async release() {
       if ((await readFile(path, 'utf8').catch(() => '')) === body) await rm(path, { force: true });
+      await endpoint?.close();
     },
   };
 }
@@ -121,6 +135,70 @@ async function createExclusive(path: string, body: string): Promise<boolean> {
   }
 }
 
+interface Listener {
+  path: string;
+  close(): Promise<void>;
+}
+
+/** The name of an owner's endpoint: a named pipe on Windows, a socket file elsewhere. */
+function endpointFor(token: string): string {
+  return process.platform === 'win32' ? `\\\\.\\pipe\\dbg-lock-${token}` : join(tmpdir(), `dbg-lock-${token}.sock`);
+}
+
+/** Starts listening. Null when the endpoint can't be made, and the lock then falls back to its pid. */
+function listen(path: string): Promise<Listener | null> {
+  return new Promise((resolve) => {
+    const server: Server = createServer((socket) => socket.destroy());
+    server.once('error', () => resolve(null));
+    server.listen(path, () => {
+      server.unref();
+      resolve({
+        path,
+        close: () =>
+          new Promise<void>((done) => {
+            server.close(() => done());
+            // Windows removes a pipe with its last handle; a socket file stays.
+            if (process.platform !== 'win32') void rm(path, { force: true }).catch(() => undefined);
+          }),
+      });
+    });
+  });
+}
+
+/** A dead owner's socket file, after its lock has been replaced. */
+async function removeEndpointOf(text: string): Promise<void> {
+  const endpoint = endpointOf(text);
+  if (endpoint && process.platform !== 'win32') await rm(endpoint, { force: true }).catch(() => undefined);
+}
+
+function endpointOf(text: string): string | null {
+  try {
+    const { endpoint } = JSON.parse(text) as { endpoint?: unknown };
+    return typeof endpoint === 'string' ? endpoint : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Asks the owner's endpoint. Only a definite "nobody is there" counts as gone. */
+function endpointGone(endpoint: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect(endpoint);
+    socket.setTimeout(5_000, () => {
+      socket.destroy();
+      resolve(false);
+    });
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(false);
+    });
+    socket.once('error', (error) => {
+      const code = errno(error);
+      resolve(process.platform === 'win32' ? code === 'ENOENT' : code === 'ECONNREFUSED');
+    });
+  });
+}
+
 async function isStale(text: string): Promise<boolean> {
   let pid: unknown;
   let host: unknown;
@@ -129,10 +207,11 @@ async function isStale(text: string): Promise<boolean> {
   } catch {
     return false;
   }
-  if (host !== hostname() || typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return false;
-  // Windows can refuse access to a process that has just exited, so that answer
-  // is asked again for a moment. A process that is alive stays alive, so it is
-  // never judged stale. Elsewhere the first answer is final.
+  if (host !== hostname()) return false;
+  const endpoint = endpointOf(text);
+  if (endpoint) return endpointGone(endpoint);
+  if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return false;
+  // Old locks without an endpoint: the pid decides, as before.
   const attempts = process.platform === 'win32' ? 20 : 1;
   for (let attempt = 1; ; attempt += 1) {
     try {

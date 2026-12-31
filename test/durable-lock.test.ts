@@ -85,3 +85,43 @@ test('on Windows a lock whose process stays refused is still not taken', async (
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const owner = fileURLToPath(new URL('./support/lock-owner.ts', import.meta.url));
+
+test('a lock whose owner died is replaced, even when its pid now belongs to a live process', async () => {
+  const dir = await folder();
+  try {
+    const path = join(dir, 'apply.lock');
+    // The owner acquires the lock and dies without releasing it.
+    assert.equal(spawnSync(process.execPath, [owner, 'exit', path]).status, 0);
+    // Make the lock name a pid that is alive right now: this test process.
+    const body = JSON.parse(await readFile(path, 'utf8'));
+    await writeFile(path, `${JSON.stringify({ ...body, pid: process.pid })}\n`);
+    const lock = await acquireLock(path, 'this project');
+    assert.notEqual(JSON.parse(await readFile(path, 'utf8')).token, body.token);
+    await lock.release();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a lock whose owner is busy in synchronous code is never taken', async () => {
+  const dir = await folder();
+  try {
+    const path = join(dir, 'apply.lock');
+    const child = spawnSync(process.execPath, [owner, 'busy', path, '1500'], { encoding: 'utf8' });
+    assert.equal(child.status, 0, child.stderr);
+    assert.equal(await readFile(path, 'utf8').then(() => true, () => false), false);
+    // Start a busy owner in the background, then try to take its lock while it is busy.
+    const { spawn } = await import('node:child_process');
+    const busy = spawn(process.execPath, [owner, 'busy', path, '2000'], { stdio: 'pipe' });
+    await new Promise((resolve) => busy.stdout.once('data', resolve));
+    await assert.rejects(acquireLock(path, 'this project'), /Another process is using this project/);
+    await new Promise((resolve) => busy.once('exit', resolve));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
