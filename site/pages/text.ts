@@ -157,7 +157,8 @@ ${table(['Field', 'Meaning'], [
 <p>A change is already running, or a lock was left behind. Look at the lock file that the message names. Do not delete it while a <code>dbg-skills</code> process is still running.</p>
 <p>When nothing is running, <code>recover</code> cleans up after an interrupted change:</p>
 ${command('dbg-skills recover')}
-<p>On Windows, a lock can look live after a crash, because the system can give the dead process’s number to a new one. That is a known problem, and a fix is being prepared. Until it is in a release, check the process list before you remove anything by hand.</p>
+<p>On Windows, a lock could look live after a crash, because the system can give the dead process’s number to a new one. The fix for this is in 1.0.0. On macOS, the same case is rare and is not fixed yet: if a crashed process’s number has been reused, the lock has to be removed by hand. Check that no <code>dbg-skills</code> process is still running before you do.</p>
+<p>The steps for that removal will be added to this page, starting with a check that no DBG process is running.</p>
 <h2>“The project does not match its lock”</h2>
 <p>Before the first apply there is no lock, so this is expected. Otherwise, a file was edited, added or removed by hand. <code>verify</code> lists what differs and changes nothing:</p>
 ${command('dbg-skills verify')}
