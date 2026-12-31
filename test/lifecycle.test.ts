@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { ContentStore } from '../src/project/content.ts';
+import { ContentStore, installPathReason } from '../src/project/content.ts';
 import { readLock, validateLock } from '../src/project/lock.ts';
 import { planChange, type Change } from '../src/project/plan.ts';
 import { applyPlan } from '../src/project/transaction.ts';
@@ -81,4 +81,15 @@ test('a skill that the lock does not name cannot come along as an extra file', a
     (lock.files.find((file) => file.path !== 'a/SKILL.md') as { path: string }).path = path;
     assert.throws(() => validateLock(lock), { code: 'invalid-input' });
   }
+});
+
+test('file names that some system cannot hold are refused before anything is written', async () => {
+  for (const name of ['COM\u00b9.md', 'lpt\u00b2', 'CONIN$', 'conout$.txt', 'nul .txt', '\ud800.md', `${'\u65e5'.repeat(80)}.md`]) assert.ok(installPathReason(`a/${name}`), JSON.stringify(name));
+  for (const name of ['console.md', 'com.md', 'com10.md', 'nullable.md', `${'\u65e5'.repeat(70)}.md`, '\ud83d\ude00.md']) assert.equal(installPathReason(`a/${name}`), null, name);
+  // The longest accepted name has to fit on the disk, with room for the temporary file.
+  const name = `${'\u00e9'.repeat(117)}.md`;
+  assert.equal(installPathReason(`a/${name}`), null);
+  const { root, add, install } = await setup({ 'skills/a/SKILL.md': skill('a'), [`skills/a/${name}`]: 'long' });
+  await install(add('a'));
+  assert.equal(await readFile(join(root, '.claude/skills/a', name), 'utf8'), 'long');
 });
