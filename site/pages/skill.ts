@@ -224,14 +224,13 @@ function step(net: Net, added: string[], removed: string[], changed: string[] = 
   for (const path of changed) if (net.get(path) !== 'added') net.set(path, 'changed');
 }
 
-/** The net change from the first recorded version to the current one, built from the recorded steps. */
-function sinceFirst(skill: CatalogSkill): Markup {
+/** The net change between two recorded versions, from the steps after the first one up to the second. */
+function netBetween(skill: CatalogSkill, from: number, to: number): Array<[string, string[], string[], string[]]> {
   const files: Net = new Map();
   const dependencies: Net = new Map();
   const capabilities: Net = new Map();
   const scripts: Net = new Map();
-  const steps = skill.versions.filter((version) => version.changes !== null);
-  for (const version of steps) {
+  for (const version of skill.versions.slice(from + 1, to + 1)) {
     const change = version.changes;
     if (change === null) continue;
     step(files, change.files.added, change.files.removed, change.files.changed);
@@ -239,16 +238,29 @@ function sinceFirst(skill: CatalogSkill): Markup {
     step(capabilities, change.capabilities.added, change.capabilities.removed);
     step(scripts, change.scripts.added, change.scripts.removed);
   }
-  if (skill.versions.length < 2) return html`<p class="quiet">Only one version is recorded, so there is nothing to compare yet.</p>`;
   const groups: Array<[string, Net]> = [['Files', files], ['Dependencies', dependencies], ['Host features', capabilities], ['Scripts', scripts]];
-  const rows = groups.map(([name, net]) => {
+  return groups.map(([name, net]) => {
     const parts = (kind: string) => [...net].filter(([, how]) => how === kind).map(([path]) => path).sort();
-    return [name, parts('added'), parts('changed'), parts('removed')] as const;
+    return [name, parts('added'), parts('changed'), parts('removed')] as [string, string[], string[], string[]];
   }).filter(([, a, c, r]) => a.length + c.length + r.length > 0);
-  if (rows.length === 0) return html`<p class="quiet">Between the first recorded version and this one, nothing was added, changed or removed in files, dependencies, host features or scripts. The bytes may still differ.</p>`;
-  return html`<h3>Since the first recorded version</h3>
-<p class="quiet">Combined from ${count(steps.length, 'recorded step')}. A file that was added and later removed does not appear.</p>
-<dl class="diff">${rows.map(([name, added, changed, removed]) => html`<div><dt>${name}</dt><dd>${[...added.map((path) => html`added <code>${below(skill, path)}</code>`), ...changed.map((path) => html`changed <code>${below(skill, path)}</code>`), ...removed.map((path) => html`removed <code>${below(skill, path)}</code>`)].map((item, i) => html`${i > 0 ? '; ' : ''}${item}`)}</dd></div>`)}</dl>`;
+}
+
+const MAX_PAIRS = 15;
+
+/** Every pair of recorded versions, each one netted, so that a reader can pick both ends. Capped on very long histories. */
+function sinceFirst(skill: CatalogSkill): Markup {
+  const n = skill.versions.length;
+  if (n < 2) return html`<p class="quiet">Only one version is recorded, so there is nothing to compare yet.</p>`;
+  const pairs: Array<[number, number]> = [];
+  for (let to = 1; to < n; to += 1) for (let from = 0; from < to; from += 1) pairs.push([from, to]);
+  const shown = pairs.slice(0, MAX_PAIRS);
+  const name = (index: number) => refName(skill.versions[index].revision);
+  return html`<h3>Compare two versions</h3>
+<p class="quiet">Each comparison combines the recorded steps between the two versions. A file that was added and later removed does not appear.${pairs.length > MAX_PAIRS ? html` Showing the first ${MAX_PAIRS} of ${pairs.length} pairs; the recorded steps are listed under each version.` : ''}</p>
+${shown.map(([from, to]) => {
+    const rows = netBetween(skill, from, to);
+    return html`<details><summary>${name(from)} to ${name(to)}</summary>${rows.length === 0 ? html`<p class="quiet">Nothing was added, changed or removed in files, dependencies, host features or scripts. The bytes may still differ.</p>` : html`<dl class="diff">${rows.map(([group, added, changed, removed]) => html`<div><dt>${group}</dt><dd>${[...added.map((path) => html`added <code>${below(skill, path)}</code>`), ...changed.map((path) => html`changed <code>${below(skill, path)}</code>`), ...removed.map((path) => html`removed <code>${below(skill, path)}</code>`)].map((item, i) => html`${i > 0 ? '; ' : ''}${item}`)}</dd></div>`)}</dl>`}</details>`;
+  })}`;
 }
 
 const below = (skill: CatalogSkill, path: string) => (skill.path !== '' && path.startsWith(`${skill.path}/`) ? path.slice(skill.path.length + 1) : path);

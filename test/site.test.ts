@@ -181,6 +181,13 @@ test('a skill that another one requires says so on its own page', () => {
   }
 });
 
+test('a skill with several versions can compare any two of them, and the security page shows review and dependency risks', () => {
+  const { catalog } = buildModel(syntheticCatalog());
+  const multi = catalog.skills.find((skill) => skill.versions.length >= 3);
+  if (multi) assert.ok(text(files, `skills/${multi.slug}/index.html`).includes('Compare two versions'), multi.slug);
+  assert.ok(text(files, 'security/index.html').includes('Review, freshness and dependency risks'));
+});
+
 test('no label calls a skill safe, verified or trusted', () => {
   const labels = Object.values(words).flatMap((group) => (typeof group === 'object' ? Object.values(group) : [])).map((word) => (typeof word === 'string' ? word : word.label));
   assert.ok(labels.length > 40);
