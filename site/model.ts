@@ -20,6 +20,13 @@ export interface Model {
   index: IndexRow[];
   rows: Row[];
   rowBySlug: Map<string, Row>;
+  /** Per skill id: copies of a main copy, -1 for a hidden copy. Empty when there is no distinct claim. */
+  copies: ReadonlyMap<string, number>;
+}
+
+/** The skills that count as distinct: hidden duplicate copies are left out, as they are on Explore. */
+export function distinctIn(model: Pick<Model, 'copies'>, skills: Iterable<CatalogSkill>): CatalogSkill[] {
+  return [...skills].filter((skill) => (model.copies.get(skill.id) ?? 0) >= 0);
 }
 
 const SLUG = /^[a-z0-9._-]+(\/[a-z0-9._-]+)*$/;
@@ -303,7 +310,7 @@ export function buildModel(catalog: Catalog, copies: ReadonlyMap<string, number>
     ];
   });
   const rows = decode({ ...meta, chunks: [] }, index);
-  return { catalog, sources, skills, packs, topics, meta, index, rows, rowBySlug: new Map(rows.map((row) => [row.slug, row])) };
+  return { catalog, sources, skills, packs, topics, meta, index, rows, rowBySlug: new Map(rows.map((row) => [row.slug, row])), copies };
 }
 
 function shorten(text: string | null): string | null {

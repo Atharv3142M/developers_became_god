@@ -637,3 +637,7 @@ td > ul.plain { margin: 0; }
 .docs-results li:last-child { border-bottom: 1px solid var(--line); }
 .docs-results a { font-weight: 700; }
 .docs-results span { display: block; color: var(--quiet); font-size: 0.95rem; }
+
+/* Home demo: the skill's name sits above the shared card; the card carries the only Skill Passport heading */
+.home-demo-skill { margin: 0.6rem 0 0.6rem; font-size: 1.05rem; font-weight: 650; overflow-wrap: anywhere; }
+.home-demo-skill .quiet { font-weight: 400; font-size: 0.9rem; }

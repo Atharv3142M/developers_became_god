@@ -6,7 +6,7 @@ import { facetList, pager, skillRow, sortOptions } from '../client/rows.js';
 import { parseState, search } from '../client/search.js';
 import { CHANGE, count } from '../client/words.js';
 import { passport, readiness } from '../passport.ts';
-import { planCommand, scanKey, skillArgument } from '../model.ts';
+import { distinctIn, planCommand, scanKey, skillArgument } from '../model.ts';
 import { command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
 
 export function searchForm(site: Site, { value = '', big = false } = {}): Markup {
@@ -25,8 +25,7 @@ function topicChips(site: Site, pairs: Array<[string, { slug: string }]>): Marku
 function passportDemos(site: Site, skills: CatalogSkill[]): Markup {
   const { catalog } = site.model;
   const labels = skills.map((skill) => readiness(skill, scanKey(skill, catalog)).label);
-  return html`<aside class="home-demo" aria-labelledby="passport-demo">
-<h2 id="passport-demo">Skill Passport</h2>
+  return html`<aside class="home-demo" aria-label="Skill Passport examples">
 <p class="hint">Real skills from the snapshot. Pick one to see its state.</p>
 ${skills.map((skill, i) => html`<input class="pick" type="radio" name="passport-demo" id="pick-${i}"${i === 0 ? ' checked' : ''}><label class="pick-label" for="pick-${i}">${labels[i] ?? skill.name}</label>`)}
 <div class="passport-panels">${skills.map((skill, i) => passportPanel(site, skill, i))}</div>
@@ -34,7 +33,8 @@ ${skills.map((skill, i) => html`<input class="pick" type="radio" name="passport-
 }
 
 function passportPanel(site: Site, skill: CatalogSkill, i: number): Markup {
-  return html`<div class="passport-panel" id="demo-${i}">${passport(site, skill, { compact: true })}</div>`;
+  const source = sourceOf(site, skill);
+  return html`<div class="passport-panel" id="demo-${i}"><p class="home-demo-skill"><a href="${sitePath(site.base, 'skills', skill.slug)}"><bdi>${skill.name}</bdi></a> <span class="quiet">from ${sourceLink(site, source)}</span></p>${passport(site, skill, { compact: true })}</div>`;
 }
 
 /** What a pack needs from outside itself, worked out from its members' recorded dependencies. */
@@ -91,7 +91,7 @@ ${demos.length > 0 ? passportDemos(site, demos) : ''}
 <div><dt>Distinct skills</dt><dd>${distinct ? distinct.distinct.toLocaleString('en-US') : 'Not recorded'}</dd></div>
 <div><dt>Packs</dt><dd>${counts.packs.toLocaleString('en-US')}</dd></div>
 <div><dt>Repositories read</dt><dd>${counts.sources.toLocaleString('en-US')}</dd></div>
-<div><dt>Security scans completed</dt><dd>${counts.securityComplete.toLocaleString('en-US')} of ${counts.skills.toLocaleString('en-US')}</dd></div>
+<div><dt>Security scans completed</dt><dd>${distinctIn(model, catalog.skills.filter((skill) => scanKey(skill, catalog) === 'complete')).length.toLocaleString('en-US')} of ${distinctIn(model, catalog.skills).length.toLocaleString('en-US')}</dd></div>
 </dl>
 <p class="hint">${distinct ? html`${distinct.listed.toLocaleString('en-US')} listings hold ${distinct.distinct.toLocaleString('en-US')} distinct skills. ` : ''}<a href="${sitePath(base, 'security')}">What the scan counts mean</a></p>
 </section>
@@ -126,7 +126,7 @@ ${demos.length > 0 ? passportDemos(site, demos) : ''}
 </li>`)}</ol>
 <p><a href="${sitePath(base, 'packs')}">Browse all ${count(counts.packs, 'pack')}</a>, with what each one needs. <a href="${sitePath(base, 'explore')}">Browse all ${count(counts.skills, 'listing')}</a>, with filters for license, dependencies and scan status.</p>
 <h2>Categories</h2>
-<ul class="topics">${categories.map(([name, topic]) => html`<li><a href="${sitePath(base, 'topics', topic.slug)}">${name}</a> <span>${topic.skills.length}</span></li>`)}</ul>
+<ul class="topics">${categories.map(([name, topic]) => html`<li><a href="${sitePath(base, 'topics', topic.slug)}">${name}</a> <span>${distinctIn(model, topic.skills).length}</span></li>`)}</ul>
 </div></section>`,
   };
 }
@@ -175,7 +175,7 @@ export function topics(site: Site): Page {
 <h1>Topics</h1>
 <p class="lead">A skill gets a topic when its name or description uses certain words. That helps with browsing. It says nothing about quality.</p>
 <dl class="stat-strip"><div><dt>Topics</dt><dd>${model.topics.size}</dd></div><div><dt>Skills with a topic</dt><dd>${model.catalog.skills.filter((skill) => skill.topics.length > 0).length}</dd></div><div><dt>Skills without one</dt><dd>${model.catalog.skills.filter((skill) => skill.topics.length === 0).length}</dd></div></dl>
-<ul class="topic-list">${[...model.topics].map(([name, topic]) => html`<li><a href="${sitePath(base, 'topics', topic.slug)}">${name}</a><span>${count(topic.skills.length, 'skill')}</span></li>`)}</ul>
+<ul class="topic-list">${[...model.topics].map(([name, topic]) => html`<li><a href="${sitePath(base, 'topics', topic.slug)}">${name}</a><span>${count(distinctIn(model, topic.skills).length, 'skill')}</span></li>`)}</ul>
 ${noTopic(site)}
 </div>`,
   };
@@ -190,13 +190,13 @@ export function topicPages(site: Site): Page[] {
   const { model, base } = site;
   return [...model.topics].map(([name, topic]) => ({
     path: `topics/${topic.slug}/`, section: 'topics', title: `Skills about ${name}`,
-    description: `${count(topic.skills.length, 'coding-agent skill')} about ${name}, each pinned to an exact commit.`,
+    description: `${count(distinctIn(model, topic.skills).length, 'coding-agent skill')} about ${name}, each pinned to an exact commit.`,
     // Thin pages are of no use in a search engine.
-    hidden: topic.skills.length < 3,
+    hidden: distinctIn(model, topic.skills).length < 3,
     body: html`<div class="wide">
 ${crumbs([[sitePath(base, 'topics'), 'Topics']], name)}
 <h1>Skills about ${name}</h1>
-<p>${count(topic.skills.length, 'skill')}. <a href="${sitePath(base, 'explore')}?${new URLSearchParams({ topic: name })}">Filter this list</a></p>
+<p>${count(distinctIn(model, topic.skills).length, 'skill')}. <a href="${sitePath(base, 'explore')}?${new URLSearchParams({ topic: name })}">Filter this list</a></p>
 <h2 class="unseen">Skills</h2>
 <ul class="skills">${topic.skills.map((skill) => skillRow(rowOf(site, skill.slug), base))}</ul>
 </div>`,
