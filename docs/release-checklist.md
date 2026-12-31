@@ -6,13 +6,14 @@ These block a public release. Nobody else can settle them.
 
 - [x] License: Apache-2.0, chosen by the owner on 2026-12-29.
 - [ ] Publisher name, support contact, icon, terms and [privacy text](privacy.md) for store listings. The icon and the privacy text are drafts.
-- [ ] Private vulnerability reporting, under **Settings → Security**. Then update `SECURITY.md`.
+- [x] Private vulnerability reporting is on, and `SECURITY.md` points to it.
+- [x] A GitHub pre-release, 1.0.0-rc.1. The owner approved it on 2026-12-31. npm and the plugin directories are not approved.
 - [ ] The dependency graph, on the same page. CI can then use GitHub's dependency review as well as `npm audit`.
 - [ ] Who may publish tags, and which versions get fixes.
 
 ## Third-party components
 
-No runtime dependencies. Development only: `typescript` (Apache-2.0), `@types/node` and `undici-types` (MIT).
+See [Where the shipped files come from](provenance.md) and the [notices](../THIRD_PARTY_NOTICES.md). Update both when demo data, an asset or a dependency changes.
 
 ## Each release
 

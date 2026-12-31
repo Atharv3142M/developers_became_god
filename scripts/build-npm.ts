@@ -20,7 +20,7 @@ export async function buildNpmPackage(out: string): Promise<void> {
   await cp(join(ROOT, 'src', 'registry', 'web'), join(out, 'src', 'registry', 'web'), { recursive: true });
   await cp(join(ROOT, 'demo', 'seed'), join(out, 'demo', 'seed'), { recursive: true });
   await copyFile(join(ROOT, 'docs', 'npm-readme.md'), join(out, 'README.md'));
-  await copyFile(join(ROOT, 'LICENSE'), join(out, 'LICENSE'));
+  for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) await copyFile(join(ROOT, file), join(out, file));
 
   const source = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8')) as Record<string, unknown>;
   const manifest = {
@@ -32,7 +32,7 @@ export async function buildNpmPackage(out: string): Promise<void> {
     private: true,
     type: 'module',
     bin: { 'dbg-skills': 'src/cli.js' },
-    files: ['src', 'demo'],
+    files: ['src', 'demo', 'THIRD_PARTY_NOTICES.md'],
     engines: source.engines,
   };
   await writeFile(join(out, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
