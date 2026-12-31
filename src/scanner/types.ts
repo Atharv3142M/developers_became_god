@@ -4,7 +4,7 @@
 export const SCAN_SCHEMA_VERSION = 'dbg.scan/v1';
 export const RECIPE_SCHEMA_VERSION = 'dbg.recipe/v1';
 export const SCANNER_NAME = 'dbg-skills-scanner';
-export const SCANNER_VERSION = '0.1.0';
+export const SCANNER_VERSION = '1.0.0-rc.1';
 
 // ---------------------------------------------------------------------------
 // Provider boundary

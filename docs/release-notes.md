@@ -1,32 +1,54 @@
-# Release notes for the first release
+# Release notes for 1.0.0-rc.1
 
-> **Draft.** Nothing has been released. The version, the commit and the digests are filled in when the owner approves a release.
+This is a preview of the first release, for people who want to try it and report problems. It is on GitHub only: not on npm and not in a plugin directory.
 
-DBG installs coding-agent skills into a project the way a package manager installs libraries. It pins exact bytes, shows every change before it makes it, puts the same files back on another machine, and undoes a change without touching your edits. It works with Claude Code and Codex.
+DBG installs coding-agent skills into a project the way a package manager installs libraries. It pins exact bytes, shows every change before it makes it, puts the same files back on another machine, and undoes a change without touching your edits. It works with files for Claude Code and Codex.
+
+## Try it
+
+You need Node.js 22.18 or later.
+
+1. Download the `.tgz` file and `SHA256SUMS` from this release, and compare the checksum.
+2. Run `npm install --global ./atharv3142m-developers-became-god-1.0.0-rc.1.tgz`. There are no other packages to download.
+3. In a project, run `dbg-skills init` and follow the [guide](https://github.com/Atharv3142M/developers_became_god/blob/v1.0.0-rc.1/docs/project.md).
+
+The two `.zip` files are the skills-only plugin for Claude and for OpenAI hosts.
 
 ## What you can do
 
-- **Install, restore, update and undo** skills from public GitHub repositories. [Guide](project.md)
-- **See what you are getting:** [license evidence](license-evidence.md), scripts and other abilities, required skills, and [lines worth reading](skill-passport.md).
+- **Install, restore, update and undo** skills from public GitHub repositories.
+- **See what you are getting:** license evidence, scripts and other abilities, required skills, and lines worth reading.
 - **See what an update changes** before you apply it, and check a repository against its lock in CI.
-- **Search a catalog on your own machine**, in a page, over a read API or from your agent through a read-only [MCP server](mcp.md).
-- **Get a suggestion** of at most two skills for a task, or none when nothing clearly fits. [How well it does](evaluation.md)
-- **Refuse skills that a signer you trust has revoked.** [Trust](trust.md)
+- **Search a catalog on your own machine**, in a page, over a read API or from your agent through a read-only MCP server.
+- **Get a suggestion** of at most two skills for a task, or none when nothing clearly fits.
+- **Refuse skills that a signer you trust has revoked.**
 
 ## Known limits
 
 - **DBG does not tell you that a skill is safe.** The static checks find some patterns and are easy to avoid. How many bad skills they catch has not been measured.
-- Codex lists an installed skill. Codex running one has not been tested. Neither host has been tested with an installed skill on Windows or macOS. The file operations are tested there.
+- The bundled catalog holds 42 skills from three repositories, at fixed versions.
+- Suggestions are often silent or missing. In our own 48-task benchmark, written by an AI agent, 20 held-out tasks had a fitting skill: the first suggestion was right for 11, wrong for 1, and there was none for 8.
+- The recipe for Superpowers is a draft by an AI agent. No person has confirmed it.
 - Nobody runs a signer yet, so nothing is revoked by default.
 - There is no public catalog and no hosted MCP server.
-- The recipe for Superpowers is a draft by an AI agent. No person has confirmed it.
 - Only public repositories on github.com work.
-- The suggestion benchmark is small, 48 tasks, and written by an AI agent.
+- File formats can still change before 1.0.0.
+
+## Not tested
+
+- Codex running an installed skill. It does list one.
+- Claude Code or Codex with an installed skill on Windows or macOS. The file operations are tested on both.
+- Claude Code with the local MCP server, and a tool call by Codex's model.
+- The MCP server behind a proxy or on a public address.
+- The live scan against GitHub at this commit.
+- Any submission to a plugin directory.
 
 ## Moving from a preview
 
-Old locks load as they are. [File formats](formats.md#coming-from-an-earlier-preview) has the details, and what will stay the same from 1.0.
+Old locks load as they are. [File formats](https://github.com/Atharv3142M/developers_became_god/blob/v1.0.0-rc.1/docs/formats.md#coming-from-an-earlier-preview) has the details.
 
-## Checksums
+## License
 
-`SHA256SUMS` from `npm run release:check` goes here, with the commit it was built from.
+Apache-2.0. The demo catalog holds short pieces of two MIT-licensed projects. Their notices are in `THIRD_PARTY_NOTICES.md`, also inside the npm package.
+
+Report a security problem [privately](https://github.com/Atharv3142M/developers_became_god/security/advisories/new).

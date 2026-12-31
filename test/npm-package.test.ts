@@ -19,8 +19,8 @@ test('the packed npm package installs offline and runs from node_modules', { ski
     const run = (args: string[], cwd: string) => execFileSync(process.execPath, args, { cwd, encoding: 'utf8' });
     const packed = JSON.parse(run([npm!, 'pack', '--json', '--pack-destination', root], built)) as Array<{ filename: string; files: Array<{ path: string }> }>;
     const paths = packed[0].files.map((file) => file.path);
-    assert.ok(paths.includes('LICENSE'));
-    assert.deepEqual(paths.filter((path) => !/^(package\.json|README\.md|LICENSE|src\/.+\.(js|css|html)|demo\/seed\/.+\.json)$/.test(path)), []);
+    assert.ok(paths.includes('LICENSE') && paths.includes('THIRD_PARTY_NOTICES.md'));
+    assert.deepEqual(paths.filter((path) => !/^(package\.json|README\.md|LICENSE|THIRD_PARTY_NOTICES\.md|src\/.+\.(js|css|html)|demo\/seed\/.+\.json)$/.test(path)), []);
 
     run([npm!, 'install', '--offline', '--no-audit', '--no-fund', '--prefix', app, join(root, packed[0].filename)], app);
     const installed = join(app, 'node_modules', '@atharv3142m', 'developers-became-god');

@@ -1,8 +1,15 @@
 # Changelog
 
-Nothing has been released yet. Version 0.1.0 in the manifests is a preview.
+1.0.0-rc.1 is a preview on GitHub. It is not on npm or in a plugin directory.
 
 ## Unreleased
+
+Nothing yet.
+
+## 1.0.0-rc.1
+
+- Notices for the third-party text in the demo data, shipped with the npm package, and a [record of where the files come from](docs/provenance.md).
+- Security reports go through GitHub's private vulnerability reporting.
 
 - `dbg-skills plan` and `list` show license evidence for each skill, and the lock keeps a summary. Older locks still load.
 - `dbg-skills license`: license evidence for each skill at one commit, as `dbg.license/v1`.

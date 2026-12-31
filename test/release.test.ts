@@ -13,6 +13,7 @@ import { FixtureProvider, loadFixtureDirectory } from '../src/providers/fixture.
 import { ingestSeed, SEED_MANIFEST } from '../src/registry/cli.ts';
 import { startServer } from '../src/registry/server.ts';
 import { Registry } from '../src/registry/store.ts';
+import { recognizeLicense } from '../src/scanner/license-text.ts';
 import { scanRepository } from '../src/scanner/scan.ts';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -77,6 +78,19 @@ test('the published schemas describe real settings, locks and recipes, and catch
   assert.deepEqual(check(project, { ...settings, hosts: ['other'] }), ['$.hosts[0]: not in the list']);
   assert.deepEqual(check(lock, { ...written, sources: [{ ...written.sources[0], commit: 'main' }] }), ['$.sources[0].commit: pattern']);
   assert.ok(check(recipeSchema, { ...recipe, edges: [{}] }).length > 0);
+});
+
+test('every repository in the shipped demo data has its license text in the notices', async () => {
+  const notices = (await readFile(join(ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8')).replaceAll('\r\n', '\n');
+  const { steps } = await readJson('demo/seed/manifest.json');
+  for (const { scan } of steps) {
+    const { source, revision } = await readJson(`demo/seed/${scan}`);
+    if (source.alias === 'Atharv3142M/developers_became_god') continue;
+    const section = notices.split('\n## ').find((part) => part.includes(`https://github.com/${source.alias}\n`)) ?? '';
+    assert.ok(section.includes(revision.commit), `${source.alias} at ${revision.commit}`);
+    assert.equal(recognizeLicense(/```text\n([\s\S]*?)```/.exec(section)?.[1] ?? ''), 'MIT', source.alias);
+    assert.match(section, /^Copyright \(c\) \d{4} \S+/m);
+  }
 });
 
 test('a copy with the ledger first restores the registry, and a damaged copy is refused', async () => {

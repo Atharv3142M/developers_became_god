@@ -2,9 +2,9 @@
 
 ## Report a vulnerability
 
-Open an [issue](https://github.com/Atharv3142M/developers_became_god/issues/new) that says you have a security report and want a private channel. **Leave the details out of the issue.** Private vulnerability reporting is not enabled on this repository yet.
+[Report it privately on GitHub](https://github.com/Atharv3142M/developers_became_god/security/advisories/new). Only the maintainer can read the report. **Don't open a public issue for it.**
 
-Only the current `main` branch is supported. There are no releases yet.
+Fixes go to `main` and the newest release. 1.0.0-rc.1 is a preview: a fix may come only in the next version.
 
 ## What DBG protects against
 
