@@ -1,0 +1,1497 @@
+{
+  "schemaVersion": "dbg.retrieval-tasks/v1",
+  "labelledBy": "AI agent, not confirmed by a person",
+  "tasks": [
+    {
+      "id": "tune597-1",
+      "area": "vue",
+      "split": "tune",
+      "query": "Vue component throws a hydration mismatch error during SSR, help me debug it",
+      "relevant": [
+        "github:1138832642:skills/vue-debug-guides"
+      ],
+      "note": "SSR debugging"
+    },
+    {
+      "id": "tune597-2",
+      "area": "web frontend",
+      "split": "tune",
+      "query": "Build a React dashboard with an accessible responsive table and clear loading states",
+      "relevant": [
+        "github:1158722119:skills/frontend-ui-engineering"
+      ],
+      "note": "production UI"
+    },
+    {
+      "id": "tune597-3",
+      "area": "php",
+      "split": "tune",
+      "query": "Create a Laravel migration for a pivot table linking users and roles",
+      "relevant": [],
+      "note": "Laravel not covered"
+    },
+    {
+      "id": "tune597-4",
+      "area": "dart",
+      "split": "tune",
+      "query": "Write a Dart command line tool with proper exit codes and stdout and stderr routing",
+      "relevant": [
+        "github:1167064333:skills/dart-build-cli-app",
+        "github:1167049909:skills/dart-build-cli-app"
+      ],
+      "note": "CLI app patterns; duplicates"
+    },
+    {
+      "id": "tune597-5",
+      "area": "posthog",
+      "split": "tune",
+      "query": "Create an NPS survey in PostHog for users who have been on the trial for two weeks",
+      "relevant": [
+        "github:1137564920:skills/team/customer-success/posthog-survey-creator"
+      ],
+      "note": "survey setup"
+    },
+    {
+      "id": "tune597-6",
+      "area": "stripe",
+      "split": "tune",
+      "query": "Send usage events to Metronome for our usage based billing with idempotent batches",
+      "relevant": [
+        "github:886826524:skills/metronome"
+      ],
+      "note": "metering"
+    },
+    {
+      "id": "tune597-7",
+      "area": "vue",
+      "split": "tune",
+      "query": "Add navigation guards to vue-router so logged out users cannot open admin pages",
+      "relevant": [
+        "github:1138832642:skills/vue-router-best-practices"
+      ],
+      "note": "router guards"
+    },
+    {
+      "id": "tune597-8",
+      "area": "openai and media",
+      "split": "tune",
+      "query": "Transcribe this recorded meeting to text with speaker labels",
+      "relevant": [
+        "github:1103643573:skills/.curated/transcribe"
+      ],
+      "note": "transcription"
+    },
+    {
+      "id": "tune597-9",
+      "area": "dbt",
+      "split": "tune",
+      "query": "Draft the missing column descriptions in our dbt docs in the house style",
+      "relevant": [
+        "github:1130059064:skills/dbt/skills/maintaining-dbt-documentation"
+      ],
+      "note": "dbt docs coverage"
+    },
+    {
+      "id": "tune597-10",
+      "area": "obsidian",
+      "split": "tune",
+      "query": "Pull clean markdown out of this article page for my notes",
+      "relevant": [
+        "github:1126947080:plugins/obsidian/skills/defuddle"
+      ],
+      "note": "HTML to markdown"
+    },
+    {
+      "id": "tune597-11",
+      "area": "documents",
+      "split": "tune",
+      "query": "Tidy the formulas in this Excel workbook and add a summary sheet",
+      "relevant": [
+        "github:1061953414:skills/xlsx"
+      ],
+      "note": "xlsx"
+    },
+    {
+      "id": "tune597-12",
+      "area": "support",
+      "split": "tune",
+      "query": "Compose a Spanish language reply to a customer who wants a refund",
+      "relevant": [],
+      "note": "non-software support writing"
+    },
+    {
+      "id": "tune597-13",
+      "area": "ml",
+      "split": "tune",
+      "query": "Run a batch Python script over 10k rows on Hugging Face cloud GPUs as a job",
+      "relevant": [
+        "github:1102903896:mcp-skills/review/ptc/hf-jobs",
+        "github:1102903896:mcp-skills/review/legacy/hf-jobs"
+      ],
+      "note": "HF jobs; duplicate packs"
+    },
+    {
+      "id": "tune597-14",
+      "area": "redis",
+      "split": "tune",
+      "query": "Cache LLM responses semantically in Redis so similar questions reuse answers",
+      "relevant": [
+        "github:1144967207:plugins/redis-development/skills/redis-semantic-cache",
+        "github:1144967207:skills/redis-semantic-cache"
+      ],
+      "note": "semantic cache; two packs"
+    },
+    {
+      "id": "tune597-15",
+      "area": "dart",
+      "split": "tune",
+      "query": "Write unit tests for my Dart parsing functions using package:test",
+      "relevant": [
+        "github:1167064333:skills/dart-add-unit-test",
+        "github:1167049909:skills/dart-add-unit-test"
+      ],
+      "note": "dart unit tests; duplicate packs"
+    },
+    {
+      "id": "tune597-16",
+      "area": "notion",
+      "split": "tune",
+      "query": "Turn this Notion product spec into an implementation plan with tasks and progress tracking",
+      "relevant": [
+        "github:1103643573:skills/.curated/notion-spec-to-implementation"
+      ],
+      "note": "spec to plan"
+    },
+    {
+      "id": "tune597-17",
+      "area": "stripe",
+      "split": "tune",
+      "query": "Build a Stripe App extension that adds a panel to the Dashboard",
+      "relevant": [
+        "github:886826524:skills/stripe-apps"
+      ],
+      "note": "Stripe Apps"
+    },
+    {
+      "id": "tune597-18",
+      "area": "docs",
+      "split": "tune",
+      "query": "Record why we chose Postgres over DynamoDB as an architecture decision record",
+      "relevant": [
+        "github:1158722119:skills/documentation-and-adrs"
+      ],
+      "note": "ADR writing"
+    },
+    {
+      "id": "tune597-19",
+      "area": "expo",
+      "split": "tune",
+      "query": "Write a native module for Expo with Swift on iOS and Kotlin on Android",
+      "relevant": [
+        "github:1106846196:plugins/expo/skills/expo-module"
+      ],
+      "note": "native modules"
+    },
+    {
+      "id": "tune597-20",
+      "area": "deno",
+      "split": "tune",
+      "query": "Run untrusted user submitted code in isolated sandboxes on Deno",
+      "relevant": [
+        "github:1140026923:skills/deno-sandbox"
+      ],
+      "note": "sandboxed execution"
+    },
+    {
+      "id": "tune597-21",
+      "area": "planning",
+      "split": "tune",
+      "query": "We are planning a huge monorepo refactor that will take several agent sessions; map it out as decision tickets",
+      "relevant": [
+        "github:1148788086:skills/engineering/wayfinder",
+        "github:1158722119:skills/planning-and-task-breakdown"
+      ],
+      "note": "multi-session plan"
+    },
+    {
+      "id": "tune597-22",
+      "area": "redis",
+      "split": "tune",
+      "query": "Redis CPU is spiking; which metrics should I watch to find the cause",
+      "relevant": [
+        "github:1144967207:plugins/redis-development/skills/redis-observability",
+        "github:1144967207:skills/redis-observability"
+      ],
+      "note": "Redis monitoring; two packs"
+    },
+    {
+      "id": "tune597-23",
+      "area": "wordpress",
+      "split": "tune",
+      "query": "Build a WordPress plugin that adds a custom post type for events",
+      "relevant": [],
+      "note": "WordPress not covered"
+    },
+    {
+      "id": "tune597-24",
+      "area": "stripe",
+      "split": "tune",
+      "query": "Plan which Stripe products to use for a subscription marketplace before we start building",
+      "relevant": [
+        "github:886826524:skills/stripe-implementation-planner"
+      ],
+      "note": "integration planning"
+    },
+    {
+      "id": "tune597-25",
+      "area": "web frontend",
+      "split": "tune",
+      "query": "Our page scores badly on Core Web Vitals and Lighthouse; find what is slowing it down",
+      "relevant": [
+        "github:1113922795:skills/web-perf",
+        "github:1158722119:skills/performance-optimization"
+      ],
+      "note": "web perf; two fits"
+    },
+    {
+      "id": "tune597-26",
+      "area": "java",
+      "split": "tune",
+      "query": "Refactor my Java Spring Boot service to use constructor injection throughout",
+      "relevant": [],
+      "note": "Spring Boot not covered"
+    },
+    {
+      "id": "tune597-27",
+      "area": "notion",
+      "split": "tune",
+      "query": "Prepare an agenda and background for tomorrow meeting from our Notion pages",
+      "relevant": [
+        "github:1103643573:skills/.curated/notion-meeting-intelligence"
+      ],
+      "note": "meeting prep"
+    },
+    {
+      "id": "tune597-28",
+      "area": "planning",
+      "split": "tune",
+      "query": "Write a questionnaire for my team so they can answer the open architecture decision for me",
+      "relevant": [
+        "github:1148788086:skills/productivity/to-questionnaire"
+      ],
+      "note": "questionnaire for others"
+    },
+    {
+      "id": "tune597-29",
+      "area": "infra",
+      "split": "tune",
+      "query": "Write a Terraform module that provisions a VPC with private subnets and NAT gateways",
+      "relevant": [],
+      "note": "Terraform not in catalog"
+    },
+    {
+      "id": "tune597-30",
+      "area": "agent tooling",
+      "split": "tune",
+      "query": "Write a new MCP server that exposes our internal tools to language models",
+      "relevant": [
+        "github:1061953414:skills/mcp-builder"
+      ],
+      "note": "MCP server build"
+    },
+    {
+      "id": "tune597-31",
+      "area": "dart ffi",
+      "split": "tune",
+      "query": "Compile our C source files as code assets bundled with the Dart package",
+      "relevant": [
+        "github:1167064333:skills/dart-setup-ffi-assets",
+        "github:1167049909:skills/dart-setup-ffi-assets"
+      ],
+      "note": "FFI assets; two packs"
+    },
+    {
+      "id": "tune597-32",
+      "area": "dart",
+      "split": "tune",
+      "query": "Set up go_router in our Flutter app so URLs and deep links work",
+      "relevant": [
+        "github:1167049909:skills/flutter-setup-declarative-routing"
+      ],
+      "note": "declarative routing"
+    },
+    {
+      "id": "tune597-33",
+      "area": "posthog",
+      "split": "tune",
+      "query": "Qualify this inbound sales lead that came in through Salesforce and suggest a reply",
+      "relevant": [
+        "github:1137564920:skills/team/new-business-sales/inbound-lead"
+      ],
+      "note": "lead qualification"
+    },
+    {
+      "id": "tune597-34",
+      "area": "writing",
+      "split": "tune",
+      "query": "Help me write a short birthday poem for my sister",
+      "relevant": [],
+      "note": "non-software creative"
+    },
+    {
+      "id": "tune597-35",
+      "area": "translation",
+      "split": "tune",
+      "query": "Translate my press release into French and German with a native feel",
+      "relevant": [],
+      "note": "translation of prose; i18n skill not in catalog"
+    },
+    {
+      "id": "tune597-36",
+      "area": "web frontend",
+      "split": "tune",
+      "query": "My prompt for a fitness app screen is vague; rewrite it so the design tool gets better output",
+      "relevant": [
+        "github:1135847870:plugins/stitch-utilities/skills/enhance-prompt"
+      ],
+      "note": "prompt enhancement"
+    },
+    {
+      "id": "tune597-37",
+      "area": "ci and git",
+      "split": "tune",
+      "query": "Our PR checks are failing in GitHub Actions; figure out what broke and fix the failing jobs",
+      "relevant": [
+        "github:1103643573:skills/.curated/gh-fix-ci",
+        "github:1158722119:skills/ci-cd-and-automation"
+      ],
+      "note": "failing PR checks"
+    },
+    {
+      "id": "tune597-38",
+      "area": "accessibility",
+      "split": "tune",
+      "query": "my dropdown menu cant be used with keyboard only and screen readers say nothing, pls look",
+      "relevant": [
+        "github:1158722119:skills/accessibility-engineering",
+        "github:1158722119:skills/frontend-ui-engineering"
+      ],
+      "note": "keyboard and screen reader UI; two fits"
+    },
+    {
+      "id": "tune597-39",
+      "area": "ci and git",
+      "split": "tune",
+      "query": "All tests pass on my feature branch; what should I do now, merge it, open a PR or keep it",
+      "relevant": [
+        "github:1073224795:skills/finishing-a-development-branch"
+      ],
+      "note": "integration options after completion"
+    },
+    {
+      "id": "tune597-40",
+      "area": "expo",
+      "split": "tune",
+      "query": "Add over the air JavaScript updates to my Expo app with expo-updates",
+      "relevant": [
+        "github:1106846196:plugins/expo/skills/eas-update"
+      ],
+      "note": "OTA updates"
+    },
+    {
+      "id": "tune597-41",
+      "area": "academic",
+      "split": "tune",
+      "query": "Set up a LaTeX thesis template with chapters and a bibliography",
+      "relevant": [],
+      "note": "LaTeX not covered"
+    },
+    {
+      "id": "tune597-42",
+      "area": "clickhouse",
+      "split": "tune",
+      "query": "Review our ClickHouse table schema and query settings for anti-patterns",
+      "relevant": [
+        "github:1135104451:skills/clickhouse-best-practices"
+      ],
+      "note": "ClickHouse review"
+    },
+    {
+      "id": "tune597-43",
+      "area": "dart",
+      "split": "tune",
+      "query": "Flutter layout overflows by 40 pixels on the home screen, fix it",
+      "relevant": [
+        "github:1167049909:skills/flutter-fix-layout-issues"
+      ],
+      "note": "layout overflow fix"
+    },
+    {
+      "id": "tune597-44",
+      "area": "web frontend",
+      "split": "tune",
+      "query": "Convert my Stitch screens into modular Vite and React components",
+      "relevant": [
+        "github:1135847870:plugins/stitch-build/skills/react-components"
+      ],
+      "note": "Stitch to React"
+    },
+    {
+      "id": "tune597-45",
+      "area": "posthog",
+      "split": "tune",
+      "query": "Audit the A/B experiment running for this customer: config, exposure and metrics",
+      "relevant": [
+        "github:1137564920:skills/team/customer-success/impersonation-toolkit"
+      ],
+      "note": "experiment audit"
+    },
+    {
+      "id": "tune597-46",
+      "area": "ml",
+      "split": "tune",
+      "query": "Filter and paginate rows of a Hugging Face dataset through the viewer API",
+      "relevant": [
+        "github:1102903896:skills/huggingface-datasets"
+      ],
+      "note": "dataset viewer API"
+    },
+    {
+      "id": "tune597-47",
+      "area": "travel",
+      "split": "tune",
+      "query": "Plan a three day itinerary for a trip to Lisbon with a food focus",
+      "relevant": [],
+      "note": "non-software"
+    },
+    {
+      "id": "tune597-48",
+      "area": "sql server",
+      "split": "tune",
+      "query": "Write a SQL Server stored procedure that generates monthly invoices",
+      "relevant": [],
+      "note": "SQL Server not covered"
+    },
+    {
+      "id": "tune597-49",
+      "area": "planning",
+      "split": "tune",
+      "query": "Write a PRD for the notifications feature from this problem statement for the product team",
+      "relevant": [
+        "github:1158722119:skills/spec-driven-development"
+      ],
+      "note": "PRD writing approximated by spec skill"
+    },
+    {
+      "id": "tune597-50",
+      "area": "game dev",
+      "split": "tune",
+      "query": "Build a Unity shader that dissolves sprites over time",
+      "relevant": [],
+      "note": "Unity not covered"
+    },
+    {
+      "id": "tune597-51",
+      "area": "prisma",
+      "split": "tune",
+      "query": "Set up Prisma ORM in my Node project and connect it to our Postgres database",
+      "relevant": [
+        "github:1140468701:prisma-orm-setup"
+      ],
+      "note": "Prisma setup"
+    },
+    {
+      "id": "tune597-52",
+      "area": "gemini",
+      "split": "tune",
+      "query": "Generate a short video from a text prompt with the Gemini video model from the shell",
+      "relevant": [
+        "github:1151113612:skills/gemini-omni-flash-api",
+        "github:1151113612:skills/gemini-api-cli"
+      ],
+      "note": "video generation; two fits"
+    },
+    {
+      "id": "tune597-53",
+      "area": "observability",
+      "split": "tune",
+      "query": "Auto-instrument our Go service with eBPF so there is no code change",
+      "relevant": [
+        "github:1184377378:skills/grafana-core/beyla"
+      ],
+      "note": "eBPF auto-instrumentation"
+    },
+    {
+      "id": "tune597-54",
+      "area": "prisma",
+      "split": "tune",
+      "query": "Write a Prisma client query with nested filters and an include for related rows",
+      "relevant": [
+        "github:1140468701:prisma-client-api"
+      ],
+      "note": "client API reference"
+    },
+    {
+      "id": "tune597-55",
+      "area": "design tool",
+      "split": "tune",
+      "query": "Write a Figma auto layout spec for a button component with its states",
+      "relevant": [],
+      "note": "Figma not in catalog"
+    },
+    {
+      "id": "tune597-56",
+      "area": "cloudflare",
+      "split": "tune",
+      "query": "wrangler dev hangs and my bindings look wrong locally, fix the dev setup",
+      "relevant": [
+        "github:1113922795:skills/wrangler",
+        "github:1113922795:skills/workers-development"
+      ],
+      "note": "local dev tooling; two fits"
+    },
+    {
+      "id": "tune597-57",
+      "area": "home",
+      "split": "tune",
+      "query": "Set up a Home Assistant automation that turns on the lights at sunset",
+      "relevant": [],
+      "note": "smart home not covered"
+    },
+    {
+      "id": "tune597-58",
+      "area": "cloudflare",
+      "split": "tune",
+      "query": "Get the bindings, secrets and seed data in place so our Workers app answers a local request",
+      "relevant": [
+        "github:1113922795:skills/cloudflare-app-bootstrap"
+      ],
+      "note": "app bootstrap"
+    },
+    {
+      "id": "tune597-59",
+      "area": "neon and supabase",
+      "split": "tune",
+      "query": "Create a Neon database branch for a preview deploy and reset it from the parent later",
+      "relevant": [
+        "github:1138578572:plugins/antigravity/skills/neon-postgres",
+        "github:1138578572:plugins/minimax/skills/neon-postgres",
+        "github:1138578572:plugins/neon-postgres/skills/neon-postgres",
+        "github:1138578572:skills/neon-postgres"
+      ],
+      "note": "Neon branching; four packs"
+    },
+    {
+      "id": "tune597-60",
+      "area": "swift",
+      "split": "tune",
+      "query": "Write a Swift actor that caches downloaded images for an iOS app",
+      "relevant": [],
+      "note": "Swift native not covered"
+    },
+    {
+      "id": "tune597-61",
+      "area": "clickhouse",
+      "split": "tune",
+      "query": "Start a local ClickHouse server for development with a single command",
+      "relevant": [
+        "github:1135104451:skills/infra-clickhouse"
+      ],
+      "note": "local server setup"
+    },
+    {
+      "id": "tune597-62",
+      "area": "deno",
+      "split": "tune",
+      "query": "Deploy my Deno app to Deno Deploy from the command line",
+      "relevant": [
+        "github:1140026923:skills/deno-deploy"
+      ],
+      "note": "Deno Deploy"
+    },
+    {
+      "id": "tune597-63",
+      "area": "documents",
+      "split": "tune",
+      "query": "Turn my notes into a slide deck with a clean layout",
+      "relevant": [
+        "github:1061953414:skills/pptx"
+      ],
+      "note": "pptx"
+    },
+    {
+      "id": "tune597-64",
+      "area": "observability",
+      "split": "tune",
+      "query": "Write a PromQL query for p95 request latency per service using rate over five minutes",
+      "relevant": [
+        "github:1184377378:skills/grafana-core/promql",
+        "github:1184377378:skills/grafana-lgtm/prometheus"
+      ],
+      "note": "PromQL; two fits"
+    },
+    {
+      "id": "tune597-65",
+      "area": "obsidian",
+      "split": "tune",
+      "query": "Make a JSON Canvas board with note cards, groups and connections between them",
+      "relevant": [
+        "github:1126947080:plugins/obsidian/skills/json-canvas"
+      ],
+      "note": "canvas files"
+    },
+    {
+      "id": "tune597-66",
+      "area": "cloudflare",
+      "split": "tune",
+      "query": "Deploy our Next.js app to Cloudflare Workers with a working build and config",
+      "relevant": [
+        "github:1113922795:skills/nextjs-on-cloudflare",
+        "github:1113922795:skills/frameworks-on-cloudflare"
+      ],
+      "note": "framework deploy; two fits"
+    },
+    {
+      "id": "tune597-67",
+      "area": "ml",
+      "split": "tune",
+      "query": "Share my agent session traces to the Hugging Face Hub so others can read them",
+      "relevant": [
+        "github:1102903896:mcp-skills/legacy/hf-share-trace",
+        "github:1102903896:mcp-skills/ptc/hf-share-trace"
+      ],
+      "note": "trace publishing; duplicates"
+    },
+    {
+      "id": "tune597-68",
+      "area": "ci and git",
+      "split": "tune",
+      "query": "Resolve the merge conflict in package-lock.json after my rebase onto main",
+      "relevant": [
+        "github:1158722119:skills/git-workflow-and-versioning"
+      ],
+      "note": "conflict resolution inside git workflow"
+    },
+    {
+      "id": "tune597-69",
+      "area": "ml",
+      "split": "tune",
+      "query": "Run a text classifier directly in the browser with transformers.js",
+      "relevant": [
+        "github:1102903896:skills/transformers-js"
+      ],
+      "note": "in-browser models"
+    },
+    {
+      "id": "tune597-70",
+      "area": "docs",
+      "split": "tune",
+      "query": "Write a glossary of our domain terms and check the model vocabulary matches the code",
+      "relevant": [
+        "github:1148788086:skills/engineering/domain-modeling"
+      ],
+      "note": "domain glossary"
+    },
+    {
+      "id": "tune597-71",
+      "area": "ops",
+      "split": "tune",
+      "query": "Create an Ansible playbook that patches our Ubuntu servers weekly",
+      "relevant": [],
+      "note": "Ansible not covered"
+    },
+    {
+      "id": "tune597-72",
+      "area": "finance",
+      "split": "tune",
+      "query": "Estimate the German tax on freelance income of eighty thousand euros this year",
+      "relevant": [],
+      "note": "non-software finance"
+    },
+    {
+      "id": "tune597-73",
+      "area": "obsidian",
+      "split": "tune",
+      "query": "Create an Obsidian Base view that filters my notes by tag and sorts by date",
+      "relevant": [
+        "github:1126947080:plugins/obsidian/skills/obsidian-bases"
+      ],
+      "note": "bases"
+    },
+    {
+      "id": "tune597-74",
+      "area": "web server",
+      "split": "tune",
+      "query": "Configure an nginx reverse proxy with TLS for my app on one server",
+      "relevant": [],
+      "note": "nginx not covered"
+    },
+    {
+      "id": "tune597-75",
+      "area": "python jobs",
+      "split": "tune",
+      "query": "Add retries with exponential backoff to my Celery background tasks",
+      "relevant": [],
+      "note": "Celery not covered"
+    },
+    {
+      "id": "tune597-76",
+      "area": "dbt",
+      "split": "tune",
+      "query": "The dbt job failed overnight; read the run logs and tell me why",
+      "relevant": [
+        "github:1130059064:skills/dbt/skills/troubleshooting-dbt-job-errors"
+      ],
+      "note": "job failure diagnosis"
+    },
+    {
+      "id": "tune597-77",
+      "area": "ml",
+      "split": "tune",
+      "query": "Will a 70B parameter model fit on two 80GB GPUs? Estimate the memory it needs",
+      "relevant": [
+        "github:1102903896:skills/hf-mem"
+      ],
+      "note": "GPU memory estimate"
+    },
+    {
+      "id": "tune597-78",
+      "area": "cpp",
+      "split": "tune",
+      "query": "Set up a CMake project for a C++ game engine with tests",
+      "relevant": [],
+      "note": "C++ build not covered"
+    },
+    {
+      "id": "tune597-79",
+      "area": "agent tooling",
+      "split": "tune",
+      "query": "Audit this SKILL.md for security and quality problems before we publish it",
+      "relevant": [
+        "github:1130059064:.claude/skills/auditing-skills"
+      ],
+      "note": "skill audit"
+    },
+    {
+      "id": "tune597-80",
+      "area": "flutter tests",
+      "split": "tune",
+      "query": "Turn my Flutter driver session into a permanent integration test",
+      "relevant": [
+        "github:1167049909:skills/flutter-add-integration-test"
+      ],
+      "note": "integration test"
+    },
+    {
+      "id": "tune597-81",
+      "area": "documents",
+      "split": "tune",
+      "query": "Apply a coherent colour and font theme to this slide deck and landing page",
+      "relevant": [
+        "github:1061953414:skills/theme-factory"
+      ],
+      "note": "themes"
+    },
+    {
+      "id": "tune597-82",
+      "area": "graphql",
+      "split": "tune",
+      "query": "Run an Apollo Server 5 with a custom request context and error formatting",
+      "relevant": [
+        "github:1140259463:skills/apollo-server"
+      ],
+      "note": "Apollo server"
+    },
+    {
+      "id": "tune597-83",
+      "area": "security",
+      "split": "tune",
+      "query": "Harden our file upload endpoint against malicious input and oversized payloads",
+      "relevant": [
+        "github:1158722119:skills/security-and-hardening"
+      ],
+      "note": "input hardening"
+    },
+    {
+      "id": "tune597-84",
+      "area": "vue",
+      "split": "tune",
+      "query": "Write a Vue composable that accepts either refs or plain values as its inputs",
+      "relevant": [
+        "github:1138832642:skills/create-adaptable-composable"
+      ],
+      "note": "maybe-ref composable"
+    },
+    {
+      "id": "tune597-85",
+      "area": "duckdb",
+      "split": "tune",
+      "query": "Read a CSV that lives in an S3 bucket and show me the row counts",
+      "relevant": [
+        "github:1177695121:skills/s3-explore",
+        "github:1177695121:skills/read-file"
+      ],
+      "note": "remote file reading; two fits"
+    },
+    {
+      "id": "tune597-86",
+      "area": "ci and git",
+      "split": "tune",
+      "query": "My commit history is messy and the branches are a mess, help me tidy the git workflow",
+      "relevant": [
+        "github:1158722119:skills/git-workflow-and-versioning"
+      ],
+      "note": "git workflow practice"
+    },
+    {
+      "id": "tune597-87",
+      "area": "planning",
+      "split": "tune",
+      "query": "Grill me on the migration plan until the weak spots are obvious",
+      "relevant": [
+        "github:1148788086:skills/productivity/grill-me",
+        "github:1148788086:skills/productivity/grilling"
+      ],
+      "note": "stress-test plan; grill duplicates"
+    },
+    {
+      "id": "tune597-88",
+      "area": "prisma",
+      "split": "tune",
+      "query": "Move our Prisma 7 app to Prisma 8 keeping the existing schema intact",
+      "relevant": [
+        "github:1140468701:prisma-postgres-upgrade"
+      ],
+      "note": "v8 upgrade"
+    },
+    {
+      "id": "tune597-89",
+      "area": "dart",
+      "split": "tune",
+      "query": "Add localization with intl and ARB files to our Flutter app",
+      "relevant": [
+        "github:1167049909:skills/flutter-setup-localization"
+      ],
+      "note": "flutter localization"
+    },
+    {
+      "id": "tune597-90",
+      "area": "expo",
+      "split": "tune",
+      "query": "Convert our web React app into a native iOS and Android app with Expo",
+      "relevant": [
+        "github:1106846196:plugins/expo/skills/expo-web-to-native"
+      ],
+      "note": "web to native"
+    },
+    {
+      "id": "tune597-91",
+      "area": "deploy",
+      "split": "tune",
+      "query": "Deploy this Node app to Render using a render.yaml blueprint",
+      "relevant": [
+        "github:1103643573:skills/.curated/render-deploy"
+      ],
+      "note": "Render"
+    },
+    {
+      "id": "tune597-92",
+      "area": "stripe",
+      "split": "tune",
+      "query": "Should our test and live environments be separate Stripe sandboxes or one account",
+      "relevant": [
+        "github:886826524:skills/stripe-best-practices"
+      ],
+      "note": "environment planning"
+    },
+    {
+      "id": "tune597-93",
+      "area": "documents",
+      "split": "tune",
+      "query": "Fill this Word template with the client details and keep the formatting",
+      "relevant": [
+        "github:1061953414:skills/docx"
+      ],
+      "note": "docx"
+    },
+    {
+      "id": "tune597-94",
+      "area": "debugging",
+      "split": "tune",
+      "query": "Hard to reproduce latency regression on our search endpoint since last deploy, diagnose it step by step",
+      "relevant": [
+        "github:1148788086:skills/engineering/diagnosing-bugs",
+        "github:1158722119:skills/performance-optimization"
+      ],
+      "note": "diagnosis loop for perf regression"
+    },
+    {
+      "id": "tune597-95",
+      "area": "observability",
+      "split": "tune",
+      "query": "Show me the Pyroscope flame graph and the hottest CPU function in the last hour",
+      "relevant": [
+        "github:1184377378:skills/grafana-lgtm/pyroscope"
+      ],
+      "note": "profiling"
+    },
+    {
+      "id": "tune597-96",
+      "area": "neon and supabase",
+      "split": "tune",
+      "query": "Add login and social sign in to my new Next app using a managed auth service on Neon",
+      "relevant": [
+        "github:1138578572:plugins/antigravity/skills/neon-auth",
+        "github:1138578572:plugins/minimax/skills/neon-auth",
+        "github:1138578572:plugins/neon-postgres/skills/neon-auth",
+        "github:1138578572:skills/neon-auth"
+      ],
+      "note": "auth on Neon; four packs"
+    },
+    {
+      "id": "tune597-97",
+      "area": "graphql",
+      "split": "tune",
+      "query": "Expose our GraphQL API to AI agents through an MCP server",
+      "relevant": [
+        "github:1140259463:skills/apollo-mcp-server"
+      ],
+      "note": "Apollo MCP server"
+    },
+    {
+      "id": "tune597-98",
+      "area": "api design",
+      "split": "tune",
+      "query": "Plan the interface between our ingestion module and the reporting module before anyone writes code",
+      "relevant": [
+        "github:1158722119:skills/api-and-interface-design"
+      ],
+      "note": "module boundary before coding"
+    },
+    {
+      "id": "tune597-99",
+      "area": "observability",
+      "split": "tune",
+      "query": "Prometheus keeps running out of memory from high cardinality metrics; troubleshoot it",
+      "relevant": [
+        "github:1184377378:skills/grafana-cloud/prometheus-cardinality-troubleshooter"
+      ],
+      "note": "cardinality troubleshooting"
+    },
+    {
+      "id": "tune597-100",
+      "area": "kotlin",
+      "split": "tune",
+      "query": "Write a Kotlin coroutine repository for an Android app that caches network results",
+      "relevant": [],
+      "note": "Android native Kotlin not covered"
+    },
+    {
+      "id": "tune597-101",
+      "area": "ml",
+      "split": "tune",
+      "query": "Build a Gradio demo for my image model and host it on a Hugging Face Space",
+      "relevant": [
+        "github:1102903896:skills/huggingface-gradio",
+        "github:1102903896:skills/huggingface-spaces"
+      ],
+      "note": "demo hosting; two fits"
+    },
+    {
+      "id": "tune597-102",
+      "area": "duckdb",
+      "split": "tune",
+      "query": "Run SQL against this large parquet file, group by region and count rows",
+      "relevant": [
+        "github:1177695121:skills/query"
+      ],
+      "note": "SQL on local files"
+    },
+    {
+      "id": "tune597-103",
+      "area": "mongodb",
+      "split": "tune",
+      "query": "Set up Atlas vector search so users can find products by meaning",
+      "relevant": [
+        "github:1167755544:plugins/mongodb-atlas/skills/mongodb-search-and-ai",
+        "github:1167755544:plugins/mongodb/skills/mongodb-search-and-ai",
+        "github:1167755544:skills/mongodb-search-and-ai"
+      ],
+      "note": "vector search; three packs"
+    },
+    {
+      "id": "tune597-104",
+      "area": "ml",
+      "split": "tune",
+      "query": "Log training loss and eval metrics to a live dashboard while my run trains",
+      "relevant": [
+        "github:1102903896:skills/huggingface-trackio"
+      ],
+      "note": "experiment tracking"
+    },
+    {
+      "id": "tune597-105",
+      "area": "testing",
+      "split": "tune",
+      "query": "Write Playwright tests for our login flow and run them against staging",
+      "relevant": [
+        "github:1103643573:skills/.curated/playwright",
+        "github:273562379:skills/playwright-cli",
+        "github:1061953414:skills/webapp-testing"
+      ],
+      "note": "browser test automation; three fits"
+    },
+    {
+      "id": "tune597-106",
+      "area": "mongodb",
+      "split": "tune",
+      "query": "Why is my find query on the orders collection slow? Suggest indexes",
+      "relevant": [
+        "github:1167755544:plugins/mongodb-atlas/skills/mongodb-query-optimizer",
+        "github:1167755544:plugins/mongodb/skills/mongodb-query-optimizer",
+        "github:1167755544:skills/mongodb-query-optimizer"
+      ],
+      "note": "query optimization; three packs"
+    },
+    {
+      "id": "tune597-107",
+      "area": "data eng",
+      "split": "tune",
+      "query": "Write a Kafka consumer in Python that avoids duplicate processing",
+      "relevant": [],
+      "note": "Kafka not covered"
+    },
+    {
+      "id": "tune597-108",
+      "area": "graphql",
+      "split": "tune",
+      "query": "Write a GraphQL query with fragments for the product list screen",
+      "relevant": [
+        "github:1140259463:skills/graphql-operations"
+      ],
+      "note": "operations"
+    },
+    {
+      "id": "tune597-109",
+      "area": "accessibility",
+      "split": "tune",
+      "query": "Run a WCAG 2.2 AA audit on our signup form and list each failing criterion with a fix",
+      "relevant": [
+        "github:1158722119:skills/accessibility-engineering"
+      ],
+      "note": "WCAG audit and remediation"
+    },
+    {
+      "id": "tune597-110",
+      "area": "dbt",
+      "split": "tune",
+      "query": "Upgrade our dbt project to the latest version and clear the deprecations",
+      "relevant": [
+        "github:1130059064:skills/dbt-migration/skills/upgrading-dbt"
+      ],
+      "note": "dbt upgrade"
+    },
+    {
+      "id": "tune597-111",
+      "area": "vue",
+      "split": "tune",
+      "query": "Maintain a Vue 3 component that uses the Options API with data and methods",
+      "relevant": [
+        "github:1138832642:skills/vue-options-api-best-practices"
+      ],
+      "note": "Options API"
+    },
+    {
+      "id": "tune597-112",
+      "area": "observability",
+      "split": "tune",
+      "query": "Our Loki logs cost too much; audit the label strategy and tell me which labels to drop",
+      "relevant": [
+        "github:1184377378:skills/grafana-cloud/loki-label-analyzer",
+        "github:1184377378:skills/grafana-lgtm/loki"
+      ],
+      "note": "label audit; two fits"
+    },
+    {
+      "id": "tune597-113",
+      "area": "api design",
+      "split": "tune",
+      "query": "Designing a public REST API for our billing module; I want stable versioning and clean module boundaries",
+      "relevant": [
+        "github:1158722119:skills/api-and-interface-design"
+      ],
+      "note": "public interface design"
+    },
+    {
+      "id": "tune597-114",
+      "area": "observability",
+      "split": "tune",
+      "query": "Load test our public website with a k6 browser journey through the signup steps",
+      "relevant": [
+        "github:1184377378:skills/grafana-k6/k6-browser-test",
+        "github:1184377378:skills/grafana-k6/k6-perf-test-website"
+      ],
+      "note": "k6 browser and website load; two fits"
+    },
+    {
+      "id": "tune597-115",
+      "area": "planning",
+      "split": "tune",
+      "query": "Break this spec into small ordered tasks with acceptance criteria I can verify one by one",
+      "relevant": [
+        "github:1158722119:skills/planning-and-task-breakdown",
+        "github:1148788086:skills/engineering/to-tickets"
+      ],
+      "note": "task breakdown"
+    },
+    {
+      "id": "tune597-116",
+      "area": "ci and git",
+      "split": "tune",
+      "query": "Review the changes since main for correctness and project standards before I merge",
+      "relevant": [
+        "github:1158722119:skills/code-review-and-quality",
+        "github:1148788086:skills/engineering/code-review",
+        "github:1167049909:.agents/agents/reidbaker-agent/skills/code-review"
+      ],
+      "note": "pre-merge review; near-duplicates"
+    },
+    {
+      "id": "tune597-117",
+      "area": "incident",
+      "split": "tune",
+      "query": "Draft a postmortem for last night database outage for the leadership review",
+      "relevant": [],
+      "note": "postmortem not in catalog"
+    },
+    {
+      "id": "tune597-118",
+      "area": "planning",
+      "split": "tune",
+      "query": "Research competitor pricing from primary sources and capture the findings in a file",
+      "relevant": [
+        "github:1148788086:skills/engineering/research"
+      ],
+      "note": "primary-source research"
+    },
+    {
+      "id": "tune597-119",
+      "area": "obsidian",
+      "split": "tune",
+      "query": "Sync my vault to Obsidian Sync from a headless server with no desktop app",
+      "relevant": [
+        "github:1126947080:plugins/obsidian/skills/obsidian-headless"
+      ],
+      "note": "headless sync"
+    },
+    {
+      "id": "tune597-120",
+      "area": "go",
+      "split": "tune",
+      "query": "Write a Go gRPC server with an authentication interceptor",
+      "relevant": [],
+      "note": "Go gRPC not covered"
+    },
+    {
+      "id": "tune597-121",
+      "area": "redis",
+      "split": "tune",
+      "query": "Pick the right Redis data structure for a real-time leaderboard",
+      "relevant": [
+        "github:1144967207:plugins/redis-development/skills/redis-core",
+        "github:1144967207:skills/redis-core"
+      ],
+      "note": "data structure choice; two packs"
+    },
+    {
+      "id": "tune597-122",
+      "area": "ci and git",
+      "split": "tune",
+      "query": "Stage, commit, push and open a pull request for the work on this branch in one go",
+      "relevant": [
+        "github:1103643573:skills/.curated/yeet",
+        "github:1158722119:skills/git-workflow-and-versioning"
+      ],
+      "note": "commit push PR flow"
+    },
+    {
+      "id": "tune597-123",
+      "area": "observability",
+      "split": "tune",
+      "query": "Write a Tempo config for cheap distributed tracing backed by object storage",
+      "relevant": [
+        "github:1184377378:skills/grafana-lgtm/tempo"
+      ],
+      "note": "Tempo backend"
+    },
+    {
+      "id": "tune597-124",
+      "area": "writing",
+      "split": "tune",
+      "query": "Draft a cover letter for a junior data analyst role that I am applying for",
+      "relevant": [],
+      "note": "non-software writing"
+    },
+    {
+      "id": "tune597-125",
+      "area": "deploy",
+      "split": "tune",
+      "query": "Turn these Linear tickets into a sprint board and update their status",
+      "relevant": [
+        "github:1103643573:skills/.curated/linear"
+      ],
+      "note": "Linear"
+    },
+    {
+      "id": "tune597-126",
+      "area": "gemini",
+      "split": "tune",
+      "query": "Build a retrieval augmented generation pipeline with Gemini embeddings and a vector index",
+      "relevant": [
+        "github:1151113612:skills/gemini-embeddings-rag"
+      ],
+      "note": "Gemini RAG"
+    },
+    {
+      "id": "tune597-127",
+      "area": "dart",
+      "split": "tune",
+      "query": "Generate an lcov coverage report for my Dart package",
+      "relevant": [
+        "github:1167064333:skills/dart-collect-coverage",
+        "github:1167049909:skills/dart-collect-coverage"
+      ],
+      "note": "coverage; duplicates"
+    },
+    {
+      "id": "tune597-128",
+      "area": "clickhouse",
+      "split": "tune",
+      "query": "Design a ClickHouse architecture for streaming ingestion of application logs",
+      "relevant": [
+        "github:1135104451:skills/clickhouse-architecture-advisor"
+      ],
+      "note": "architecture advice"
+    },
+    {
+      "id": "tune597-129",
+      "area": "debugging",
+      "split": "tune",
+      "query": "Before touching anything, figure out whether this flaky failure is really caused by the cache layer",
+      "relevant": [
+        "github:1148788086:skills/engineering/diagnosing-bugs",
+        "github:1073224795:skills/systematic-debugging"
+      ],
+      "note": "hypothesis-driven bug diagnosis"
+    },
+    {
+      "id": "tune597-130",
+      "area": "dart",
+      "split": "tune",
+      "query": "pub get fails with version solving conflicts, help me resolve the package versions",
+      "relevant": [
+        "github:1167064333:skills/dart-resolve-package-conflicts",
+        "github:1167049909:skills/dart-resolve-package-conflicts"
+      ],
+      "note": "pub conflicts; duplicates"
+    },
+    {
+      "id": "tune597-131",
+      "area": "testing",
+      "split": "tune",
+      "query": "Write failing tests first for the discount calculator, then implement until everything is green",
+      "relevant": [
+        "github:1148788086:skills/engineering/tdd",
+        "github:1158722119:skills/test-driven-development",
+        "github:1073224795:skills/test-driven-development"
+      ],
+      "note": "red-green-refactor; duplicate skills"
+    },
+    {
+      "id": "tune597-132",
+      "area": "salesforce",
+      "split": "tune",
+      "query": "Write a Salesforce Apex trigger that scores new leads on insert",
+      "relevant": [],
+      "note": "Apex not covered"
+    },
+    {
+      "id": "tune597-133",
+      "area": "expo",
+      "split": "tune",
+      "query": "Build a smooth swipe gesture animation for a card stack in React Native",
+      "relevant": [
+        "github:1106846196:plugins/expo/skills/expo-animation"
+      ],
+      "note": "animation"
+    },
+    {
+      "id": "tune597-134",
+      "area": "testing",
+      "split": "tune",
+      "query": "Need regression tests around the webhook retry logic before we refactor it",
+      "relevant": [
+        "github:1148788086:skills/engineering/tdd",
+        "github:1158722119:skills/test-driven-development",
+        "github:1073224795:skills/test-driven-development"
+      ],
+      "note": "test-first around refactor"
+    },
+    {
+      "id": "tune597-135",
+      "area": "ruby",
+      "split": "tune",
+      "query": "Set up Action Cable chat channels in our Ruby on Rails app",
+      "relevant": [],
+      "note": "Rails not covered"
+    },
+    {
+      "id": "tune597-136",
+      "area": "python web",
+      "split": "tune",
+      "query": "Write a Django model with a custom manager and its migration",
+      "relevant": [],
+      "note": "Django not covered"
+    },
+    {
+      "id": "tune597-137",
+      "area": "graphql",
+      "split": "tune",
+      "query": "Refactor my Rust service error handling so it reads like idiomatic Rust",
+      "relevant": [
+        "github:1140259463:skills/rust-best-practices"
+      ],
+      "note": "Rust idioms"
+    },
+    {
+      "id": "tune597-138",
+      "area": "flutter data",
+      "split": "tune",
+      "query": "Write fromJson and toJson methods for my Dart models using dart:convert",
+      "relevant": [
+        "github:1167049909:skills/flutter-implement-json-serialization"
+      ],
+      "note": "JSON models"
+    },
+    {
+      "id": "tune597-139",
+      "area": "security",
+      "split": "tune",
+      "query": "Who owns which security sensitive files in this repo, and what is the bus factor",
+      "relevant": [
+        "github:1103643573:skills/.curated/security-ownership-map"
+      ],
+      "note": "ownership map"
+    },
+    {
+      "id": "tune597-140",
+      "area": "testing",
+      "split": "tune",
+      "query": "Set up a test plan covering unit, integration and end-to-end layers for our checkout",
+      "relevant": [],
+      "note": "testing strategy not in catalog; planned only"
+    },
+    {
+      "id": "tune597-141",
+      "area": "openai and media",
+      "split": "tune",
+      "query": "How do I call the OpenAI Responses API with tool use from my Python app?",
+      "relevant": [
+        "github:1103643573:skills/.curated/openai-docs",
+        "github:1103643573:skills/.system/openai-docs"
+      ],
+      "note": "OpenAI docs; two packs"
+    },
+    {
+      "id": "tune597-142",
+      "area": "neon and supabase",
+      "split": "tune",
+      "query": "Write Postgres indexes for a Supabase table where lookups are slow",
+      "relevant": [
+        "github:1135501937:skills/supabase-postgres-best-practices"
+      ],
+      "note": "postgres index advice"
+    },
+    {
+      "id": "tune597-143",
+      "area": "neon and supabase",
+      "split": "tune",
+      "query": "Push live SQL query results to the browser so the dashboard updates in realtime",
+      "relevant": [
+        "github:1138578572:plugins/antigravity/skills/neon-realtime",
+        "github:1138578572:plugins/minimax/skills/neon-realtime",
+        "github:1138578572:plugins/neon-postgres/skills/neon-realtime",
+        "github:1138578572:skills/neon-realtime"
+      ],
+      "note": "realtime; four packs"
+    },
+    {
+      "id": "tune597-144",
+      "area": "deploy",
+      "split": "tune",
+      "query": "Deploy my Vite site to Vercel from the terminal",
+      "relevant": [
+        "github:1103643573:skills/.curated/vercel-deploy"
+      ],
+      "note": "Vercel"
+    },
+    {
+      "id": "tune597-145",
+      "area": "cooking",
+      "split": "tune",
+      "query": "Give me a feeding schedule for a sourdough starter that bakes on weekends",
+      "relevant": [],
+      "note": "non-software"
+    },
+    {
+      "id": "tune597-146",
+      "area": "legal",
+      "split": "tune",
+      "query": "Review this commercial lease clause and explain the landlord termination rights in plain language",
+      "relevant": [],
+      "note": "legal review not covered"
+    },
+    {
+      "id": "tune597-147",
+      "area": "posthog",
+      "split": "tune",
+      "query": "Write the handover notes for moving this account to a new customer success manager",
+      "relevant": [
+        "github:1137564920:skills/team/product-led-sales/account-handover"
+      ],
+      "note": "account handover"
+    },
+    {
+      "id": "tune597-148",
+      "area": "mongodb",
+      "split": "tune",
+      "query": "Which database should our new app use, Postgres or MongoDB, before we pick a stack",
+      "relevant": [
+        "github:1167755544:plugins/mongodb-atlas/skills/mongodb",
+        "github:1167755544:plugins/mongodb/skills/mongodb",
+        "github:1167755544:skills/mongodb"
+      ],
+      "note": "choose a database; official mongodb skill"
+    },
+    {
+      "id": "tune597-149",
+      "area": "duckdb",
+      "split": "tune",
+      "query": "Find all points within five kilometres of these lat lng coordinates in our dataset",
+      "relevant": [
+        "github:1177695121:skills/spatial"
+      ],
+      "note": "spatial queries"
+    },
+    {
+      "id": "tune597-150",
+      "area": "cloudflare",
+      "split": "tune",
+      "query": "Our deployed Worker is slow under load, profile its CPU and memory use",
+      "relevant": [
+        "github:1113922795:skills/workers-profiling"
+      ],
+      "note": "worker profiling"
+    }
+  ]
+}
