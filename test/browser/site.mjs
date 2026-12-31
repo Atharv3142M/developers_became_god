@@ -88,7 +88,7 @@ try {
     await page.keyboard.press('Enter');
     await page.waitForURL(/explore\/\?q=trace/);
     await page.waitForFunction(() => /of \d+ skills/.test(document.querySelector('[data-total]').textContent));
-    assert.match(await page.locator('.skill-name').first().textContent(), /^trace-a-failure\b/);
+    assert.equal(await page.locator('.skill-name a').first().textContent(), 'trace-a-failure');
 
     await page.click('[data-reset]');
     assert.equal(new URL(page.url()).search, '');
