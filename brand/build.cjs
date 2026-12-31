@@ -11,7 +11,8 @@ const SANS = `'${src.type.sans}', Inter, Helvetica, Arial, sans-serif`;
 // Pinned D on a 64 grid: the D letter, and a pin inside its counter.
 function letterSvg(c, { tile, tileFill }) {
   const bg = tile ? `<rect width="64" height="64" rx="12" fill="${tileFill}"${c.ring && tile === 'ring' ? ` stroke="${c.ring}" stroke-width="1"` : ''}/>` : '';
-  return `${bg}<path fill="${c.ink}" fill-rule="evenodd" d="${letter}"/><rect x="${pin.x}" y="${pin.y}" width="${pin.w}" height="${pin.h}" fill="${c.pin}"/>`;
+  const edge = c.outline ? ` stroke="${c.outline}" stroke-width="2"` : '';
+  return `${bg}<path fill="${c.ink}" fill-rule="evenodd" d="${letter}"/><rect x="${pin.x}" y="${pin.y}" width="${pin.w}" height="${pin.h}" fill="${c.pin}"${edge}/>`;
 }
 const svg = (vb, body, w, h) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${w ? ` width="${w}" height="${h}"` : ''}>${body}</svg>`;
 

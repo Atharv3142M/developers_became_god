@@ -1,14 +1,37 @@
 {
   "status": "provisional",
-  "chosen": "pinned-d",
-  "note": "Single source for the DBG mark. Change geometry or colours here, then run node brand/build.js and node brand/tools/export.js.",
+  "chosen": "pinned-d-refined-r1",
+  "note": "Single source for the DBG mark. Refinement 1 (larger pin, ink outline on light). Change geometry or colours here, then run node brand/build.cjs and node brand/tools/export.cjs.",
   "geometry": {
     "letter": "M12 12H30A20 20 0 0 1 30 52H12Z M20 20V44H30A12 12 0 0 0 30 20Z",
-    "pin": { "x": 24, "y": 27, "w": 10, "h": 10 }
+    "pin": {
+      "x": 23,
+      "y": 26,
+      "w": 14,
+      "h": 14
+    }
   },
   "palette": {
-    "light": { "page": "#fbfbfa", "ink": "#1d2025", "pin": "#fca311", "ring": "#d9d9d4", "quiet": "#565b63" },
-    "dark": { "page": "#0f1113", "ink": "#ebe8e1", "pin": "#f2b35a", "ring": "#2a2e34", "quiet": "#a7a39a" }
+    "light": {
+      "page": "#fbfbfa",
+      "ink": "#1d2025",
+      "pin": "#fca311",
+      "ring": "#d9d9d4",
+      "quiet": "#565b63",
+      "outline": "#1d2025"
+    },
+    "dark": {
+      "page": "#0f1113",
+      "ink": "#ebe8e1",
+      "pin": "#f2b35a",
+      "ring": "#2a2e34",
+      "quiet": "#a7a39a"
+    }
   },
-  "type": { "sans": "Atkinson Hyperlegible Next", "mono": "Atkinson Hyperlegible Mono", "name": "Developers Became God", "tagline": "Discover better skills. Know what you install." }
+  "type": {
+    "sans": "Atkinson Hyperlegible Next",
+    "mono": "Atkinson Hyperlegible Mono",
+    "name": "Developers Became God",
+    "tagline": "Discover better skills. Know what you install."
+  }
 }
