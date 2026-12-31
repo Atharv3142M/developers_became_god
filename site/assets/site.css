@@ -715,3 +715,10 @@ td > ul.plain { margin: 0; }
 
 /* Skill page: a normal gap between the Overview description and the box below it */
 .skill-about { margin-bottom: 1.25rem; }
+
+/* Phone: tighter spacing in the one visible Passport panel. Spacing only. */
+@media (max-width: 40rem) {
+  .home-demo .hint { line-height: 1.4; margin-bottom: 0.5rem; }
+  .home-demo h2 { margin: 0.2rem 0 0.2rem; }
+  .home-demo .passport { gap: 0.6rem; }
+}
