@@ -40,6 +40,11 @@ export function home(site: Site): Page {
 ${searchForm(site, { big: true })}
 <p class="hint">Or <a href="${sitePath(base, 'explore')}">browse all ${count(counts.skills, 'skill')}</a>, or <a href="${sitePath(base, 'packs')}">${count(counts.packs, 'pack')}</a>.</p>
 </div>
+<aside class="hero-packs" aria-labelledby="largest-packs">
+<h2 id="largest-packs">Largest packs</h2>
+<ol class="plain">${[...catalog.packs].sort((a, b) => b.skills.length - a.skills.length || (a.slug < b.slug ? -1 : 1)).slice(0, 5).map((pack) => html`<li><a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a> <span class="quiet">${count(pack.skills.length, 'skill')} from ${sourceLink(site, sourceOf(site, pack))}</span></li>`)}</ol>
+<p class="hint"><a href="${sitePath(base, 'packs')}">All ${count(counts.packs, 'pack')}</a>, with what each one needs.</p>
+</aside>
 </section>
 <section class="wide start">
 <div>
@@ -64,7 +69,7 @@ ${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .\n
     const scan = scanKey(skill, catalog);
     const version = skill.revision.refKind === 'tag' ? skill.revision.ref.replace('refs/tags/', '') : skill.revision.commit.slice(0, 10);
     const license = skill.license ? (skill.license.licenses[0] ?? LICENSE[skill.license.status]?.label ?? skill.license.status) : 'Not recorded';
-    return html`<tr${skill.attention.length > 0 ? html` class="needs"` : ''}><th scope="row">${skillLink(site, skill.id, skill.name)}<span class="path quiet">${skill.path}</span></th><td>${sourceLink(site, sourceOf(site, skill))}</td><td><code>${version}</code></td><td>${license}</td><td>${needsLabel(skill.dependency.status, skill.dependency.requires.length)}</td><td>${SCAN[scan].label}</td></tr>`;
+    return html`<tr><th scope="row">${skillLink(site, skill.id, skill.name)}<span class="path quiet">${skill.path}</span>${skill.attention.length > 0 ? html`<span class="flag">Needs attention</span>` : ''}</th><td>${sourceLink(site, sourceOf(site, skill))}</td><td><code>${version}</code></td><td>${license}</td><td>${needsLabel(skill.dependency.status, skill.dependency.requires.length)}</td><td>${SCAN[scan].label}</td></tr>`;
   })}</tbody>
 </table></div>
 <p><a href="${sitePath(base, 'explore')}">Browse all ${count(counts.skills, 'skill')}</a></p>

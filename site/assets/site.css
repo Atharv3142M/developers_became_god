@@ -370,10 +370,15 @@ td > ul.plain { margin: 0; }
 .dense thead th { font-size: 0.82rem; color: var(--quiet); font-weight: 600; }
 .dense tbody th { font-weight: 600; }
 .dense code { font-size: 0.85rem; }
-.dense tr.needs th { box-shadow: inset 3px 0 0 var(--rule); padding-left: 0.6rem; }
+.dense .flag { display: inline-block; margin-top: 0.2rem; font-size: 0.8rem; font-weight: 600; color: var(--warn); }
 .search input { border: 1px solid var(--edge); border-right: 0; }
 .search input:focus { border-color: var(--text); }
 .search button { background: var(--text); color: var(--page); border: 1px solid var(--text); }
 .search button:hover { background: var(--quiet); }
 @media (max-width: 66rem) { .palette-open { margin-left: auto; } .theme { margin-left: 0; } }
 .dense .path { display: block; font-family: var(--mono); font-size: 0.8rem; font-weight: 400; }
+.hero-packs { align-self: center; border-left: 1px solid var(--line); padding-left: 2.5rem; }
+.hero-packs h2 { font-size: 1.1rem; margin-bottom: 0.6rem; }
+.hero-packs ol { list-style: decimal; padding-left: 1.25rem; }
+.hero-packs li + li { margin-top: 0.45rem; }
+@media (max-width: 899px) { .hero-packs { border-left: 0; padding-left: 0; } }
