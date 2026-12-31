@@ -35,7 +35,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           ref: website
-      - name: Resolve the ref to a commit in the Website history
+      - name: Resolve the ref to a commit in the website history
         id: resolve
         env:
           # The input is untrusted. It only ever reaches the shell as an
