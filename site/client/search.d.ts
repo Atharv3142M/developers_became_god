@@ -5,7 +5,7 @@ import type { ScanKey } from './words.js';
 /** One skill in the index. The order is documented by `decode`. */
 export type IndexRow = [
   slug: string, name: string, description: string | null, source: number, topics: number[], pack: number, needs: number, requires: number, unresolved: number,
-  license: string, hosts: string[], states: number[], scan: ScanKey, changed: number, evidence: number, commit: string, copy?: number,
+  license: string, hosts: string[], states: number[], scan: ScanKey, changed: number, evidence: number, commit: string, copy?: number, argument?: string, ref?: string,
 ];
 export interface IndexMeta {
   version: number;
@@ -23,6 +23,8 @@ export interface Row {
   /** The same name appears more than once in its source, so the folder is shown. */
   ambiguous: boolean;
   copy: number;
+  /** The inspect command, or null when a name is unsafe for a shell. */
+  inspect: string | null;
   source: { slug: string; alias: string; stars: number | null; checkedAt: string | null };
   topics: string[];
   pack: string | null;
@@ -64,7 +66,8 @@ export function decode(meta: IndexMeta, rows: IndexRow[], now?: number): Row[];
 export function terms(query: string): string[];
 export function typos(term: string): number;
 export function near(a: string, b: string, max: number): boolean;
-export function score(row: Row, wanted: string[]): number;
+export function exactWords(query: string): string[];
+export function score(row: Row, wanted: string[], exact?: string[]): number;
 export function suggest(rows: Row[], query: string, limits?: { skills?: number; topics?: number }): { skills: Row[]; topics: string[] };
 export function parseState(params: URLSearchParams): SearchState;
 export function toParams(state: SearchState): URLSearchParams;
