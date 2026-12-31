@@ -388,3 +388,18 @@ td > ul.plain { margin: 0; }
 .hero-packs ol { list-style: decimal; padding-left: 1.25rem; }
 .hero-packs li + li { margin-top: 0.45rem; }
 @media (max-width: 899px) { .hero-packs { border-left: 0; padding-left: 0; } }
+
+/* Docs index: one line per guide, the whole row is the link. */
+.doc-cards { list-style: none; padding: 0; margin: 1.5rem 0 0; border-top: 1px solid var(--line); max-width: 48rem; }
+.doc-cards li { border-bottom: 1px solid var(--line); padding: 0.9rem 0; display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.3rem 1.25rem; align-items: baseline; }
+.doc-cards a { text-decoration: none; }
+.doc-cards a:hover strong { text-decoration: underline; }
+.doc-cards span { color: var(--quiet); }
+@media (max-width: 40rem) { .doc-cards li { grid-template-columns: minmax(0, 1fr); } }
+
+/* Packs index: the numbers that describe the whole snapshot, from its data. */
+.stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0; margin: 1.75rem 0 2rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.stat-strip div { padding: 0.9rem 1rem 0.9rem 0; }
+.stat-strip dt { color: var(--quiet); font-size: 0.9rem; }
+.stat-strip dd { margin: 0.15rem 0 0; font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.stat-strip small { display: block; color: var(--quiet); font-size: 0.85rem; font-weight: 400; margin-top: 0.2rem; }

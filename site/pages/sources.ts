@@ -17,15 +17,25 @@ function onlyNative(pack: CatalogPack): string[] {
 
 export function packs(site: Site): Page {
   const { model: { catalog }, base } = site;
+  const listings = catalog.packs.reduce((total, pack) => total + pack.skills.length, 0);
+  const standalone = catalog.packs.reduce((total, pack) => total + pack.dependencyCounts.standalone, 0);
+  const withPlugin = catalog.packs.filter((pack) => onlyNative(pack).length > 0).length;
+  const sourceCount = new Set(catalog.packs.map((pack) => pack.source)).size;
   return {
     path: 'packs/', section: 'packs', title: 'Packs',
-    description: 'Groups of coding-agent skills that a publisher ships together, with what each one needs.',
+    description: 'Groups of coding-agent skills that a publisher ships together, with what each one needs before you take a skill from it.',
     body: html`<div class="wide">
 <h1>Packs</h1>
-<p class="lead">A pack is a group of skills that its publisher ships together. You can often take one skill out of it, but not always: some need the others, or parts that only the publisher’s own plugin brings.</p>
-${catalog.packs.length === 0 ? html`<p class="quiet">This snapshot has no packs.</p>` : table(['Pack', 'Source', 'Skills', 'Need no other skill', 'Only in the plugin'], catalog.packs.map((pack) => [
-      html`<a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a>${pack.version ? html` ${pack.version}` : ''}`, sourceLink(site, sourceOf(site, pack)), pack.skills.length, pack.dependencyCounts.standalone, onlyNative(pack).join(', ') || 'Nothing recorded',
-    ]), 'Packs')}
+<p class="lead">A pack is a group of skills that its publisher ships together. You can often take one skill out of it. Some skills need others in the same pack, or parts that only the publisher’s own plugin brings.</p>
+${catalog.packs.length === 0 ? html`<p class="quiet">This snapshot has no packs.</p>` : html`<dl class="stat-strip">
+<div><dt>Packs</dt><dd>${catalog.packs.length}<small>from ${count(sourceCount, 'source')}</small></dd></div>
+<div><dt>Skill listings</dt><dd>${listings}<small>A skill can appear in more than one pack or source.</small></dd></div>
+<div><dt>Can be taken alone</dt><dd>${standalone}<small>Listings with no requirement that is still unreviewed.</small></dd></div>
+<div><dt>Need the plugin</dt><dd>${withPlugin}<small>Packs with hooks, commands, agents or MCP servers that DBG leaves out.</small></dd></div>
+</dl>
+${table(['Pack', 'Source', 'Skills', 'Can be taken alone', 'Only in the plugin'], [...catalog.packs].sort((a, b) => a.name.localeCompare(b.name)).map((pack) => [
+      html`<a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a>${pack.version ? html` <code>${pack.version}</code>` : ''}`, sourceLink(site, sourceOf(site, pack)), pack.skills.length, pack.dependencyCounts.standalone, onlyNative(pack).join(', ') || 'Nothing recorded',
+    ]), 'Packs')}`}
 </div>`,
   };
 }
