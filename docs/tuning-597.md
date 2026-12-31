@@ -36,3 +36,9 @@ Tuning only, nothing measured on a held-out set:
 - **A near-duplicate rule.** When the top two skills share a first name token, pick the one whose name matches more of the request's words. On tune-597 this gives 99 of 120 right first, against 100 without it. It is not used.
 
 Caveat on the labels: with 597 skills, some "no fit" requests may have a plausible skill that nobody listed. That would make some of the 30 no-fit requests and the 18 near-duplicate misses partly label errors. A person should check a sample before the set is used for any headline number.
+
+## Copies and label checks (written before the second labelling pass was read)
+
+- **Copies.** 129 of the 597 skills have the same content digest as another skill. They are 468 distinct digests. A result counts as right when its content digest matches a right label's, not only its id. With the current limits, copy-aware scoring moves the decided answers from 86 to 89 right of 120, and no-fit answers stay at 16 of 30.
+- **Second labelling pass.** A second agent labelled the same 150 requests against the same catalog, blind to the first labels and to the ranking.
+- **Rule, fixed before reading the second pass.** A request is scored as fitting only where both passes list at least one skill. Where the passes disagree on whether anything fits, the request is set aside as contested and listed for a person to check. Each skill counts as right only if both passes list it, with copies matched by digest.
