@@ -209,7 +209,8 @@ test('a live owner that is blocked, with a fresh heartbeat, keeps its lock again
     // Read again until it holds a timestamp; an empty read must never look like an old beat.
     let beat = Number.NaN;
     for (let attempt = 0; attempt < 50 && !(beat > 0); attempt += 1) {
-      beat = Number(await readFile(`${path}.heartbeat`, 'utf8'));
+      // A missing file means the owner has not written its first beat yet; it counts as empty.
+      beat = Number(await readFile(`${path}.heartbeat`, 'utf8').catch(() => ''));
       if (!(beat > 0)) await new Promise((resolve) => setTimeout(resolve, 20));
     }
     assert.ok(beat > 0, `${label}: the heartbeat never held a timestamp`);
