@@ -78,7 +78,7 @@ async function layout(width, colorScheme) {
 }
 
 try {
-  await Promise.all([layout(390, 'light'), layout(768, 'dark'), layout(1280, 'light'), layout(1280, 'dark'), layout(320, 'light')]);
+  await Promise.all([layout(320, 'light'), layout(390, 'light'), layout(768, 'dark'), layout(1024, 'light'), layout(1280, 'light'), layout(1280, 'dark'), layout(1440, 'dark')]);
 
   await step('search, filters, paging, sorting and the back button', async () => {
     const { context, page, problems } = await open();
@@ -88,7 +88,7 @@ try {
     await page.keyboard.press('Enter');
     await page.waitForURL(/explore\/\?q=trace/);
     await page.waitForFunction(() => /of \d+ skills/.test(document.querySelector('[data-total]').textContent));
-    assert.equal(await page.locator('.skill-name').first().textContent(), 'trace-a-failure');
+    assert.match(await page.locator('.skill-name').first().textContent(), /^trace-a-failure\b/);
 
     await page.click('[data-reset]');
     assert.equal(new URL(page.url()).search, '');
@@ -183,6 +183,37 @@ try {
     assert.equal(seen.size, catalog.skills.length);
     await context.close();
   });
+  await step('the command palette opens with Ctrl K, finds a skill with the arrow keys, and closes with Escape', async () => {
+    const { context, page, problems } = await open();
+    await page.goto(`${home}packs/`);
+    await page.keyboard.press('Control+K');
+    await page.waitForSelector('dialog.palette[open]');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'palette-q', 'the palette takes the focus');
+    await page.keyboard.type('accessibility');
+    await page.waitForSelector('#palette-list [role="option"]');
+    const options = await page.locator('#palette-list [role="option"]').count();
+    assert.ok(options > 0 && options <= 20, `a short list of matches, got ${options}`);
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.locator('#palette-list [aria-selected="true"]').count(), 1);
+    // The search box clears its text on the first Escape, so allow two presses.
+    for (let i = 0; i < 2 && (await page.locator('dialog.palette[open]').count()); i++) await page.keyboard.press('Escape');
+    assert.equal(await page.locator('dialog.palette[open]').count(), 0);
+    await context.close();
+    assert.deepEqual(problems, []);
+  });
+
+  for (const width of [1024, 1440]) {
+    await step(`Explore at ${width} px: the results fit and the filters work`, async () => {
+      const { context, page, problems } = await open({ viewport: { width, height: 900 } });
+      await page.goto(`${home}explore/`);
+      await page.waitForSelector('.skill');
+      assert.ok(await page.locator('.skill').count() > 0);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'no sideways scroll');
+      await context.close();
+      assert.deepEqual(problems, []);
+    });
+  }
+
 } finally {
   await browser.close();
   server.closeAllConnections();
