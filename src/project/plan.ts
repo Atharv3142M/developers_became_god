@@ -7,6 +7,7 @@ import { licenseEvidence } from '../scanner/license.ts';
 import { basename, dirname, relativeTo, resolveRelative } from '../scanner/paths.ts';
 import { planSelection } from '../scanner/plan.ts';
 import { isOutdated } from '../scanner/recipe.ts';
+import type { SecurityReport } from '../security/types.ts';
 import type { TrustState } from '../trust/store.ts';
 import { scanRepository } from '../scanner/scan.ts';
 import type { ModuleRecord, Recipe, ScanResult, SourceProvider, TreeEntry, TreeListing } from '../scanner/types.ts';
@@ -15,6 +16,7 @@ import { diffLocks } from './disk.ts';
 import { HOSTS } from './hosts.ts';
 import { lockHash, parseJson, readConfig, readLock, SKILL_NAME, validateLock } from './lock.ts';
 import { revokedSkills } from './revoked.ts';
+import { lockSecurity, securityProblems } from './security.ts';
 import { assertNoJournal } from './transaction.ts';
 import {
   LOCK_SCHEMA_VERSION,
@@ -43,6 +45,8 @@ export interface PlanContext {
   provider: SourceProvider;
   /** What this user's trusted signer revoked. Null when no signer is trusted. */
   trust?: TrustState | null;
+  /** Saved security reports. A missing one is `unknown`, and only a blocking one stops the plan. */
+  security?: SecurityReport[] | null;
 }
 
 export async function planChange(context: PlanContext, change: Change): Promise<ProjectPlan> {
@@ -68,6 +72,9 @@ export async function planChange(context: PlanContext, change: Change): Promise<
   }
 
   blockers.push(...revokedSkills(next, context.trust ?? null));
+  const security = context.security ? lockSecurity(next, context.security, new Date()) : [];
+  blockers.push(...securityProblems(security));
+  for (const item of security) if (item.standing !== 'blocked') notes.push(item.reason);
 
   let lock = next;
   let operations: ProjectPlan['operations'] = [];
@@ -88,6 +95,7 @@ export async function planChange(context: PlanContext, change: Change): Promise<
     keptEdits,
     blockers,
     notes,
+    security,
   });
 }
 
@@ -102,6 +110,7 @@ export function parsePlan(text: string): ProjectPlan {
   if (plan?.schemaVersion !== PLAN_SCHEMA_VERSION) throw new ScanError('invalid-input', `Plans must use schemaVersion ${PLAN_SCHEMA_VERSION}.`);
   const { id, ...body } = plan;
   if (withId(body).id !== id) throw new ScanError('integrity', 'The plan was changed after it was made. Make a new one.');
+  if (!Array.isArray(plan.security)) throw new ScanError('invalid-input', 'The plan has no security field. Make a new one with this version.');
   return { ...plan, lock: plan.status === 'blocked' ? plan.lock : validateLock(plan.lock) };
 }
 

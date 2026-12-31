@@ -26,6 +26,7 @@ export const COMMANDS: Array<[group: string, items: Array<[command: string, abou
     ['scan', 'Reads a repository at one commit and prints what it holds as JSON.'],
     ['passport', 'Shows everything known about one skill, and what nobody has checked.'],
     ['license', 'Lists the license evidence for each skill.'],
+    ['diff', 'Shows what changed in a skill, and in what it needs, between two versions. Installs nothing.'],
     ['explain', 'Shows what a skill needs from its pack and why, and whether it can be installed alone.'],
     ['security', 'Analyzes one skill and everything it needs. Changes nothing.'],
   ]],

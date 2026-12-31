@@ -95,20 +95,37 @@ export interface ExplainOptions {
 
 const NATIVE_CODES = new Set(['not-installable', 'layout']);
 
-export async function explainPack(options: ExplainOptions): Promise<Explanation> {
+/** One commit of a pack, with what the planner makes of the chosen skills. */
+export interface PackReading {
+  scan: ScanResult;
+  lock: ProjectLock;
+  blockers: Problem[];
+}
+
+/** With `skipMissing`, a skill that is not at this commit is left out instead of being an error. */
+export async function readPack(options: ExplainOptions & { skipMissing?: boolean }, cache: ContentStore = memoryStore()): Promise<PackReading> {
   const provider = remembering(options.provider);
   const scan = await scanRepository({ provider, repository: options.repository, ref: options.ref, recipe: options.recipe });
   const blockers: Problem[] = [];
+  const isHere = (key: string) => scan.modules.some((module) => [module.id, module.path, module.name].includes(key));
+  const skills = options.skipMissing ? options.skills.filter(isHere) : options.skills;
   // The planner gets the commit, so a ref that moves meanwhile changes nothing.
   const lock = await resolveSource(
-    { root: '', cache: memoryStore(), provider },
-    { schemaVersion: LOCK_SCHEMA_VERSION, hosts: [], sources: [], files: [] } satisfies ProjectLock,
-    { kind: 'add', repository: scan.source.alias, ref: scan.revision.commit, skills: options.skills, recipe: options.recipe ?? null },
+    { root: '', cache, provider },
+    { schemaVersion: LOCK_SCHEMA_VERSION, hosts: [], sources: [], files: [] },
+    { kind: 'add', repository: scan.source.alias, ref: scan.revision.commit, skills, recipe: options.recipe ?? null },
     blockers,
     [],
   );
   blockers.push(...revokedSkills(lock, options.trust ?? null));
+  return { scan, lock, blockers: uniqueProblems(blockers) };
+}
 
+export async function explainPack(options: ExplainOptions): Promise<Explanation> {
+  return explainReading(await readPack(options));
+}
+
+export function explainReading({ scan, lock, blockers }: PackReading): Explanation {
   const locked = lock.sources[0].skills;
   const included = new Set(locked.map((skill) => skill.id));
   const byId = new Map(scan.modules.map((module) => [module.id, module]));
@@ -146,7 +163,7 @@ export async function explainPack(options: ExplainOptions): Promise<Explanation>
       };
     }).sort((a, b) => compareStrings(a.id, b.id)),
     links,
-    blockers: uniqueProblems(blockers),
+    blockers,
     sharedFiles: [...users].map(([path, usedBy]) => ({ path, usedBy: usedBy.sort(compareStrings) })).sort((a, b) => compareStrings(a.path, b.path)),
     nativePlugins,
     leftOut: {
@@ -193,7 +210,7 @@ function uniqueProblems(problems: Problem[]): Problem[] {
 }
 
 /** The planner keeps the bytes it reads. An explanation has no use for them later. */
-function memoryStore(): Pick<ContentStore, 'dir' | 'get' | 'put'> {
+export function memoryStore(): ContentStore {
   const kept = new Map<string, Uint8Array>();
   return {
     dir: '',
