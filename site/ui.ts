@@ -88,13 +88,13 @@ ${['common.js', ...(page.scripts ?? [])].map((name) => html`<script type="module
 `)}</head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
+<header class="top">
 ${catalog.data === 'synthetic' ? html`<p class="notice"><strong>Synthetic data.</strong> Every skill, source, commit and result here is made up for testing. None of it exists.</p>
-` : ''}<header class="top">
-<div class="wide top-row">
+` : ''}<div class="wide top-row">
 <a class="brand" href="${base}">${mark}<span>DBG Skills</span></a>
 <nav class="nav" aria-label="Main"><ul>${nav}</ul></nav>
 <button class="theme js-only" type="button" data-theme-button>Theme: system</button>
-<details class="menu"><summary>Menu</summary><nav aria-label="Main, small screen"><ul>${nav}</ul></nav></details>
+<details class="menu"><summary>Menu</summary><nav aria-label="Main, small screen"><ul>${nav}</ul><button class="theme js-only" type="button" data-theme-button>Theme: system</button></nav></details>
 </div>
 </header>
 <main id="content" tabindex="-1">
@@ -165,7 +165,9 @@ export function list(items: Renderable[], empty: string): Markup {
 
 /** One value per name. Commands have to be copied exactly, so nothing is wrapped by hand. */
 export function command(text: string, label = 'Copy command'): Markup {
-  return html`<div class="command"><pre tabindex="0"><code>${text}</code></pre><button type="button" class="copy js-only" data-copy="${text}">${label}</button></div>`;
+  // A line may break between words, never inside an option such as `--ref`.
+  const lines = text.split('\n').map((line, i) => html`${i > 0 ? '\n' : ''}${line.split(' ').map((part, at) => html`${at > 0 ? ' ' : ''}<span class="word">${part}</span>`)}`);
+  return html`<div class="command-box"><div class="command"><pre tabindex="0"><code>${lines}</code></pre><button type="button" class="copy js-only" data-copy="${text}">${label}</button></div></div>`;
 }
 
 export function code(text: string): Markup {

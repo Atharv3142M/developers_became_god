@@ -1,14 +1,14 @@
 // Small things on every page: colours, copy buttons, ages and the search key.
 
 const root = document.documentElement;
-const button = document.querySelector('[data-theme-button]');
+const buttons = document.querySelectorAll('[data-theme-button]');
 const THEMES = ['system', 'light', 'dark'];
 
 function showTheme() {
-  if (button) button.textContent = `Theme: ${root.dataset.theme ?? 'system'}`;
+  for (const button of buttons) button.textContent = `Theme: ${root.dataset.theme ?? 'system'}`;
 }
 
-button?.addEventListener('click', () => {
+for (const button of buttons) button.addEventListener('click', () => {
   const next = THEMES[(THEMES.indexOf(root.dataset.theme ?? 'system') + 1) % THEMES.length];
   if (next === 'system') delete root.dataset.theme;
   else root.dataset.theme = next;
@@ -54,7 +54,16 @@ for (const time of document.querySelectorAll('time[data-age]')) {
   if (days >= 0) time.append(` (${days === 0 ? 'today' : days === 1 ? 'yesterday' : days < 60 ? `${days} days ago` : `${Math.floor(days / 30.4)} months ago`})`);
 }
 
+const menu = document.querySelector('.menu');
+document.addEventListener('click', (event) => {
+  if (menu?.open && !menu.contains(event.target)) menu.open = false;
+});
+
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && menu?.open) {
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  }
   if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
   const search = document.querySelector('#q');

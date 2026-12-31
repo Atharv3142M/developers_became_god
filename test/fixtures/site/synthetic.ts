@@ -188,7 +188,6 @@ export function syntheticCatalog(size = 0): Catalog {
         attention: [
           ...(item.blocked ? [item.blocked] : []),
           ...unresolved.map((edge) => `It mentions ${edge.target}, and nobody has reviewed whether that is required.`),
-          ...(item.scripts ? [`It has scripts (${item.scripts.join(', ')}). A project has to allow them first.`] : []),
           ...(item.removed ? ['The newest version of the source no longer has this skill.'] : []),
           ...(rejected ? ['A reviewer rejected this version.'] : []),
         ],

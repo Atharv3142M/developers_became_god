@@ -1,0 +1,63 @@
+name: Website
+
+# Builds and tests the website. It publishes nothing.
+on:
+  push:
+    branches: [Website]
+  pull_request:
+    branches: [Website]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.18.0'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run typecheck
+
+  browser:
+    name: browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      # Only for this check. Neither is a dependency of the project.
+      - run: npm install --no-save --ignore-scripts playwright-core@1.63.0 axe-core@4.14.1
+      - run: node test/browser/site.mjs screenshots
+        env:
+          CHROME: /usr/bin/google-chrome
+      - run: node scripts/build-site.ts --base /developers_became_god/
+      - uses: actions/upload-artifact@UPLOAD_SHA
+        if: ${{ !cancelled() }}
+        with:
+          name: website
+          path: |
+            dist/site
+            screenshots
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

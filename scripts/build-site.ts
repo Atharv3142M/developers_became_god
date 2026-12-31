@@ -2,7 +2,8 @@
 //
 //   node scripts/build-site.ts --catalog <file> [--out <folder>] [--base <path>] [--origin <address>] [--indexable] [--serve [--port <n>]]
 //
-// Without --catalog it uses the made-up test data and says so on every page.
+// Without --catalog it uses site/catalog.json, a snapshot of real public skills.
+// Give it test/fixtures/site/catalog.json to see every state, with made-up data.
 // --serve shows the result on this computer only. docs/website.md has the details.
 
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -78,7 +79,7 @@ async function main(): Promise<void> {
   const { values } = parseArgs({
     options: { catalog: { type: 'string' }, out: { type: 'string' }, base: { type: 'string', default: '/' }, origin: { type: 'string' }, indexable: { type: 'boolean' }, serve: { type: 'boolean' }, port: { type: 'string', default: '4180' } },
   });
-  const catalog = resolve(values.catalog ?? join(ROOT, 'test', 'fixtures', 'site', 'catalog.json'));
+  const catalog = resolve(values.catalog ?? join(ROOT, 'site', 'catalog.json'));
   const out = resolve(values.out ?? join(ROOT, 'dist', 'site'));
   const { files, pages } = await buildSite({ catalog: await readFile(catalog, 'utf8'), notices: await readFile(join(ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8'), base: values.base, origin: values.origin, indexable: values.indexable });
   await writeSite(files, out);

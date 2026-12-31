@@ -32,7 +32,7 @@ ${flagged.length > 0 ? html`<h3>Skills with something to look at</h3>${table(['S
 </section>
 <section><h2>The two scanners</h2>
 <h3>DBG static checks</h3>
-<p>They read each text file and point at lines worth a look, such as a command that downloads code and runs it, or characters that a page would hide. They run on your computer and send nothing. Someone who tries can avoid them. Run them on any public skill:</p>
+<p>They read each text file and point at lines worth a look, such as a command that downloads code and runs it, or characters that a page would hide. They run on your computer, and the only thing they contact is GitHub, to read the files. Someone who tries can avoid them. Run them on any public skill:</p>
 ${command('dbg-skills passport obra/superpowers --ref v7.1.0 --skill systematic-debugging', 'Copy command')}
 <h3>NVIDIA SkillSpector</h3>
 <p>An open source scanner that NVIDIA publishes. DBG can use it as a second opinion once support for it is finished. NVIDIA doesn’t endorse DBG, and a SkillSpector result is not a DBG approval.</p>

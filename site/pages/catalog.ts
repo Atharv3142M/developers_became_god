@@ -73,7 +73,7 @@ ${stack(site, shown, { link: true })}
 <section class="wide split">
 <div>
 <h2>Latest changes</h2>
-${feed(site, catalog.changes.slice(0, 5))}
+${feed(site, catalog.changes.slice(0, 5), { short: true })}
 <p><a href="${sitePath(base, 'changes')}">All recorded changes</a></p>
 </div>
 <div>
@@ -109,6 +109,7 @@ ${searchForm(site)}
 <form data-facets aria-label="Filters">${facetList(result.facets)}</form>
 </details>
 <section class="results" aria-label="Results">
+<h2 class="unseen">Results</h2>
 <div class="results-head">
 <p data-total role="status">${count(result.total, 'skill')}</p>
 <button type="button" class="link js-only" data-reset hidden>Clear search and filters</button>
@@ -152,6 +153,7 @@ export function topicPages(site: Site): Page[] {
 ${crumbs([[sitePath(base, 'topics'), 'Topics']], name)}
 <h1>Skills about ${name}</h1>
 <p>${count(topic.skills.length, 'skill')}. <a href="${sitePath(base, 'explore')}?${new URLSearchParams({ topic: name })}">Filter this list</a></p>
+<h2 class="unseen">Skills</h2>
 <ul class="skills">${topic.skills.map((skill) => skillRow(rowOf(site, skill.slug), base))}</ul>
 </div>`,
   }));
@@ -163,7 +165,7 @@ export function rowOf(site: Site, slug: string) {
   return row;
 }
 
-export function feed(site: Site, changes: CatalogChange[], { from = true } = {}): Markup {
+export function feed(site: Site, changes: CatalogChange[], { from = true, short = false } = {}): Markup {
   if (changes.length === 0) return html`<p class="quiet">No changes are recorded.</p>`;
   return html`<ol class="feed">${changes.map((change) => {
     const source = site.model.sources.get(change.source);
@@ -171,7 +173,7 @@ export function feed(site: Site, changes: CatalogChange[], { from = true } = {})
     return html`<li><p class="feed-what"><strong>${CHANGE[change.type]}</strong>${from && source ? html` in ${sourceLink(site, source)}` : ''}</p>
 <p>${change.message}</p>
 ${shown.length > 0 ? html`<p class="feed-skills">${shown.map((id, i) => html`${i > 0 ? ', ' : ''}${skillLink(site, id, id.split(/[:/]/).at(-1) ?? id)}`)}${change.skills.length > shown.length ? html` and ${change.skills.length - shown.length} more` : ''}</p>` : ''}
-<p class="quiet">${change.at ? day(change.at, { age: true }) : 'Time not recorded'}${change.commit && source ? html`, at commit ${commitLink(source, change.commit)}` : ''}</p></li>`;
+${short && !change.at ? '' : html`<p class="quiet">${change.at ? day(change.at, { age: true }) : 'Time not recorded'}${change.commit && source ? html`, at commit ${commitLink(source, change.commit)}` : ''}</p>`}</li>`;
   })}</ol>`;
 }
 

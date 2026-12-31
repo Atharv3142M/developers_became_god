@@ -79,6 +79,7 @@ ul.plain li + li { margin-top: 0.35rem; }
 .nav a[aria-current], .menu a[aria-current] { font-weight: 700; box-shadow: inset 0 -3px 0 var(--amber); }
 .theme { background: none; border: 1px solid var(--edge); border-radius: 6px; padding: 0.35rem 0.7rem; font-size: 0.9rem; white-space: nowrap; }
 .menu { display: none; }
+.menu .theme { display: none; }
 .foot { background: var(--band); border-top: 1px solid var(--line); padding: 2.5rem 0; font-size: 0.95rem; }
 .foot-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 2rem; }
 .foot h2 { font-size: 1rem; margin-bottom: 0.4rem; }
@@ -138,7 +139,7 @@ ul.plain li + li { margin-top: 0.35rem; }
 
 /* Rows of skills */
 .skills { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.skill { display: grid; grid-template-columns: 48px minmax(0, 1fr) 14.5rem; gap: 0.25rem 1.1rem; padding: 1.1rem 0; border-bottom: 1px solid var(--line); }
+.skill { display: grid; grid-template-columns: 48px minmax(0, 1fr) 15.5rem; gap: 0.25rem 1.1rem; padding: 1.1rem 0; border-bottom: 1px solid var(--line); }
 .skill-figure { padding-top: 0.2rem; }
 .skill-name { font-size: 1.12rem; margin: 0; }
 .skill-name a { text-decoration-color: transparent; }
@@ -182,7 +183,7 @@ select { background: var(--page); border: 1px solid var(--edge); border-radius: 
 /* Pages about one thing */
 main > .wide:not(.hero, .split, .explore) { padding-top: 2.5rem; }
 main > .wide > h1 { margin-bottom: 0.9rem; }
-main > .wide > section { margin-top: 3rem; }
+main > .wide:not(.explore) > section { margin-top: 3rem; }
 main > .wide > h2 { margin-top: 2.5rem; }
 .crumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0 0.5rem; margin: 0 0 1.1rem; padding: 0; font-size: 0.95rem; }
 .crumbs li + li::before { content: "/"; color: var(--quiet); margin-right: 0.5rem; }
@@ -208,10 +209,16 @@ main > .wide > h2 { margin-top: 2.5rem; }
 .report .scroll { margin: 1rem 0 0; }
 .sev-critical, .sev-high, .sev-unknown { color: var(--bad); font-weight: 700; }
 .sev-medium { color: var(--warn); font-weight: 700; }
-.command { position: relative; background: var(--band); border: 1px solid var(--line); border-radius: 8px; margin: 0 0 1rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.command-box { container-type: inline-size; margin: 0 0 1rem; }
+.word { display: inline-block; max-width: 100%; }
+.command { background: var(--band); border: 1px solid var(--line); border-radius: 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 pre { margin: 0; padding: 0.9rem 1rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 .prose > pre { background: var(--band); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 1rem; }
 .copy { margin: 0.55rem; background: var(--page); border: 1px solid var(--edge); border-radius: 6px; padding: 0.3rem 0.7rem; font-size: 0.9rem; }
+@container (max-width: 38rem) {
+  .command { grid-template-columns: minmax(0, 1fr); }
+  .copy { justify-self: start; margin: 0 1rem 0.9rem; }
+}
 .copy:hover, .theme:hover { border-color: var(--text); }
 details:not(.menu, .filters) { margin: 0 0 1rem; }
 details > summary + * { margin-top: 0.7rem; }
@@ -253,6 +260,7 @@ td code { overflow-wrap: anywhere; }
 .compare-form button { height: 2.9rem; }
 .compare { table-layout: fixed; min-width: 40rem; }
 .compare tr > :first-child { width: 11rem; }
+td > ul.plain { margin: 0; }
 .compare .differs { background: var(--band); }
 .compare .differs > :first-child { padding-left: 0.7rem; box-shadow: inset 4px 0 0 var(--edge); }
 .compare .tag { margin-left: 0.5rem; font-weight: 400; }
@@ -287,14 +295,17 @@ td code { overflow-wrap: anywhere; }
   .js .filters > summary { display: none; }
 }
 @media (max-width: 40rem) {
-  .theme { display: none; }
+  .top-row > .theme { display: none; }
   .menu { margin-left: auto; }
   .skill { grid-template-columns: 48px minmax(0, 1fr); }
   .skill-facts { grid-column: 2; margin-top: 0.5rem; }
   .verdict { grid-template-columns: minmax(0, 1fr); padding: 1.2rem; }
   .detail-main .facts div, .report .facts div, .diff div { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .command { grid-template-columns: minmax(0, 1fr); }
-  .copy { justify-self: start; margin: 0 0.7rem 0.7rem; min-height: 2.5rem; }
+  .copy { min-height: 2.5rem; }
+  html.js .menu .theme { display: block; margin: 0.4rem 0.7rem 0.5rem; }
+  .compare { min-width: 34rem; }
+  .compare tr > :first-child { width: 8.5rem; }
+  .compare .tag { display: table; margin: 0.2rem 0 0; }
   .compare-form { grid-template-columns: minmax(0, 1fr); }
   .foot-grid { grid-template-columns: repeat(2, 1fr); }
   .sort { margin-left: 0; }

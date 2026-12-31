@@ -1309,9 +1309,7 @@
         }
       ],
       "review": null,
-      "attention": [
-        "It has scripts (scripts/serve.mjs, scripts/open.sh). A project has to allow them first."
-      ],
+      "attention": [],
       "versions": [
         {
           "digest": "sha256:9fe0a1c5f039d8b1d3d7cfd613af9b941e386a0582e8cfa1382af8cecc0aa3cc",
@@ -1780,8 +1778,7 @@
       "review": null,
       "attention": [
         "It mentions write-release-notes, and nobody has reviewed whether that is required.",
-        "It mentions verify-artifacts, and nobody has reviewed whether that is required.",
-        "It has scripts (scripts/tag.sh). A project has to allow them first."
+        "It mentions verify-artifacts, and nobody has reviewed whether that is required."
       ],
       "versions": [
         {
@@ -2833,9 +2830,7 @@
         }
       ],
       "review": null,
-      "attention": [
-        "It has scripts (seed.py). A project has to allow them first."
-      ],
+      "attention": [],
       "versions": [
         {
           "digest": "sha256:8c51f3177291eec80ac8f9e992a01cb08a28feed5815b4fda7fdcbec128088f0",
