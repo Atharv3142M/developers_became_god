@@ -1,0 +1,62 @@
+# Asks real Claude Code and Codex builds, without an account, whether they list
+# a skill that dbg-skills installed. No prompt is sent and no secret is used.
+# See docs/host-testing.md.
+name: Host listing
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/hosts/**
+      - src/project/hosts.ts
+      - scripts/host-*.ts
+      - test/fixtures/hosts/repo/**
+      - .github/workflows/host-listing.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: host-listing-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CLAUDE_CODE: '2.1.358'
+  CODEX: '0.180.0'
+
+jobs:
+  list:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      # Claude Code's install script only puts its program in place, so it is run by name.
+      - name: Install the hosts
+        run: |
+          mkdir hosts && cd hosts && echo '{"private":true}' > package.json
+          npm install --ignore-scripts --no-audit --no-fund --save-exact "@anthropic-ai/claude-code@$CLAUDE_CODE" "@openai/codex@$CODEX"
+          node node_modules/@anthropic-ai/claude-code/install.cjs
+      - name: Claude Code
+        if: ${{ !cancelled() }}
+        run: |
+          PATH="$PWD/hosts/node_modules/.bin:$PATH" node scripts/host-conformance.ts --host claude-code --output claude-code.json
+          cat claude-code.json
+          node -e 'const { checks } = require("./claude-code.json"); if (checks.discovery.state !== "pass" || checks.uninstall.state !== "pass") process.exit(1)'
+      - name: Codex
+        if: ${{ !cancelled() }}
+        run: |
+          PATH="$PWD/hosts/node_modules/.bin:$PATH" node scripts/host-conformance.ts --host codex --output codex.json
+          cat codex.json
+          node -e 'const { checks } = require("./codex.json"); if (checks.discovery.state !== "pass" || checks.uninstall.state !== "pass") process.exit(1)'
