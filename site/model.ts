@@ -233,6 +233,8 @@ export function scanKey(skill: CatalogSkill, catalog: Catalog): ScanKey {
   const reports = skill.security;
   if (reports.length === 0) return 'none';
   if (reports.some((report) => report.decision === 'blocked')) return 'blocked';
+  // A report that failed or could not run means the scan is not complete, whatever the others say.
+  if (reports.some((report) => report.state === 'failed' || report.state === 'unavailable')) return reports.some((report) => report.state === 'complete' || report.state === 'partial') ? 'partial' : 'failed';
   const finished = reports.filter((report) => report.state === 'complete' || report.state === 'partial');
   if (finished.length === 0) return 'failed';
   if (finished.some((report) => report.decision === 'needs-review' && SEVERITIES.some((severity) => report.counts[severity] > 0))) return 'needs-review';
