@@ -353,3 +353,12 @@ td > ul.plain { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Home: search, starters and the command line share the first screen */
+.hero { padding-block: 3.5rem 2.5rem; }
+.hero-text { max-width: 46rem; }
+.hero h1 { font-size: clamp(2rem, 1.4rem + 2vw, 2.9rem); }
+.start { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 2.5rem 3.5rem; padding-block: 2rem 3rem; border-top: 1px solid var(--line); }
+.start h2 { font-size: 1.2rem; }
+.start .command { margin-top: 0; }
+@media (max-width: 899px) { .start { grid-template-columns: minmax(0, 1fr); } }

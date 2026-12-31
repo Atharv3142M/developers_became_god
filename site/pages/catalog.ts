@@ -6,7 +6,7 @@ import { facetList, pager, skillRow, sortOptions } from '../client/rows.js';
 import { parseState, search } from '../client/search.js';
 import { CHANGE, count, HOSTS } from '../client/words.js';
 import { planCommand, skillArgument } from '../model.ts';
-import { command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, stack, type Page, type Site } from '../ui.ts';
+import { command, commitLink, crumbs, day, REPO, skillLink, sourceLink, sourceOf, type Page, type Site } from '../ui.ts';
 
 export function searchForm(site: Site, { value = '', big = false } = {}): Markup {
   return html`<form class="search${big ? ' search--big' : ''}" role="search" action="${sitePath(site.base, 'explore')}" method="get">
@@ -15,20 +15,10 @@ export function searchForm(site: Site, { value = '', big = false } = {}): Markup
 </form>`;
 }
 
-/** A skill that shows the point of the site: it stands on something that nobody has explained. */
-function example(site: Site) {
-  const { skills } = site.model.catalog;
-  const fits = skills.filter((skill) => skill.versionState === 'current' && skill.description !== null && skill.dependency.requires.length + skill.dependency.unresolved.length === 2);
-  return fits.find((skill) => skill.name === 'systematic-debugging') ?? fits[0] ?? skills.find((skill) => skill.versionState === 'current') ?? skills[0];
-}
-
 export function home(site: Site): Page {
   const { model, base } = site;
   const { catalog } = model;
   const { counts } = catalog;
-  const shown = example(site);
-  const open = shown ? shown.dependency.unresolved.length : 0;
-  const required = shown ? shown.dependency.requires.length : 0;
   const tested = catalog.skills.filter((skill) => skill.hosts.some((host) => host.evidence !== 'untested')).length;
   const licensed = catalog.skills.filter((skill) => skill.license?.status === 'consistent').length;
   const starters = catalog.skills.filter((skill) => skill.review?.decision === 'approved-standalone' && skill.attention.length === 0);
@@ -45,49 +35,39 @@ export function home(site: Site): Page {
     description: `Search ${count(counts.skills, 'coding-agent skill')} from ${count(counts.sources, 'repository', 'repositories')}. Each is pinned to an exact commit, with its dependencies, license evidence and scan results.`,
     body: html`<section class="hero wide">
 <div class="hero-text">
-<p class="kicker">Trust and lifecycle for coding-agent skills</p>
-<h1>Install agent skills knowing exactly what they need</h1>
-<p class="lead">DBG reads each skill at one commit. It shows what the skill depends on, what its license evidence says, what the scans found, and what nobody has checked yet.</p>
+<h1>Know what a skill needs before you install it</h1>
+<p class="lead">Search ${count(counts.skills, 'coding-agent skill')}. Each one is pinned to a commit, with its dependencies, license evidence and scan results.</p>
 ${searchForm(site, { big: true })}
 <p class="hint">Or <a href="${sitePath(base, 'explore')}">browse all ${count(counts.skills, 'skill')}</a>, or <a href="${sitePath(base, 'packs')}">${count(counts.packs, 'pack')}</a>.</p>
 </div>
-${shown ? html`<figure class="hero-figure">
-${stack(site, shown, { link: true })}
-<figcaption>${open > 0
-    ? html`<bdi>${shown.name}</bdi> mentions ${count(open, 'other skill')} from the same repository. Nobody has recorded whether it works without ${open === 1 ? 'it' : 'them'}, so the plan stays blocked until someone does.`
-    : required > 0 ? html`<bdi>${shown.name}</bdi> needs ${count(required, 'other skill')} from the same commit. A plan brings all of them.` : html`<bdi>${shown.name}</bdi> stands alone. No other skill is required.`}</figcaption>
-</figure>` : ''}
 </section>
-<section class="wide section">
-<div class="split">
+<section class="wide start">
+<div>
+<h2>Start with a skill that needs nothing else</h2>
+${starters.length === 0 ? html`<p class="quiet">None of the skills has a recorded review and no open question yet.</p>` : html`<ul class="plain starters">${starters.slice(0, 4).map((skill) => html`<li>${skillLink(site, skill.id, skill.name)} <span class="quiet">from ${sourceLink(site, sourceOf(site, skill))}</span></li>`)}</ul>`}
+<p class="hint">Reviewed by a person, for one exact version. Review is not an endorsement.</p>
+</div>
 <div>
 <h2>Install from the command line</h2>
-<p>The website shows the plan. The <code>dbg-skills</code> command makes the change, and only after you have read it. It is not on npm yet, so install it from a clone of the repository. Node.js 22.18 or later is required.</p>
+<p>The website shows the plan. The <code>dbg-skills</code> command makes the change, and only after you have read it. It is not on npm yet, so install it from a clone. Node.js 22.18 or later.</p>
 ${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .\ndbg-skills init${plan ? `\n${plan}\ndbg-skills apply plan.json` : ''}`, 'Copy commands')}
 <p class="hint"><a href="${sitePath(base, 'docs')}">Quickstart</a>. <code>dbg-skills revert</code> undoes the last change.</p>
-</div>
-<div>
-<h2>Agents</h2>
-<p>Tested means a recorded run of this exact version in the agent. Listed means the skill's format is supported, which is not the same thing.</p>
-<ul class="agents">${Object.entries(HOSTS).map(([id, name]) => html`<li><strong>${name}</strong><span>${catalog.skills.filter((skill) => skill.hosts.some((host) => host.host === id && host.evidence !== 'untested')).length === 0 ? 'No recorded test of any skill yet' : html`${catalog.skills.filter((skill) => skill.hosts.some((host) => host.host === id && host.evidence === 'ran')).length} skills run in a recorded test`}</span></li>`)}</ul>
-<p class="hint">Installs for these agents are supported by the <code>dbg-skills</code> command. A skill whose publisher ships a plugin for an agent is marked on its page.</p>
-</div>
 </div>
 </section>
 <section class="band"><div class="wide split">
 <div>
-<h2>Start with a skill that needs nothing else</h2>
-${starters.length === 0 ? html`<p class="quiet">None of the skills has a recorded review and no open question yet.</p>` : html`<ul class="plain starters">${starters.slice(0, 4).map((skill) => html`<li>${skillLink(site, skill.id, skill.name)} <span class="quiet">from ${sourceLink(site, sourceOf(site, skill))}</span></li>`)}</ul>`}
-<p class="hint">These are reviewed by a person, for one exact version. Review is not an endorsement.</p>
 <h2>Packs</h2>
 <p>${count(counts.packs, 'pack')} group skills that their publisher ships together, with what each one needs.</p>
 <p><a href="${sitePath(base, 'packs')}">Browse packs</a></p>
-</div>
-<div>
 <h2>Categories</h2>
 <ul class="topics">${categories.map(([name, topic]) => html`<li><a href="${sitePath(base, 'topics', topic.slug)}">${name}</a> <span>${topic.skills.length}</span></li>`)}</ul>
-<h2>Recently changed</h2>
-${feed(site, recent, { short: true })}
+</div>
+<div>
+${recent.length > 0 ? html`<h2>Recently changed</h2>
+${feed(site, recent, { short: true })}` : ''}
+<h2>Agents</h2>
+<p>Tested means a recorded run of this exact version in the agent. Listed means the skill's format is supported, which is not the same thing.</p>
+<ul class="agents">${Object.entries(HOSTS).map(([id, name]) => html`<li><strong>${name}</strong><span>${catalog.skills.filter((skill) => skill.hosts.some((host) => host.host === id && host.evidence !== 'untested')).length === 0 ? 'No recorded test of any skill yet' : html`${catalog.skills.filter((skill) => skill.hosts.some((host) => host.host === id && host.evidence === 'ran')).length} skills run in a recorded test`}</span></li>`)}</ul>
 </div>
 </div></section>
 <section class="wide section">
@@ -109,9 +89,7 @@ ${feed(site, recent, { short: true })}
 </div>
 </div>
 </section>
-<section class="band"><div class="wide lead-row">
-<div class="wide"><p><a href="${REPO}">Source code on GitHub</a> · <a href="${sitePath(base, 'docs')}">Documentation</a> · <a href="${sitePath(base, 'roadmap')}">Roadmap</a></p></div>
-</div></section>`,
+<section class="band"><div class="wide"><p><a href="${REPO}">Source code on GitHub</a> · <a href="${sitePath(base, 'docs')}">Documentation</a> · <a href="${sitePath(base, 'roadmap')}">Roadmap</a></p></div></section>`,
   };
 }
 
