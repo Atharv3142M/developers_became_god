@@ -125,10 +125,10 @@ export function clip(text: string, length: number): string {
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** The date in UTC. The browser adds how long ago that was. */
-export function day(iso: string | null, { age = false } = {}): Markup {
+export function day(iso: string | null, { age = false }: { age?: boolean | 'check' } = {}): Markup {
   if (iso === null) return html`<span class="unknown">not recorded</span>`;
   const [year, month, date] = iso.slice(0, 10).split('-').map(Number);
-  return html`<time datetime="${iso}"${age ? html` data-age` : ''}>${date} ${MONTHS[month - 1]} ${year}</time>`;
+  return html`<time datetime="${iso}"${age ? html` data-age="${age === 'check' ? 'check' : 'time'}"` : ''}>${date} ${MONTHS[month - 1]} ${year}</time>`;
 }
 
 export function size(bytes: number | null): string {

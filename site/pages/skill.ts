@@ -4,7 +4,7 @@
 
 import type { CatalogSecurity, CatalogSkill, CatalogVersion } from '../../src/catalog/types.ts';
 import { html, sitePath, type Markup } from '../client/html.js';
-import { count, COVERAGE, DECISION, FRESHNESS, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVIDER_STATE, PROVIDERS, REVIEW, SCAN, SEVERITIES, VERSION } from '../client/words.js';
+import { count, COVERAGE, DECISION, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVIDER_STATE, PROVIDERS, REVIEW, SCAN, SEVERITIES, VERSION } from '../client/words.js';
 import { isExpired, isHeld, planCommand, scanKey, skillArgument } from '../model.ts';
 import { command, commitLink, crumbs, day, facts, issueLink, list, outside, refName, size, skillLink, sourceLink, sourceOf, stack, table, word, type Page, type Site } from '../ui.ts';
 import { HOST_IDS, HOSTS as ADAPTERS } from '../../src/project/hosts.ts';
@@ -160,7 +160,7 @@ ${facts([
     ['Publisher', sourceLink(site, source)],
     ['Source commit', commitLink(source, skill.revision.commit)],
     ['Taken from', html`${refName(skill.revision)}, committed ${day(skill.revision.committedAt)}`],
-    ['Last checked', source.checkedAt ? html`${day(source.checkedAt, { age: true })}. ${FRESHNESS[source.freshness].label}.` : FRESHNESS.unknown.label],
+    ['Last checked', source.checkedAt ? html`${day(source.checkedAt, { age: 'check' })}. The age is worked out in your browser, so it is current.` : 'Not recorded'],
     ['Coverage', html`${word(COVERAGE[skill.revision.coverage])}${skill.revision.gaps.length > 0 ? list(skill.revision.gaps, '') : ''}`],
     ['License', license(skill)],
     ['Pack', pack ? html`<a href="${sitePath(base, 'packs', pack.slug)}"><bdi>${pack.name}</bdi></a>` : 'Not part of a pack'],
