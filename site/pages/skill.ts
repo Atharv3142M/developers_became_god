@@ -134,7 +134,7 @@ ${open > 0 ? html`<p class="note">What to do: open each mention below and decide
 ${table(['Skill', 'Where it is mentioned'], dependency.unresolved.map((edge) => [mentioned(site, skill, edge.target), edge.at ? html`${outside(`${source.url}/blob/${skill.revision.commit}/${edge.at.path.split('/').map(encodeURIComponent).join('/')}#L${edge.at.line}`, html`<code>${edge.at.path}</code>, line ${edge.at.line}`)}` : edge.explanation]), 'Mentions that nobody has reviewed')}` : ''}
 ${dependency.blockers.length > 0 ? html`<h3>Blockers</h3>${blockerList(dependency.blockers)}` : ''}
 ${dependency.conflicts.length > 0 ? html`<h3>Conflicts with</h3>${list(dependency.conflicts.map((id) => skillLink(site, id, id)), '')}` : ''}
-${skill.supportingFiles.length > 0 ? html`<details><summary>Files from outside its folder: ${count(skill.supportingFiles.length, 'file')}</summary>${fileTable(skill.supportingFiles, 'Files from outside its folder')}</details>` : ''}
+${skill.supportingFiles.length > 0 ? html`<details><summary>Files from outside its folder: ${skill.supportingFiles.slice(0, 3).map((file) => html`<code>${file.path}</code>`)}${skill.supportingFiles.length > 3 ? ` and ${skill.supportingFiles.length - 3} more` : ''}</summary>${fileTable(skill.supportingFiles, 'Files from outside its folder')}</details>` : ''}
 </section>
 <section id="security" aria-labelledby="security-title">
 <h2 id="security-title">Security</h2>
