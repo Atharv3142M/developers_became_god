@@ -57,24 +57,53 @@ export async function acquireLock(path: string, what: string): Promise<Lock> {
   await mkdir(dirname(path), { recursive: true });
   const token = randomBytes(12).toString('hex');
   const body = `${JSON.stringify({ pid: process.pid, host: hostname(), token })}\n`;
-  if (!(await createExclusive(path, body))) {
-    const held = await readFile(path, 'utf8').catch(() => '');
-    if (!isStale(held)) throw busy(path, what);
+  // A lock can be released between our failed create and our read. Then there is
+  // nothing to judge, so the create is tried again instead of refusing.
+  for (let attempt = 1; attempt <= LOCK_ATTEMPTS; attempt += 1) {
+    if (await createExclusive(path, body)) return ownLock(path, body);
+    const held = await readHeld(path, what);
+    if (held === null) continue;
+    if (!(await isStale(held))) throw busy(path, what);
     // Only one process may replace a stale lock, and only the one it judged stale.
     const takeover = `${path}.takeover`;
     if (!(await createExclusive(takeover, body))) throw busy(takeover, what);
     try {
-      if ((await readFile(path, 'utf8').catch(() => '')) !== held) throw busy(path, what);
+      if ((await readHeld(path, what)) !== held) throw busy(path, what);
       await writeFileAtomic(path, body);
     } finally {
       await rm(takeover, { force: true });
     }
+    return ownLock(path, body);
   }
+  throw busy(path, what);
+}
+
+const LOCK_ATTEMPTS = 50;
+
+function ownLock(path: string, body: string): Lock {
   return {
     async release() {
       if ((await readFile(path, 'utf8').catch(() => '')) === body) await rm(path, { force: true });
     },
   };
+}
+
+/**
+ * The text of a lock file. Null when it is gone. Windows refuses to read a file
+ * for a moment while another process is writing or deleting it, so that is
+ * asked again. Any other failure refuses, instead of reading as an empty lock.
+ */
+async function readHeld(path: string, what: string): Promise<string | null> {
+  const attempts = process.platform === 'win32' ? 20 : 1;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await readFile(path, 'utf8');
+    } catch (error) {
+      if (errno(error) === 'ENOENT') return null;
+      if (attempt >= attempts) throw busy(path, what);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
 }
 
 async function createExclusive(path: string, body: string): Promise<boolean> {
@@ -92,7 +121,7 @@ async function createExclusive(path: string, body: string): Promise<boolean> {
   }
 }
 
-function isStale(text: string): boolean {
+async function isStale(text: string): Promise<boolean> {
   let pid: unknown;
   let host: unknown;
   try {
@@ -101,11 +130,19 @@ function isStale(text: string): boolean {
     return false;
   }
   if (host !== hostname() || typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return false;
-  } catch (error) {
-    return errno(error) === 'ESRCH';
+  // Windows can refuse access to a process that has just exited, so that answer
+  // is asked again for a moment. A process that is alive stays alive, so it is
+  // never judged stale. Elsewhere the first answer is final.
+  const attempts = process.platform === 'win32' ? 20 : 1;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      process.kill(pid, 0);
+      return false;
+    } catch (error) {
+      if (errno(error) === 'ESRCH') return true;
+      if (attempt >= attempts) return false;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
   }
 }
 

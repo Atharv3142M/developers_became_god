@@ -10,7 +10,7 @@ import { buildSite, CHUNK, weigh, type Files } from '../site/build.ts';
 import { githubUrl, html } from '../site/client/html.js';
 import { decode, parseState, search, terms, toParams, type IndexMeta, type IndexRow } from '../site/client/search.js';
 import * as words from '../site/client/words.js';
-import { buildModel, planCommand, readCatalog, scanKey } from '../site/model.ts';
+import { buildModel, planCommand, readCatalog, readDistinct, scanKey } from '../site/model.ts';
 import { COMMANDS } from '../site/pages/text.ts';
 import type { Catalog, CatalogSecurity } from '../src/catalog/types.ts';
 import { syntheticCatalog } from './fixtures/site/synthetic.ts';
@@ -339,4 +339,17 @@ test('the commands page lists what the program offers', () => {
   const offered = [...run.stdout.matchAll(/^  ([a-z]+)(?= |$)/gm), ...run.stdout.matchAll(/dbg-skills ([a-z]+)/g)].map((match) => match[1]);
   assert.deepEqual([...new Set(offered)].sort(), [...names].sort());
   assert.ok(pages.some((page) => page.path === 'docs/cli/'));
+});
+
+test('the distinct count is shown only when duplicates.json belongs to the snapshot', async () => {
+  const catalog = readCatalog(await readFile(join(ROOT, 'site', 'catalog.json'), 'utf8'));
+  const [first, second] = catalog.skills;
+  const file = (overrides: object) => JSON.stringify({ schemaVersion: 'dbg.catalog-duplicates/v1', skills: catalog.skills.length, distinct: catalog.skills.length - 1, groups: [{ digest: 'sha256:0', main: first.id, copies: [first.id, second.id] }], ...overrides });
+  assert.equal(readDistinct(null, catalog), null, 'no file, no claim');
+  assert.equal(readDistinct('not json', catalog), null);
+  assert.equal(readDistinct(file({ schemaVersion: 'other' }), catalog), null);
+  assert.equal(readDistinct(file({ skills: catalog.skills.length + 1 }), catalog), null, 'a file from another snapshot');
+  assert.equal(readDistinct(file({ distinct: catalog.skills.length }), catalog), null, 'a wrong distinct count');
+  assert.equal(readDistinct(file({ groups: [{ digest: 'sha256:0', main: 'github:1:missing', copies: ['github:1:missing'] }] }), catalog), null, 'an unknown skill');
+  assert.deepEqual(readDistinct(file({}), catalog), { listed: catalog.skills.length, distinct: catalog.skills.length - 1, groups: 1 });
 });

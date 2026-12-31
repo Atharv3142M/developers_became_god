@@ -1,10 +1,10 @@
 {
   "schemaVersion": "dbg.host-evidence/v1",
-  "recordedAt": "2026-12-31T07:35:42.081Z",
+  "recordedAt": "2026-12-31T11:33:51.512Z",
   "runner": {
     "name": "dbg-host-conformance",
     "version": "1.0.0-rc.1",
-    "node": "v22.24.0"
+    "node": "v24.24.0"
   },
   "host": {
     "id": "codex",
@@ -12,7 +12,7 @@
   },
   "os": {
     "platform": "linux",
-    "release": "6.18.44-fc-v5796",
+    "release": "7.0.0-1024-azure",
     "arch": "x64"
   },
   "skill": {
@@ -46,7 +46,7 @@
           "app-server"
         ],
         "exitCode": 0,
-        "outputSha256": "bc08d7ffefb9c04673efc924a37845dc088dc5efdff5248e60967e41e9d5bd34",
+        "outputSha256": "0989dafdf66334dfa4ebe4ca58a8ea455c4d52bff382932251b8324702f8813c",
         "seconds": 0.1,
         "excerpt": "listed: [\"dbg-host-check\"]",
         "tokens": null
@@ -60,7 +60,7 @@
           "app-server"
         ],
         "exitCode": 0,
-        "outputSha256": "c6381046f4b2f7d932f940ed0c0cdbe146c4062a201e4d3afa6203e37ea312e4",
+        "outputSha256": "53f8640a64d61f039e208ca0f71a8716a7ad6b3f081d62abfe348df762ae8c59",
         "seconds": 0.1,
         "excerpt": "listed: []",
         "tokens": null
