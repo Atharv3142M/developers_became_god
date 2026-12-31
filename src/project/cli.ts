@@ -16,6 +16,7 @@ import { Registry } from '../registry/store.ts';
 import { takeInventory } from '../routing/inventory.ts';
 import { describeRecommendation, recommend } from '../routing/recommend.ts';
 import { defaultCache } from './content.ts';
+import { describeDiff, diffPack } from './diff.ts';
 import { describeExplanation, explainPack } from './explain.ts';
 import { HOST_IDS, HOSTS } from './hosts.ts';
 import { describeImpact, planImpact } from './impact.ts';
@@ -27,7 +28,7 @@ import { describeProof, verifyProject } from './verify.ts';
 import { applyPlan, recover, restore, revert, type ApplyResult } from './transaction.ts';
 import { CONFIG_FILE, CONFIG_SCHEMA_VERSION, type Operation, type ProjectConfig, type ProjectPlan } from './types.ts';
 
-export const PROJECT_COMMANDS = ['init', 'plan', 'apply', 'restore', 'revert', 'recover', 'list', 'check', 'doctor', 'import', 'recommend', 'impact', 'verify', 'explain'];
+export const PROJECT_COMMANDS = ['init', 'plan', 'apply', 'restore', 'revert', 'recover', 'list', 'check', 'doctor', 'import', 'recommend', 'impact', 'verify', 'explain', 'diff'];
 
 export const PROJECT_USAGE = `Project commands (run in the project root, or pass --project <dir>):
   init [--host <ids>]        Write dbg-skills.json. Hosts: ${HOST_IDS.join(', ')}.
@@ -40,6 +41,9 @@ export const PROJECT_USAGE = `Project commands (run in the project root, or pass
   explain <owner/name> --ref <ref> --skill <names> [--recipe <file>]
                              Show what a skill needs from its pack and why, and
                              whether it can be installed without the rest.
+  diff <owner/name> --from <ref> --ref <ref> --skill <names> [--recipe <file>]
+                             Show what changed in a skill, and in what it needs,
+                             between two versions. Installs nothing.
   impact <plan file> [--offline]
                              Show what a saved plan changes about each skill.
   apply <plan file>          Apply exactly that plan, or nothing.
@@ -76,6 +80,7 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
         project: { type: 'string' },
         host: { type: 'string' },
         ref: { type: 'string' },
+        from: { type: 'string' },
         skill: { type: 'string', multiple: true },
         recipe: { type: 'string' },
         update: { type: 'string' },
@@ -103,11 +108,12 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
     revert: ['dry-run', 'offline'],
     impact: ['offline'],
     explain: ['ref', 'skill', 'recipe'],
+    diff: ['from', 'ref', 'skill', 'recipe'],
     recommend: ['package', 'license', 'data'],
   };
   const extra = Object.keys(values).find((name) => !['project', 'json', ...(allowed[command] ?? [])].includes(name));
   if (extra) return usage(`${command} does not take --${extra}.`);
-  if (rest.length > (['plan', 'apply', 'impact', 'recommend', 'explain'].includes(command) ? 1 : 0)) return usage(`Unexpected argument: ${rest.at(-1)}`);
+  if (rest.length > (['plan', 'apply', 'impact', 'recommend', 'explain', 'diff'].includes(command) ? 1 : 0)) return usage(`Unexpected argument: ${rest.at(-1)}`);
 
   try {
     const root = await realpath(resolve(values.project ?? '.')).catch(() => {
@@ -115,7 +121,7 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
     });
     const provider = injected ?? new GitHubProvider({ token: process.env.GITHUB_TOKEN || undefined });
     const cache = defaultCache();
-    const trust = ['plan', 'apply', 'restore', 'revert', 'doctor', 'recommend', 'impact', 'verify', 'explain'].includes(command) ? await readTrust() : null;
+    const trust = ['plan', 'apply', 'restore', 'revert', 'doctor', 'recommend', 'impact', 'verify', 'explain', 'diff'].includes(command) ? await readTrust() : null;
     const writer = { root, cache, trust, provider: values.offline ? null : provider };
     let output: Output;
     switch (command) {
@@ -149,6 +155,13 @@ export async function projectMain(argv: string[], injected?: SourceProvider): Pr
         if (!rest[0] || !values.ref || skills.length === 0) return usage('explain needs <owner/name>, --ref and --skill.');
         const result = await explainPack({ provider, repository: rest[0], ref: values.ref, skills, recipe: await readRecipe(values.recipe), trust });
         output = { code: ['installable', 'needs-consent'].includes(result.verdict) ? 0 : 3, json: result, text: describeExplanation(result) };
+        break;
+      }
+      case 'diff': {
+        const skills = split(values.skill);
+        if (!rest[0] || !values.from || !values.ref || skills.length === 0) return usage('diff needs <owner/name>, --from, --ref and --skill.');
+        const result = await diffPack({ provider, repository: rest[0], from: values.from, ref: values.ref, skills, recipe: await readRecipe(values.recipe), trust, now: new Date() });
+        output = { code: 0, json: result, text: describeDiff(result) };
         break;
       }
       case 'verify': {
