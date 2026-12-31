@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { evaluate, interval, loadTasks, measure, withDemoCatalog, type Task } from '../scripts/eval-retrieval.ts';
+import { evaluate, interval, loadSets, loadTasks, measure, withDemoCatalog, type Task } from '../scripts/eval-retrieval.ts';
 import { rank } from '../src/routing/rank.ts';
 
 const skills = [
@@ -52,11 +52,12 @@ test('the task set is balanced, and every expected skill is in the demo catalog'
 // them needs a note in docs/evaluation.md and a new hash here.
 const FROZEN: Record<string, string> = {
   test: '2976d4e85d0a37a2de54ec45bd5fdb6ffb6da6887a28bb3ac788ad364ad0e51a',
+  'held-out-2': '09231bebf9cf42d922da07c33af1b676bd45e390f2246d990f25848d67524888',
 };
 
 test('the held-out tasks are the frozen ones', async () => {
-  const held = { test: (await loadTasks()).filter((task) => task.split === 'test') };
-  for (const [name, tasks] of Object.entries(held)) assert.equal(createHash('sha256').update(JSON.stringify(tasks)).digest('hex'), FROZEN[name], name);
+  const sets = await loadSets();
+  for (const [name, hash] of Object.entries(FROZEN)) assert.equal(createHash('sha256').update(JSON.stringify(sets[name])).digest('hex'), hash, name);
 });
 
 test('the numbers in the docs are the numbers the benchmark gives', async () => {
