@@ -47,8 +47,8 @@ const FOOTER: Array<[title: string, links: Array<[path: string, label: string]>]
 
 export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'";
 
-/** The logo: one block standing on two others. */
-export const mark = html`<svg class="mark" viewBox="0 0 40 40" width="32" height="32" aria-hidden="true" focusable="false"><rect class="mark-ground" width="40" height="40" rx="7"/><rect class="mark-top" x="14" y="7.2" width="12" height="12" rx="2.2"/><path class="mark-check" d="M17.5 13.4l1.9 1.9 3.3-3.9"/><rect class="mark-low" x="7.9" y="21.9" width="9.8" height="9.8" rx="1.2"/><rect class="mark-low" x="22.3" y="21.9" width="9.8" height="9.8" rx="1.2"/></svg>`;
+/** The logo: a D with a pin centred in its counter. */
+export const mark = html`<svg class="mark" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true" focusable="false"><path class="mark-letter" fill-rule="evenodd" d="M12 12H30A20 20 0 0 1 30 52H12Z M20 20V44H30A12 12 0 0 0 30 20Z"/><rect class="mark-pin" x="25" y="26" width="12" height="12" rx="2"/></svg>`;
 
 /** A half-filled circle: the theme control's icon. Its label is in aria-label. */
 const THEME_ICON = html`<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg>`;
