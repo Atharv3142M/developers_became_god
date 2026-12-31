@@ -39,7 +39,7 @@ The two `.zip` files are the skills-only plugins for Claude and for OpenAI hosts
 - On the same set's 30 requests where nothing fits, it gave a suggestion anyway in 2.
 - These figures come from the 597-skill snapshot. The published catalog has 579 listed entries: the 18 skills it leaves out lack license evidence. The 48% was not measured again on the 579 listed entries. See [Tuning on the 597-skill snapshot](tuning-597.md).
 - Earlier results remain. On `held-out-2` (47 tasks), the top suggestion was right for 18 (38%). On `held-out-3` (60 tasks), it was right for 37 (62%) and answered 1 of 30 tasks where nothing fits. Those sets were used to choose and check earlier rankings. See [Evaluation](evaluation.md).
-- The 70% goal is not met, with or without safe abstention. It stays a future milestone.
+- The 70% goal is not met. It stays a future milestone.
 
 See [Evaluation](evaluation.md) for the method and the other rankings.
 
@@ -49,7 +49,7 @@ See [Evaluation](evaluation.md) for the method and the other rankings.
 - **No security scan is complete yet.** None of the 579 catalog skills has a complete security scan. A missing or partial scan is reported as missing. It is never reported as a pass.
 - **SkillSpector is optional.** It is a separate program that you install and turn on yourself. It has been tried on Linux only.
 - **The catalog holds 579 listed entries, 450 distinct skill contents, 47 packs and 29 sources.** Each entry is pinned to an exact commit.
-- **The suggestions are often silent or missing,** by design. See the numbers above.
+- **The suggestions are often wrong.** On `held-out-4`, 21 of the 60 top suggestions for requests with a fitting skill were wrong. See the numbers above.
 - **The Superpowers recipe is a draft by an AI agent.** No person has confirmed it.
 - **Nobody runs a signer yet,** so nothing is revoked by default.
 - **The catalog website is live at https://atharv3142m.github.io/developers_became_god/.** There is no hosted MCP server and no npm package. The package is private.
@@ -65,7 +65,7 @@ A project's lock is `.dbg-skills/apply.lock`. Only delete it when no DBG command
 - **Any platform:** if the temporary folder (`TMPDIR`) differs between two DBG processes, the second refuses to proceed. Run every DBG command with the same `TMPDIR`.
 - **Socket files from crashed owners** accumulate in the temporary folder. They are safe to delete when no DBG command runs.
 - **Windows:** tested in CI and on a Windows PC, including upgrade and rollback. It is not proven on every Windows version.
-- **Line endings:** no text file in the npm package has Windows line endings. The npm `.tgz` built on Windows differs from the Linux build only in the file mode of `src/cli.js`. See the release handoff.
+- **Windows build of the npm `.tgz`:** no text file in the package has Windows line endings. A `.tgz` built on Windows is a different file from the official Linux build, because Windows ignores the file mode. The only difference is that `src/cli.js` is stored as 644 rather than 755. The installed `dbg-skills` command still runs. Use the official `.tgz` and its checksum from `SHA256SUMS`.
 
 ## Host evidence
 
@@ -108,6 +108,6 @@ Not tested: upgrades and rollbacks on macOS, and the plugin zips running a skill
 
 ## License
 
-Apache-2.0. The demo catalog holds short pieces of two MIT-licensed projects. Their notices are in `THIRD_PARTY_NOTICES.md`, also inside the npm package. Skills you install keep their own licenses.
+Apache-2.0. The demo catalog holds short pieces of two MIT-licensed projects, and scan data about this project's own repository, which is Apache-2.0. The notices for the MIT material are in `THIRD_PARTY_NOTICES.md`, also inside the npm package. Skills you install keep their own licenses.
 
 Report a security problem [privately](https://github.com/Atharv3142M/developers_became_god/security/advisories/new).
