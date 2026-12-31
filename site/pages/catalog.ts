@@ -71,6 +71,7 @@ ${searchForm(site, { big: true })}
     return html`<tr><th scope="row">${skillLink(site, skill.id, skill.name)}<span class="path quiet">${skill.path}</span>${skill.attention.length > 0 ? html`<span class="flag">Needs attention</span>` : ''}</th><td>${sourceLink(site, sourceOf(site, skill))}</td><td><code>${version}</code></td><td>${license}</td><td>${needsLabel(skill.dependency.status, skill.dependency.requires.length)}</td><td>${SCAN[scan].label}</td></tr>`;
   })}</tbody>
 </table></div>
+<p class="hint">What the states mean. <strong>Mention not reviewed</strong>: the skill names another skill that nobody has reviewed yet. <strong>Needs no other skill</strong>: it runs alone. <strong>No scan recorded</strong>: no security scan has finished for this version.</p>
 <p><a href="${sitePath(base, 'explore')}">Browse all ${count(counts.skills, 'skill')}</a></p>
 </section>
 <section class="wide start">
