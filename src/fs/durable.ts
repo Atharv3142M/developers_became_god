@@ -63,7 +63,8 @@ export async function acquireLock(path: string, what: string): Promise<Lock> {
   const token = randomBytes(12).toString('hex');
   // Listening starts before the lock is visible, so no contender can see a lock without its endpoint.
   const endpoint = await listen(endpointFor(token));
-  const body = `${JSON.stringify({ pid: process.pid, host: hostname(), token, ...(endpoint ? { endpoint: endpoint.path } : {}) })}\n`;
+  if (!endpoint) throw new ScanError('invalid-input', `Could not start the lock for ${what}. Nothing was changed.`);
+  const body = `${JSON.stringify({ pid: process.pid, host: hostname(), token, endpoint: endpoint.path })}\n`;
   try {
     // A lock can be released between our failed create and our read. Then there is
     // nothing to judge, so the create is tried again instead of refusing.
@@ -81,23 +82,22 @@ export async function acquireLock(path: string, what: string): Promise<Lock> {
       } finally {
         await rm(takeover, { force: true });
       }
-      await removeEndpointOf(held);
       return ownLock(path, body, endpoint);
     }
     throw busy(path, what);
   } catch (error) {
-    await endpoint?.close();
+    await endpoint.close();
     throw error;
   }
 }
 
 const LOCK_ATTEMPTS = 50;
 
-function ownLock(path: string, body: string, endpoint: Listener | null): Lock {
+function ownLock(path: string, body: string, endpoint: Listener): Lock {
   return {
     async release() {
       if ((await readFile(path, 'utf8').catch(() => '')) === body) await rm(path, { force: true });
-      await endpoint?.close();
+      await endpoint.close();
     },
   };
 }
@@ -165,16 +165,12 @@ function listen(path: string): Promise<Listener | null> {
   });
 }
 
-/** A dead owner's socket file, after its lock has been replaced. */
-async function removeEndpointOf(text: string): Promise<void> {
-  const endpoint = endpointOf(text);
-  if (endpoint && process.platform !== 'win32') await rm(endpoint, { force: true }).catch(() => undefined);
-}
-
+/** The endpoint a lock names, but only if it is the name we generate for that lock's token. */
 function endpointOf(text: string): string | null {
   try {
-    const { endpoint } = JSON.parse(text) as { endpoint?: unknown };
-    return typeof endpoint === 'string' ? endpoint : null;
+    const { endpoint, token } = JSON.parse(text) as { endpoint?: unknown; token?: unknown };
+    if (typeof endpoint !== 'string' || typeof token !== 'string' || !/^[0-9a-f]{24}$/.test(token)) return null;
+    return endpoint === endpointFor(token) ? endpoint : null;
   } catch {
     return null;
   }
@@ -194,22 +190,29 @@ function endpointGone(endpoint: string): Promise<boolean> {
     });
     socket.once('error', (error) => {
       const code = errno(error);
-      resolve(process.platform === 'win32' ? code === 'ENOENT' : code === 'ECONNREFUSED');
+      // Windows: a missing pipe means its owner is gone. Linux: a refused socket has no
+      // listener. macOS: a full queue is refused too, so there a refusal keeps the lock.
+      if (process.platform === 'win32') resolve(code === 'ENOENT');
+      else if (process.platform === 'darwin') resolve(false);
+      else resolve(code === 'ECONNREFUSED');
     });
   });
 }
 
 async function isStale(text: string): Promise<boolean> {
-  let pid: unknown;
-  let host: unknown;
+  let lock: { pid?: unknown; host?: unknown; endpoint?: unknown };
   try {
-    ({ pid, host } = JSON.parse(text) as { pid: unknown; host: unknown });
+    lock = JSON.parse(text) as { pid?: unknown; host?: unknown; endpoint?: unknown };
   } catch {
     return false;
   }
-  if (host !== hostname()) return false;
-  const endpoint = endpointOf(text);
-  if (endpoint) return endpointGone(endpoint);
+  if (lock.host !== hostname()) return false;
+  if (typeof lock.endpoint === 'string') {
+    // A lock that names an endpoint that is not ours is kept.
+    const endpoint = endpointOf(text);
+    return endpoint !== null && endpointGone(endpoint);
+  }
+  const pid = lock.pid;
   if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return false;
   // Old locks without an endpoint: the pid decides, as before.
   const attempts = process.platform === 'win32' ? 20 : 1;
