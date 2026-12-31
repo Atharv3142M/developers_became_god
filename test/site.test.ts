@@ -411,3 +411,17 @@ test('the distinct count is shown only when duplicates.json belongs to the snaps
   assert.equal(distinct?.copies.get(first.id), 1, 'the main copy lists one other location');
   assert.equal(distinct?.copies.get(second.id), -1, 'the other copy is hidden');
 });
+
+test('the home page and the topic lists count distinct skills the same way', async () => {
+  const { readFile: read } = await import('node:fs/promises');
+  const { buildModel, distinctIn, readCatalog, readDistinct } = await import('../site/model.ts');
+  const catalog = readCatalog(await read(join(ROOT, 'site', 'catalog.json'), 'utf8'));
+  const distinct = readDistinct(await read(join(ROOT, 'site', 'duplicates.json'), 'utf8'), catalog);
+  assert.ok(distinct, 'the bundled duplicates file must match the bundled snapshot');
+  const model = buildModel(catalog, distinct.copies);
+  assert.equal(distinctIn(model, catalog.skills).length, distinct.distinct);
+  for (const [, topic] of model.topics) {
+    const shown = distinctIn(model, topic.skills).length;
+    assert.ok(shown <= topic.skills.length, 'a topic never counts more than its listings');
+  }
+});

@@ -82,6 +82,7 @@ export function home(site: Site): Page {
 ${searchForm(site, { big: true })}
 <p class="hint">Try: ${topicChips(site, categories.slice(0, 4))}</p>
 <p class="hero-actions"><a class="button" href="${sitePath(base, 'docs', 'get-started')}">Get started</a> <a class="button button-quiet" href="${REPO}">GitHub</a></p>
+<p class="quiet hero-note">Each card checks what a skill needs, what has been scanned, and whether a person has reviewed it.</p>
 </div>
 ${demos.length > 0 ? passportDemos(site, demos) : ''}
 </section>
