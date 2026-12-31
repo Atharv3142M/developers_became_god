@@ -91,7 +91,7 @@ ${stack(site, skill)}
 <div>
 <h3>${headline}</h3>
 ${open > 0 ? html`<p>It mentions ${names.length <= 3 ? html`${names.map((name, i) => html`${i === 0 ? '' : i === names.length - 1 ? ' and ' : ', '}<bdi>${name}</bdi>`)}` : count(names.length, 'other skill')}, and nobody has recorded whether that is required. DBG refuses to guess, so a plan stays blocked until a reviewed recipe answers it.</p>` : ''}
-${reasons.length > 0 ? list(reasons, '') : ''}
+${reasons.length > 0 ? groupedLines(reasons) : ''}
 ${stopped && !onlyScripts ? '' : html`<p>${NEEDS[dependency.status].why} That is not a statement about quality or safety.</p>`}
 ${skill.scripts.length > 0 ? html`<p>It comes with ${count(skill.scripts.length, 'script')}. A plan stays blocked until you have read ${skill.scripts.length === 1 ? 'it' : 'them'} and set <code>"allowPrivileged": true</code> in your project’s <code>dbg-skills.json</code>.</p>` : ''}
 <p>Security: ${scan.label.toLowerCase()}. <a href="#security">See the security results</a>.</p>
@@ -190,7 +190,8 @@ ${facts([
     ['Topics', skill.topics.length > 0 ? html`${skill.topics.map((name, i) => html`${i > 0 ? ', ' : ''}<a href="${sitePath(base, 'topics', model.topics.get(name)?.slug)}">${name}</a>`)}` : 'None'],
   ])}
 <h3>Files</h3>
-<p>${count(skill.files.length, 'file')}${skill.files.every((file) => file.size !== null) ? `, ${size(skill.files.reduce((sum, file) => sum + (file.size ?? 0), 0))} in total` : ''}. ${skill.scripts.length > 0 ? html`Scripts: ${skill.scripts.map((path, i) => html`${i > 0 ? ', ' : ''}<code>${below(skill, path)}</code>`)}.` : 'No scripts were found.'}</p>
+<p>${count(skill.files.length, 'file')}${skill.files.every((file) => file.size !== null) ? `, ${size(skill.files.reduce((sum, file) => sum + (file.size ?? 0), 0))} in total` : ''}. ${skill.scripts.length > 0 ? count(skill.scripts.length, 'script') : 'No scripts were found.'}</p>
+${skill.scripts.length > 0 ? html`<details><summary>Show the ${count(skill.scripts.length, 'script')}</summary><ul class="plain">${skill.scripts.map((path) => html`<li><code>${below(skill, path)}</code></li>`)}</ul></details>` : ''}
 <details><summary>Show files and hashes</summary>${fileTable(skill.files.map((file) => ({ ...file, path: below(skill, file.path) })), 'Files')}</details>
 <p class="hint"><a href="${issueLink(`Catalog entry: ${skill.slug}`, ['What is wrong, or what should be removed?', '', `Skill: ${skill.slug}`, `Commit: ${skill.revision.commit}`, `Digest: ${skill.digest ?? 'unknown'}`])}" rel="noreferrer">Report a wrong entry, or ask for its removal</a>. For a vulnerability, use the <a href="${sitePath(base, 'security')}#report">private route</a>.</p>
 </section>
@@ -294,6 +295,18 @@ function license(skill: CatalogSkill): Markup {
   if (!skill.license) return word(LICENSE['not-recorded']);
   const { licenses, files, status } = skill.license;
   return html`${licenses.length > 0 ? html`${licenses.join(', ')}. ` : ''}${word(LICENSE[status])}${files.length > 0 ? html` Found in ${files.map((path, i) => html`${i > 0 ? ', ' : ''}<code>${path}</code>`)}.` : ''}`;
+}
+
+/** Lines that say the same thing about different files are counted on one line, and the originals open on demand. */
+function groupedLines(lines: string[]): Markup {
+  const groups = new Map<string, string[]>();
+  for (const line of lines) {
+    const key = line.replace(/Link target \S+/g, 'Link target …');
+    groups.set(key, [...(groups.get(key) ?? []), line]);
+  }
+  return html`<ul class="plain">${[...groups].map(([key, members]) => members.length === 1
+    ? html`<li>${members[0]}</li>`
+    : html`<li><details><summary>${count(members.length, 'line')}: ${key}</summary><ul class="plain">${members.map((line) => html`<li>${line}</li>`)}</ul></details></li>`)}</ul>`;
 }
 
 /** Blockers with the same code are counted on one line, and their messages open on demand. */

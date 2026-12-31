@@ -249,13 +249,13 @@ main > .wide > h2 { margin-top: 2.5rem; }
 .pp-id dt { color: var(--quiet); font-size: 0.8rem; }
 .pp-id dd { margin: 0; font-size: 0.93rem; overflow-wrap: anywhere; }
 .pp-id .copy { margin-left: 0.4rem; font-family: inherit; font-size: 0.78rem; }
-.pp-checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem; }
-.pp-check { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: 0.55rem; align-items: start; border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.7rem; }
+.pp-checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.45rem; }
+.pp-check { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); gap: 0.5rem; align-items: start; border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.6rem; }
 .pp-check-body { min-width: 0; }
 .pp-check-head { margin: 0; font-size: 0.93rem; line-height: 1.35; }
 .pp-check-label { display: block; color: var(--quiet); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
 .pp-check-word { font-weight: 600; }
-.pp-check details { margin-top: 0.25rem; font-size: 0.88rem; }
+.pp-check details { margin: 0.15rem 0 0; font-size: 0.88rem; }
 .pp-check details summary { color: var(--quiet); cursor: pointer; }
 .pp-check details p { margin: 0.35rem 0 0; }
 .pp-check--unknown .pp-check-word { font-style: italic; font-weight: 500; color: var(--quiet); }
