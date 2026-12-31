@@ -116,7 +116,7 @@ export function publicSecurityFile(reports: readonly SecurityReport[]): { schema
  * Puts the public evidence on each skill whose digests match an entry, and
  * recounts the skills with a complete scan. Entries for other versions are ignored.
  */
-export function attachSecurity<T extends { skills: Array<Pick<CatalogSkill, 'digest' | 'closureDigest' | 'security'>>; counts: { securityComplete: number } }>(catalog: T, file: unknown): T {
+export function attachSecurity<T extends { skills: Array<Pick<CatalogSkill, 'digest' | 'closureDigest' | 'security'>>; counts: { securityComplete: number; builtinComplete: number } }>(catalog: T, file: unknown): T {
   const value = file as { schemaVersion?: unknown; entries?: unknown };
   if (value?.schemaVersion !== PUBLIC_SECURITY_SCHEMA || !Array.isArray(value.entries)) throw new ScanError('invalid-input', `The security file is not a ${PUBLIC_SECURITY_SCHEMA} document.`);
   const byKey = new Map<string, CatalogSecurity[]>();
@@ -125,6 +125,7 @@ export function attachSecurity<T extends { skills: Array<Pick<CatalogSkill, 'dig
     if (skill.digest === null || skill.closureDigest === null) continue;
     skill.security = byKey.get(`${skill.digest}\0${skill.closureDigest}`) ?? [];
   }
-  catalog.counts.securityComplete = catalog.skills.filter((skill) => skill.security.some((report) => report.state === 'complete')).length;
+  catalog.counts.securityComplete = catalog.skills.filter((skill) => skill.security.some((report) => report.provider === 'skillspector' && report.state === 'complete')).length;
+  catalog.counts.builtinComplete = catalog.skills.filter((skill) => skill.security.some((report) => report.provider === 'dbg-static' && report.state === 'complete')).length;
   return catalog;
 }

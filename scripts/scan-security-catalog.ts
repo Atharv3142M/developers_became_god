@@ -44,7 +44,8 @@ interface Options {
 export interface Unfinished {
   skill: string;
   repository: string;
-  reason: 'scan did not finish';
+  /** Why no result exists: a timeout, or a skill the scanner blocks at this commit. */
+  reason: string;
 }
 
 /**
@@ -166,7 +167,7 @@ async function scanSkill(
   return result;
 }
 
-export async function scanCatalogSecurity(options: Options): Promise<{ counts: ScanCounts; reports: SecurityReport[]; unfinished: Unfinished[] }> {
+export async function scanCatalogSecurity(options: Options): Promise<{ counts: ScanCounts; reports: SecurityReport[]; unfinished: Unfinished[]; notScanned: Unfinished[] }> {
   await mkdir(options.output, { recursive: true });
   const stored = await existing(options.output);
   const providers: { provider: SecurityProvider; identity: (closure: Closure) => Identity }[] = [
@@ -187,6 +188,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{ counts: S
   const counts: ScanCounts = { skills: 0, scanned: 0, reused: 0, refused: 0 };
   const reports: SecurityReport[] = [];
   const unfinished: Unfinished[] = [];
+  const notScanned: Unfinished[] = [];
   for (const source of options.list.sources) {
     if (source.id === null) {
       options.log(`${source.repository}: no GitHub id recorded yet, skipped`);
@@ -203,6 +205,11 @@ export async function scanCatalogSecurity(options: Options): Promise<{ counts: S
         continue;
       }
       const skills = scan.modules.filter((module) => module.status === 'indexed' && module.digest !== null);
+      // A blocked skill has no closure to scan at this commit. It is recorded, never left out silently.
+      for (const module of scan.modules.filter((item) => item.status === 'blocked')) {
+        const issue = module.issues[0];
+        notScanned.push({ skill: module.id, repository: source.repository, reason: `blocked at the pinned commit: ${issue ? `${issue.code}: ${issue.message}` : 'no reason recorded'}` });
+      }
       for (const skill of skills) {
         counts.skills += 1;
         options.log(`start ${skill.id}`);
@@ -220,34 +227,55 @@ export async function scanCatalogSecurity(options: Options): Promise<{ counts: S
       options.log(`${source.repository} ${scan.revision.commit.slice(0, 7)}: ${skills.length} skills`);
     }
   }
-  return { counts, reports, unfinished };
+  return { counts, reports, unfinished, notScanned };
 }
 
+type Listing = { id: string; digest: string | null; closureDigest: string | null };
+type Entry = { digest: string; closureDigest: string; security: Array<{ provider: string; state: string; reasons: string[] }> };
+
 /**
- * Coverage by listing and by distinct skill digest, with the built-in checks and
- * SkillSpector counted apart. A listing counts for a provider only with a complete report.
+ * Coverage per listing and per distinct skill digest. The built-in checks and
+ * SkillSpector are counted apart, and every listing that is not complete is named
+ * with its state and reason.
  */
-export function coverageOf(
-  listed: Array<{ digest: string | null; closureDigest: string | null }>,
-  entries: Array<{ digest: string; closureDigest: string; security: Array<{ provider: string; state: string }> }>,
-  excludedFromPublic: number,
-  unfinished: Unfinished[],
-) {
-  const complete = new Map<string, Set<string>>();
-  for (const entry of entries) {
-    const providers = new Set(entry.security.filter((item) => item.state === 'complete').map((item) => item.provider));
-    complete.set(`${entry.digest}\0${entry.closureDigest}`, providers);
-  }
-  const count = (items: typeof listed, provider: string) => items.filter((item) => complete.get(`${item.digest}\0${item.closureDigest}`)?.has(provider)).length;
+export function coverageOf(listed: Listing[], entries: Entry[], excludedFromPublic: number, unfinished: Unfinished[], notScanned: Unfinished[]) {
+  const byKey = new Map(entries.map((entry) => [`${entry.digest}\0${entry.closureDigest}`, entry]));
   const distinct = [...new Map(listed.map((item) => [item.digest, item])).values()];
+  const stateOf = (item: Listing, provider: string): string => {
+    const entry = byKey.get(`${item.digest}\0${item.closureDigest}`);
+    const found = entry?.security.find((report) => report.provider === provider);
+    return found ? found.state : 'not-run';
+  };
+  const tally = (provider: string) => {
+    const counts: Record<string, { listings: number; distinctSkills: number }> = {};
+    for (const state of ['complete', 'partial', 'failed', 'unavailable', 'not-run']) {
+      counts[state] = { listings: listed.filter((item) => stateOf(item, provider) === state).length, distinctSkills: distinct.filter((item) => stateOf(item, provider) === state).length };
+    }
+    return counts;
+  };
+  const incomplete: Array<{ skill: string; provider: string; state: string; reasons: string[] }> = [];
+  for (const item of listed) {
+    for (const provider of ['dbg-static', 'skillspector']) {
+      const state = stateOf(item, provider);
+      if (state === 'complete' || state === 'not-run') continue;
+      const entry = byKey.get(`${item.digest}\0${item.closureDigest}`);
+      incomplete.push({ skill: item.id, provider, state, reasons: entry?.security.find((report) => report.provider === provider)?.reasons ?? [] });
+    }
+  }
+  const blockedIds = new Map(notScanned.map((item) => [item.skill, item.reason]));
+  const notRun = listed
+    .filter((item) => stateOf(item, 'dbg-static') === 'not-run' && stateOf(item, 'skillspector') === 'not-run')
+    .map((item) => ({ skill: item.id, reason: blockedIds.get(item.id) ?? 'no scan result was produced for this listing' }));
   return {
     listings: listed.length,
     distinctSkills: distinct.length,
-    builtinComplete: { listings: count(listed, 'dbg-static'), distinctSkills: count(distinct, 'dbg-static') },
-    skillspectorComplete: { listings: count(listed, 'skillspector'), distinctSkills: count(distinct, 'skillspector') },
-    notScanned: { listings: listed.filter((item) => !complete.has(`${item.digest}\0${item.closureDigest}`)).length, distinctSkills: distinct.filter((item) => !complete.has(`${item.digest}\0${item.closureDigest}`)).length },
+    securityComplete: { meaning: 'SkillSpector complete (headline)', listings: listed.filter((item) => stateOf(item, 'skillspector') === 'complete').length, distinctSkills: distinct.filter((item) => stateOf(item, 'skillspector') === 'complete').length },
+    builtinComplete: { meaning: 'built-in checks (dbg-static) complete', listings: listed.filter((item) => stateOf(item, 'dbg-static') === 'complete').length, distinctSkills: distinct.filter((item) => stateOf(item, 'dbg-static') === 'complete').length },
+    byProvider: { 'dbg-static': tally('dbg-static'), skillspector: tally('skillspector') },
+    notRun,
+    incomplete,
+    unfinished: unfinished.map((item) => ({ skill: item.skill, reason: item.reason })),
     excludedFromPublic,
-    unfinished: unfinished.map((item) => item.skill),
   };
 }
 
@@ -270,7 +298,7 @@ async function main(): Promise<number> {
   const work = await mkdtemp(join(tmpdir(), 'dbg-security-'));
   try {
     const output = resolve(values.output ?? join(ROOT, 'dist', 'security-reports'));
-    const { counts, reports, unfinished } = await scanCatalogSecurity({
+    const { counts, reports, unfinished, notScanned } = await scanCatalogSecurity({
       list,
       cache: resolve(values.cache ?? join(work, 'git')),
       output,
@@ -279,7 +307,7 @@ async function main(): Promise<number> {
       skillTimeoutMs: timeoutSeconds * 1000,
       log: (line) => console.log(line),
     });
-    await writeFile(join(output, 'unfinished.json'), `${JSON.stringify({ schemaVersion: 'dbg.security-unfinished/v1', skills: unfinished }, null, 2)}\n`, 'utf8');
+    await writeFile(join(output, 'unfinished.json'), `${JSON.stringify({ schemaVersion: 'dbg.security-unfinished/v1', skills: unfinished, notScanned }, null, 2)}\n`, 'utf8');
     console.log(JSON.stringify({ ...counts, unfinished: unfinished.length }));
     if (values.public) {
       const snapshot = values.snapshot ? JSON.parse(await readFile(resolve(values.snapshot), 'utf8')) : null;
@@ -288,8 +316,9 @@ async function main(): Promise<number> {
       const allowed = new Set(listed.map((item) => key(item.digest, item.closureDigest)));
       const inSnapshot = snapshot === null ? reports : reports.filter((report) => allowed.has(key(report.subject.skillDigest, report.subject.closureDigest)));
       const file = publicSecurityFile(inSnapshot);
-      const coverage = coverageOf(listed, file.entries, reports.length - inSnapshot.length, unfinished);
-      await writeFile(resolve(values.public), `${JSON.stringify({ ...file, coverage }, null, 2)}\n`, 'utf8');
+      const coverage = coverageOf(snapshot?.skills ?? [], file.entries, reports.length - inSnapshot.length, unfinished, notScanned);
+      // The raw lists let a later merge of shards rebuild the coverage without rescanning.
+      await writeFile(resolve(values.public), `${JSON.stringify({ ...file, coverage, records: { unfinished, notScanned } }, null, 2)}\n`, 'utf8');
       console.log(`Wrote the public security file: ${resolve(values.public)}`);
     }
     return 0;

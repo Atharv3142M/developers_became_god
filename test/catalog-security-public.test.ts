@@ -44,15 +44,16 @@ describe('public security file', () => {
         { digest: 'sha256:d1', closureDigest: 'sha256:k1', security: [] },
         { digest: 'sha256:d2', closureDigest: 'sha256:OTHER', security: [] },
       ],
-      counts: { securityComplete: 0 },
+      counts: { securityComplete: 0, builtinComplete: 0 },
     };
     attachSecurity(catalog, file);
     assert.equal(catalog.skills[0].security.length, 2);
     assert.deepEqual(catalog.skills[1].security, []);
-    assert.equal(catalog.counts.securityComplete, 1);
+    assert.equal(catalog.counts.builtinComplete, 1);
+    assert.equal(catalog.counts.securityComplete, 1, 'the SkillSpector fixture report is counted apart');
   });
 
   it('refuses a file of another schema', () => {
-    assert.throws(() => attachSecurity({ skills: [], counts: { securityComplete: 0 } }, { schemaVersion: 'other', entries: [] }));
+    assert.throws(() => attachSecurity({ skills: [], counts: { securityComplete: 0, builtinComplete: 0 } }, { schemaVersion: 'other', entries: [] }));
   });
 });

@@ -171,4 +171,10 @@ Scan states the catalog shows:
 | stale evidence | `expiresAt` has passed. Reports expire 30 days after they finish. The page works this out from `expiresAt` at view time. |
 | reviewed | A person recorded a review of this digest. The review is shown beside the scan, not in place of it. |
 
+Catalog counts, kept apart on purpose:
+
+- `securityComplete` is the headline. It counts skills with a complete SkillSpector report for the shown digest.
+- `builtinComplete` counts skills with a complete built-in (dbg-static) report. It is not SkillSpector coverage.
+- `catalog/security.json` `coverage` gives the same numbers per listing and per distinct skill, by provider, and names every listing that is not complete with its state and reason. A listing with no result says why: blocked at the pinned commit, or timed out.
+
 `no-blocking-findings` is not an approval. A skill with no findings is still not guaranteed safe.
