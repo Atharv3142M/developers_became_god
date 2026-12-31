@@ -154,6 +154,15 @@ pages.addEventListener('click', (event) => {
   event.preventDefault();
   go({ page: Number(link.dataset.page) }, { top: true });
 });
+// Topics are grouped by the job they help with. A topic not listed here goes under Other.
+const TOPIC_GROUPS = [
+  ['Build', ['frontend', 'api', 'databases', 'data', 'design', 'mobile', 'media', 'payments']],
+  ['Ship and run', ['deployment', 'cloud', 'observability', 'performance']],
+  ['Plan and review', ['planning', 'code-review', 'documentation', 'git']],
+  ['Check quality', ['testing', 'debugging', 'security']],
+  ['AI and agents', ['agents', 'machine-learning']],
+];
+
 // Topics first, for a first visit or a page with no search and no filter.
 function renderBrowse() {
   const plain = rows && state.q.trim() === '' && state.page === 1 && FACETS.every(({ key }) => !(state.filters[key]?.length));
@@ -161,8 +170,18 @@ function renderBrowse() {
   if (!plain) return;
   const counts = new Map();
   for (const row of rows) for (const topic of row.topics) counts.set(topic, (counts.get(topic) ?? 0) + 1);
-  const topics = [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 16);
-  put(browse, html`<h2 id="browse-title">Browse by topic</h2><ul class="topic-chips">${topics.map(([topic, n]) => html`<li><a href="?${toParams({ q: '', filters: { topic: [topic] }, sort: 'changed', page: 1 })}" data-topic="${topic}">${topic} <span class="quiet">${n}</span></a></li>`)}</ul>`);
+  const groupOf = new Map(TOPIC_GROUPS.flatMap(([name, topics]) => topics.map((topic) => [topic, name])));
+  const groups = new Map(TOPIC_GROUPS.map(([name]) => [name, []]));
+  for (const entry of counts) {
+    const name = groupOf.get(entry[0]) ?? 'Other';
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(entry);
+  }
+  const chip = ([topic, n]) => html`<li><a href="?${toParams({ q: '', filters: { topic: [topic] }, sort: 'changed', page: 1 })}" data-topic="${topic}">${topic} <span class="quiet">${n}</span></a></li>`;
+  const sections = [...groups]
+    .filter(([, list]) => list.length > 0)
+    .map(([name, list]) => html`<div class="topic-group"><h3>${name}</h3><ul class="topic-chips">${list.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(chip)}</ul></div>`);
+  put(browse, html`<h2 id="browse-title">Browse by topic</h2>${sections}`);
 }
 
 browse.addEventListener('click', (event) => {

@@ -453,3 +453,28 @@ td > ul.plain { margin: 0; }
 
 /* Home: headings inside a band sit clear of the text above them */
 .band .split > div > h2:not(:first-child) { margin-top: 2rem; }
+
+/* Explore: suggestions under the search field, topic groups, compare picks */
+.suggestions { margin: 0.25rem 0 0; padding: 0.3rem 0; list-style: none; background: var(--page); border: 2px solid var(--text); border-radius: 6px; max-height: 20rem; overflow: auto; max-width: 44rem; }
+.suggestion { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0.9rem; cursor: pointer; font-size: 0.95rem; }
+.suggestion[aria-selected="true"] { background: var(--band); outline: 2px solid var(--text); outline-offset: -2px; }
+.suggestion .quiet { font-size: 0.85rem; white-space: nowrap; }
+.browse { margin: 1.25rem 0 1.5rem; }
+.browse h2 { font-size: 1.1rem; margin: 0 0 0.4rem; }
+.topic-group { margin-top: 0.8rem; }
+.topic-group h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--quiet); margin: 0 0 0.35rem; font-weight: 700; }
+.topic-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; margin: 0; padding: 0; }
+.topic-chips a { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; padding: 0.2rem 0.65rem; border: 1px solid var(--edge); border-radius: 999px; text-decoration: none; color: var(--text); font-size: 0.92rem; }
+.topic-chips a:hover { border-color: var(--text); }
+.topic-chips a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.tray { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0.75rem 0; padding: 0.55rem 0.85rem; border: 1px solid var(--edge); border-radius: 6px; background: var(--band); }
+.tray a { font-weight: 700; }
+.tray button { background: var(--page); border: 1px solid var(--edge); border-radius: 6px; padding: 0.25rem 0.65rem; font: inherit; color: var(--text); }
+.pick { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 24px; font-size: 0.9rem; cursor: pointer; }
+.pick input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--text); }
+
+/* Row actions stay on one line each, so words never break mid-word */
+.skill { grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 13.5rem) minmax(0, 20rem); }
+.skill-links { flex-wrap: wrap; }
+.skill-links a { white-space: nowrap; }
+.skill-links .copy { margin: 0; white-space: nowrap; padding: 0.15rem 0.55rem; }
