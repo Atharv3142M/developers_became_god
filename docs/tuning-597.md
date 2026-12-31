@@ -47,6 +47,8 @@ Caveat on the labels: with 597 skills, some "no fit" requests may have a plausib
 
 The catalog lane's current snapshot lists 579 skills, not 597. The 18 skills it leaves out lack license evidence. Its 450 distinct contents and 129 extra copies match the 597 snapshot used here, minus those 18. Every figure in this document, including the 48% from `held-out-4`, was measured on the 597-skill snapshot. They are not figures for the published 579-skill catalog.
 
+Of the 90 `held-out-4` requests, one has a right answer among the 18 dropped skills: `held4-89`, whose only right skill is `pdf`. On the 579-skill catalog that request would count as one with nothing to fit. The frozen set was not rerun, so the 48% figure stands as the 597-skill result.
+
 ## Result of the second labelling pass
 
 - The second pass was written by an AI agent that did not see the first labels or the ranking, from the same catalog and the same rules.
