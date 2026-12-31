@@ -10,6 +10,9 @@ Nothing yet.
 
 - Notices for the third-party text in the demo data, shipped with the npm package, and a [record of where the files come from](docs/provenance.md).
 - Security reports go through GitHub's private vulnerability reporting.
+- A file that a host would load as a skill, but that the plan or the lock doesn't name, is refused.
+- File names that Windows or macOS can't hold, or would merge into one, are refused on every system.
+- A restore that has to stop halfway puts everything back.
 
 - `dbg-skills plan` and `list` show license evidence for each skill, and the lock keeps a summary. Older locks still load.
 - `dbg-skills license`: license evidence for each skill at one commit, as `dbg.license/v1`.
