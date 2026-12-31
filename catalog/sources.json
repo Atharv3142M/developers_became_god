@@ -1,0 +1,382 @@
+{
+  "schemaVersion": "dbg.catalog-sources/v1",
+  "sources": [
+    {
+      "repository": "obra/superpowers",
+      "id": 1073224795,
+      "defaultBranch": "main",
+      "track": "releases",
+      "pins": [
+        {
+          "ref": "refs/tags/v7.1.0",
+          "commit": "522986dabe61efd8bee711a6ffe30df679cf6195"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "addyosmani/agent-skills",
+      "id": 1158722119,
+      "defaultBranch": "main",
+      "track": "releases",
+      "pins": [
+        {
+          "ref": "refs/tags/0.6.19",
+          "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "Atharv3142M/developers_became_god",
+      "id": 1493740197,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "70a00bf76a55141bfebbc0ba99e36ad957a8d430"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "anthropics/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "719bc4d770751e89b8937629f83a2f87bcdef070"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "apollographql/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "7bb6475737811c4e20d6cee177d582b091ad44e0"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "ClickHouse/agent-skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "2ffc33593fe04ea9325a8e537b3839f6ebb7ad11"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "cloudflare/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "dart-lang/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "f8b0bb938461e87c0fd0bd440f9777b7febc6c76"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "dbt-labs/dbt-agent-skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "b8facde20b7a92c40ce3e6b86b71c4b92aa44040"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "denoland/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "d5f6ace6b113aee71ba5286612fa1bde34c7d102"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "duckdb/duckdb-skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "44dfbbb414e54187964a2212eae28495f6ae21d9"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "expo/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "flutter/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "4525385100af3536abbe04230bcf2fea265ae56d"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "google-gemini/gemini-skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "f4f25e3c8b55af599231b0a00f97dfd56d031cb2"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "google-labs-code/stitch-skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "5f0a59a4b58fd4e1eac60b95447bfb8005412902"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "grafana/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "dabe5c7b560e7db1067efd0e9a62be3204cd18e8"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "huggingface/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "a59341a672191f53d63157755606af3c3c3b2194"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "kepano/obsidian-skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "43d0e1faa2c671b07264cfd5e2406d6f5745eba5"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "mattpocock/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "558baad362af1352fb24c7998d758ba15ed8d581"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "microsoft/playwright-cli",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "030f1f2d2e9462631507ec8a4957d79d5f9ae5c5"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "mongodb/agent-skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "neondatabase/agent-skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "9c0961b7dfac3754e731f23316cc7dea3d21ff81"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "openai/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "49f948faa9258a0c61caceaf225e179651397431"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "PostHog/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "217d1636ff1970f60b7ecc4b9c3bb39a4f4cd8df"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "prisma/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "f55a9ed43bdd62cb51b6037c61618c8885151404"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "redis/agent-skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "74708dab4b3f81a9845803c3f642a4f7d443af69"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "stripe/ai",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "335fe82ee80360ef58431ed621446dcc5ecad105"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "supabase/agent-skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7"
+        }
+      ],
+      "checked": null
+    },
+    {
+      "repository": "vuejs-ai/skills",
+      "id": null,
+      "defaultBranch": "main",
+      "track": "branch:main",
+      "pins": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "198f0cd8f7f9c0a3d9b566ccc16de6677519ee78"
+        }
+      ],
+      "checked": null
+    }
+  ]
+}
