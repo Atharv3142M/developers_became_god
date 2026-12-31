@@ -35,7 +35,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { font: 400 100%/1.55 var(--sans); background: var(--page); color: var(--text); -webkit-text-size-adjust: 100%; scroll-padding-top: 1.5rem; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; overflow-wrap: anywhere; }
-main { flex: 1; padding-bottom: 5rem; }
+main { flex: 1; padding-bottom: 2.5rem; }
 main:focus { outline: none; }
 h1, h2, h3 { line-height: 1.15; margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(1.9rem, 1.3rem + 2.4vw, 2.75rem); font-weight: 700; letter-spacing: -0.02em; }
@@ -421,3 +421,6 @@ td > ul.plain { margin: 0; }
 .stat-strip dt { color: var(--quiet); font-size: 0.9rem; }
 .stat-strip dd { margin: 0.15rem 0 0; font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
 .stat-strip small { display: block; color: var(--quiet); font-size: 0.85rem; font-weight: 400; margin-top: 0.2rem; }
+
+/* Home: headings inside a band sit clear of the text above them */
+.band .split > div > h2:not(:first-child) { margin-top: 2rem; }
