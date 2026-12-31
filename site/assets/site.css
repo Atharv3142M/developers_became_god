@@ -233,6 +233,11 @@ main > .wide > h2 { margin-top: 2.5rem; }
 .skill-about { margin-top: 0; }
 .skill-blocked { border-left: 4px solid var(--bad); padding: 0.6rem 0.9rem; margin: 0 0 1rem; color: var(--text); }
 .skill-clear { color: var(--quiet); margin: 0 0 1rem; }
+.passport-rows { margin: 0; }
+.passport-rows > div { border-top: 1px solid var(--line); padding: 0.6rem 0; display: grid; gap: 0.15rem; }
+.passport-rows dt { color: var(--quiet); font-size: 0.9rem; }
+.passport-rows dd { margin: 0; }
+.passport--compact .passport-rows > div { padding: 0.45rem 0; }
 .sec-summary { margin: 1.2rem 0 2rem; }
 .sec-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
 .sec-cell { display: grid; gap: 0.2rem; border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; text-decoration: none; color: var(--text); }

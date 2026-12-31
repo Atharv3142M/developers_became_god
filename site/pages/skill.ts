@@ -8,6 +8,7 @@ import { count, COVERAGE, DECISION, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVID
 import { isExpired, isHeld, planCommand, scanKey, skillArgument } from '../model.ts';
 import { command, commitLink, crumbs, day, facts, issueLink, list, outside, refName, size, skillLink, sourceLink, sourceOf, stack, table, word, type Page, type Site } from '../ui.ts';
 import { HOST_IDS, HOSTS as ADAPTERS } from '../../src/project/hosts.ts';
+import { passport } from '../passport.ts';
 import { feed } from './catalog.ts';
 
 const short = (digest: string | null) => (digest ? html`<code title="${digest}">${digest.replace('sha256:', '').slice(0, 16)}</code>` : null);
@@ -193,21 +194,8 @@ ${facts([
 <p class="hint"><a href="${issueLink(`Catalog entry: ${skill.slug}`, ['What is wrong, or what should be removed?', '', `Skill: ${skill.slug}`, `Commit: ${skill.revision.commit}`, `Digest: ${skill.digest ?? 'unknown'}`])}" rel="noreferrer">Report a wrong entry, or ask for its removal</a>. For a vulnerability, use the <a href="${sitePath(base, 'security')}#report">private route</a>.</p>
 </section>
 </div>
-<aside class="detail-side" aria-labelledby="passport-title">
-<h2 id="passport-title">Skill Passport</h2>
-${facts([
-    ['Skill', html`<bdi>${skill.name}</bdi>`],
-    ['Publisher', source.alias],
-    ['Exact version', refName(skill.revision)],
-    ['Commit', commitLink(source, skill.revision.commit)],
-    ['Version', word(VERSION[skill.versionState])],
-    ['Dependencies', word(NEEDS[dependency.status])],
-    ['Security', word(scan)],
-    ['License', license(skill)],
-    ['Review', word(REVIEW[skill.review?.decision ?? 'none'])],
-    ['Hosts tested', skill.hosts.some((host) => host.evidence !== 'untested') ? skill.hosts.filter((host) => host.evidence !== 'untested').map((host) => HOSTS[host.host]).join(', ') : 'None recorded'],
-  ])}
-<p class="hint"><a href="#provenance">Source, hashes and files</a></p>
+<aside class="detail-side" aria-label="Skill Passport">
+${passport(site, skill)}
 </aside>
 </div>
 </div>`,
