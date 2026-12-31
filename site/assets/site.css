@@ -1,17 +1,18 @@
 /* The logo is one block standing on two. Amber means "this skill" and nothing
-   else, so it is never used to say that something is good. Nothing is green. */
+   else, so it is never used to say that something is good. Nothing is green.
+   Surfaces are neutral: warm paper in light, obsidian in dark. */
 
 @font-face { font-family: "Atkinson Hyperlegible Next"; src: url("fonts/atkinson-hyperlegible-next.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: "Atkinson Hyperlegible Mono"; src: url("fonts/atkinson-hyperlegible-mono.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 
 :root {
   color-scheme: light;
-  --page: #ffffff;
-  --band: #f1f4f9;
-  --text: #14213d;
-  --quiet: #53607a;
-  --line: #d3dae6;
-  --edge: #77839b;
+  --page: #fbfbfa;
+  --band: #f1f1ef;
+  --text: #1d2025;
+  --quiet: #565b63;
+  --line: #d9d9d4;
+  --edge: #767b84;
   --amber: #fca311;
   --on-amber: #14213d;
   --rule: #b36b00;
@@ -23,12 +24,12 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --page: #101a31; --band: #17233f; --text: #e8ecf4; --quiet: #a3b0c9; --line: #2b3957; --edge: #7485a8; --rule: #f7b955; --bad: #ff9a8f; --warn: #f7b955;
+    --page: #0f1113; --band: #171a1e; --text: #ebe8e1; --quiet: #a7a39a; --line: #2a2e34; --edge: #6f6c66; --rule: #f2b35a; --bad: #ff9a8f; --warn: #f2b35a;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #101a31; --band: #17233f; --text: #e8ecf4; --quiet: #a3b0c9; --line: #2b3957; --edge: #7485a8; --rule: #f7b955; --bad: #ff9a8f; --warn: #f7b955;
+  --page: #0f1113; --band: #171a1e; --text: #ebe8e1; --quiet: #a7a39a; --line: #2a2e34; --edge: #6f6c66; --rule: #f2b35a; --bad: #ff9a8f; --warn: #f2b35a;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -78,6 +79,8 @@ ul.plain li + li { margin-top: 0.35rem; }
 .nav a:hover, .menu a:hover { text-decoration: underline; text-decoration-color: var(--rule); }
 .nav a[aria-current], .menu a[aria-current] { font-weight: 700; box-shadow: inset 0 -3px 0 var(--amber); }
 .theme { background: none; border: 1px solid var(--edge); border-radius: 6px; padding: 0.35rem 0.7rem; font-size: 0.9rem; white-space: nowrap; }
+.palette-open { background: none; border: 1px solid var(--edge); border-radius: 6px; padding: 0.35rem 0.7rem; font-size: 0.9rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.4rem; }
+.palette-open kbd { font-family: var(--mono); font-size: 0.8rem; color: var(--quiet); }
 .menu { display: none; }
 .menu .theme { display: none; }
 .foot { background: var(--band); border-top: 1px solid var(--line); padding: 2.5rem 0; font-size: 0.95rem; }
@@ -345,3 +348,8 @@ td > ul.plain { margin: 0; }
 /* Targets at least 24 by 24 CSS pixels (WCAG 2.2 2.5.8), including inline chips and links */
 .topics a, .topic-list a, .tag, .pager a, .facet, .skill-links a, .docs-nav a, .foot li a { min-height: 24px; display: inline-flex; align-items: center; }
 .tag { padding-block: 0.1rem; }
+
+/* Motion: nothing moves unless the person asks for it. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
