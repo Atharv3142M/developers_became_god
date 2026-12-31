@@ -321,3 +321,45 @@ export function skillArgument(skill: CatalogSkill, model: Model): string {
   const same = model.catalog.skills.filter((item) => item.source === skill.source && item.name === skill.name);
   return same.length > 1 && skill.path !== '' ? skill.path : skill.name;
 }
+
+/** How many distinct skills the listed ones hold, from catalog/duplicates.json. */
+export interface Distinct {
+  listed: number;
+  distinct: number;
+  groups: number;
+}
+
+/**
+ * Reads catalog/duplicates.json beside the snapshot. It must belong to the same
+ * snapshot: the same listed count, and every skill it names must be listed. Anything
+ * else returns null, and the site then shows the listed count with no distinct claim.
+ */
+export function readDistinct(text: string | null, catalog: Catalog): Distinct | null {
+  if (text === null) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (typeof value !== 'object' || value === null) return null;
+  const file = value as { schemaVersion?: unknown; skills?: unknown; distinct?: unknown; groups?: unknown };
+  if (file.schemaVersion !== 'dbg.catalog-duplicates/v1' || !Array.isArray(file.groups)) return null;
+  const listed = catalog.skills.length;
+  const ids = new Set(catalog.skills.map((skill) => skill.id));
+  const seen = new Set<string>();
+  let copies = 0;
+  for (const group of file.groups as Array<{ main?: unknown; copies?: unknown }>) {
+    if (!Array.isArray(group.copies) || typeof group.main !== 'string') return null;
+    if (!group.copies.includes(group.main)) return null;
+    for (const id of group.copies) {
+      if (typeof id !== 'string' || !ids.has(id) || seen.has(id)) return null;
+      seen.add(id);
+      copies += 1;
+    }
+  }
+  const groups = file.groups.length;
+  const distinct = listed - (copies - groups);
+  if (file.skills !== listed || file.distinct !== distinct) return null;
+  return { listed, distinct, groups };
+}

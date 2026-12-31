@@ -81,7 +81,8 @@ async function main(): Promise<void> {
   });
   const catalog = resolve(values.catalog ?? join(ROOT, 'site', 'catalog.json'));
   const out = resolve(values.out ?? join(ROOT, 'dist', 'site'));
-  const { files, pages } = await buildSite({ catalog: await readFile(catalog, 'utf8'), notices: await readFile(join(ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8'), base: values.base, origin: values.origin, indexable: values.indexable });
+  const duplicates = await readFile(join(dirname(catalog), 'duplicates.json'), 'utf8').catch(() => null);
+  const { files, pages } = await buildSite({ catalog: await readFile(catalog, 'utf8'), duplicates, notices: await readFile(join(ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8'), base: values.base, origin: values.origin, indexable: values.indexable });
   await writeSite(files, out);
   const weight = weigh(files);
   const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
