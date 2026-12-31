@@ -7,6 +7,7 @@ import { ScanError } from '../scanner/errors.ts';
 import { compareStrings } from '../scanner/hash.ts';
 import { basename } from '../scanner/paths.ts';
 import type { SourceProvider } from '../scanner/types.ts';
+import { currentEvidence, type SecurityEvidence } from '../security/saved.ts';
 import { standingOf, type TrustState } from '../trust/store.ts';
 import { lockedBytes, privilegesOf, type ContentStore } from './content.ts';
 import { lockHash, readLock } from './lock.ts';
@@ -53,6 +54,8 @@ export interface Impact {
   sharedFiles: Delta & { changed: string[] };
   /** Project files that applying the plan would write or delete. */
   paths: string[];
+  /** The plan's evidence from saved security reports, as it stands now. */
+  security: SecurityEvidence[];
 }
 
 export interface ImpactContext {
@@ -82,12 +85,14 @@ export async function planImpact(context: ImpactContext, plan: ProjectPlan): Pro
     skills: [],
     sharedFiles: { added: [], removed: [], changed: [] },
     paths: plan.operations.map((item) => item.path),
+    security: plan.security.map((item) => currentEvidence(item, plan.lock.sources.flatMap((source) => source.skills).find((skill) => skill.id === item.skill)?.name ?? item.skill, context.now)),
   };
   // The lock in a blocked plan is not complete, so it can't be compared.
   if (plan.status === 'blocked') return { ...result, recommendation: 'blocked', reasons: plan.blockers.map((item) => item.message) };
 
   const { skills, sharedFiles, reasons } = await compareLocks(context, current, plan.lock);
-  Object.assign(result, { skills, sharedFiles, reasons });
+  for (const item of result.security) if (item.standing !== 'no-blocking-findings') reasons.push(item.reason);
+  Object.assign(result, { skills, sharedFiles, reasons: [...new Set(reasons)] });
   if (reasons.length > 0) result.recommendation = 'look-closely';
   else if (result.skills.length > 0 || result.paths.length > 0 || hasChanges(result.sharedFiles)) result.recommendation = 'read-changes';
   return result;
@@ -215,6 +220,7 @@ export function describeImpact(impact: Impact): string {
   };
   const lines = [advice[impact.recommendation], ...impact.reasons.map((reason) => `  - ${reason}`)];
   lines.push(...describeSkills(impact.skills, impact.sharedFiles));
+  for (const item of impact.security) if (item.standing === 'no-blocking-findings') lines.push('', item.reason);
   if (impact.recommendation !== 'blocked') lines.push('', 'These checks find some patterns only. They do not show that a skill is safe.');
   return lines.join('\n');
 }

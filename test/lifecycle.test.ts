@@ -1,6 +1,7 @@
 // Attacks on the project lifecycle that test/project.test.ts does not cover.
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { link, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,7 +9,7 @@ import { after, test } from 'node:test';
 import { ContentStore, installPathReason } from '../src/project/content.ts';
 import { readLock, validateLock } from '../src/project/lock.ts';
 import { planChange, type Change } from '../src/project/plan.ts';
-import { applyPlan, restore, revert } from '../src/project/transaction.ts';
+import { applyPlan, recover, restore, revert } from '../src/project/transaction.ts';
 import type { ProjectLock } from '../src/project/types.ts';
 import { FixtureProvider, textBytes } from '../src/providers/fixture.ts';
 
@@ -140,4 +141,24 @@ test('a file renamed only by case updates, or says why this disk cannot do it', 
     await install(update);
     assert.deepEqual((await readdir(join(root, '.claude/skills/a'))).sort(), ['SKILL.md', 'guide.md']);
   }
+});
+
+test('recovery removes a half-written lock, and nothing with a similar name', async () => {
+  const { root, context, add } = await setup({ 'skills/a/SKILL.md': skill('a') });
+  const plan = await planChange(context, add('a'));
+  const stop = (step: string) => {
+    if (step === 'journal') throw new Error('stopped');
+  };
+  await assert.rejects(applyPlan({ ...context, onStep: stop }, plan), /stopped/);
+  await writeFile(join(root, 'dbg-skills.lock.json.0123456789ab.tmp'), '{');
+  await writeFile(join(root, 'dbg-skills.lock.json.backup.tmp'), 'mine');
+  assert.equal(await recover(context), true);
+  assert.deepEqual((await readdir(root)).filter((name) => name.endsWith('.tmp')), ['dbg-skills.lock.json.backup.tmp']);
+});
+
+test('--version prints only the version', async () => {
+  const run = (...args: string[]) => spawnSync(process.execPath, [join(import.meta.dirname, '../src/cli.ts'), ...args], { encoding: 'utf8' });
+  const { version } = JSON.parse(await readFile(join(import.meta.dirname, '../package.json'), 'utf8'));
+  assert.equal(run('--version').stdout, `${version}\n`);
+  assert.equal(run('--version', 'extra').status, 2);
 });

@@ -1,0 +1,49 @@
+# Public catalog snapshot
+
+The snapshot is one JSON file in the `dbg.catalog/v1` format. The catalog website is built from it. It is made from a [local registry](registry.md) and holds metadata only: names, descriptions, paths, hashes, license evidence, dependencies and links to the pinned source. It holds no skill bodies and no quoted lines from upstream files.
+
+## Build it
+
+```sh
+node scripts/build-catalog.ts
+```
+
+This reads the bundled demo seed, needs no network and writes `dist/catalog.json`.
+
+| Option | Meaning |
+| --- | --- |
+| `--data <dir>` | Use this registry instead of the demo seed. |
+| `--output <file>` | Write here instead. |
+| `--security <path>` | Add `dbg.security/v1` reports from a file, or from every `.json` file directly in a folder. Can be repeated. |
+| `--as-of <time>` | Judge freshness at this time. The default is now. |
+
+The snapshot is checked in full before it replaces the old file. If anything is wrong, the build fails and the last good file stays.
+
+`node scripts/make-synthetic-catalog.ts 2000` makes a large file of made-up data for tests. Its `data` field says `synthetic`, and a site built from it must say so on every page.
+
+## What the fields mean
+
+`src/catalog/types.ts` describes every field. These are easy to misread:
+
+- **`checkedAt`** is when someone last asked where the tracked branch or tag points. The demo seed records no checks, so its sources have `unknown` freshness.
+- **`freshness`** is worked out when the snapshot is built. A page that is shown later should work it out again from `checkedAt`. A source that was only read in part, or that has a newer commit which was held back, is never `fresh`.
+- **`stars`** are repository stars at `checkedAt`. They are not installs.
+- **`license: null`** means that nothing was recorded. It does not mean that there is no license.
+- **`hosts`** says `untested` until a recorded test covers the exact digest. A plugin manifest is not a test.
+- **`security`** lists only reports made for the exact skill digest and closure. No report means that no check was recorded.
+- **`at`** in `changes` is always null for now, because the registry records no times.
+- **`versionState`** is `current` only for a complete scan of the tracked branch or tag.
+
+There is no "safe" field. A listed skill was read, not approved.
+
+## Addresses
+
+A skill's `slug` is `owner/repo/skill` in lower case. If two skills in one repository have the same name, both get their folder path instead. If that is also taken, the name gets a part of the hash of the skill's id. A renamed repository gets new slugs, and its numeric `id` stays the same.
+
+## Topics
+
+Topics help people browse. A topic means only that the skill's name or description uses a word from the list in `src/catalog/topics.ts`. It says nothing about quality.
+
+## Leaving something out
+
+`dbg-skills registry withdraw` hides a source. The next snapshot has nothing about it except a change entry with its number. The exporter can also leave out single skills. A skill that needs one of them says so.

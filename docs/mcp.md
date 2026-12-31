@@ -50,7 +50,7 @@ Version 2025-03-26 says that a server must accept several messages in one array.
 
 | Client | Tested on 2026-12-30, Linux | Result |
 | --- | --- | --- |
-| `@modelcontextprotocol/client` 2.6.0 | All six tools, over stdio and over HTTP, with 2026-07-28 and with 2025-11-25 | Works |
+| `@modelcontextprotocol/client` 2.6.0 | All six tools, over stdio, over HTTP and on 2026-12-31 through a TLS proxy, with 2026-07-28 and with 2025-11-25 | Works |
 | Codex 0.180.0 | Connecting and listing tools, through `codex app-server` | Works, with 2026-07-28. A tool call by the model needs a signed-in account and was not tested. |
 | Claude Code 2.1.358 | Connecting over stdio, with `claude mcp list` in an empty profile, on 2026-12-31 | Works. A tool call needs a signed-in account and was not tested. |
 | ChatGPT and Claude on the web | | Not tested. They need a [public server](#run-it-for-others), which does not exist. |
@@ -63,13 +63,7 @@ Version 2025-03-26 says that a server must accept several messages in one array.
 dbg-skills mcp --data /srv/dbg/catalog --port 8787 --public-host mcp.example.com
 ```
 
-It listens on `127.0.0.1` only, so nothing outside the machine can reach it. To open it, put a proxy with a TLS certificate on the same machine and forward `https://mcp.example.com/mcp` to it. With [Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy), for example:
-
-```text
-mcp.example.com {
-    reverse_proxy 127.0.0.1:8787
-}
-```
+It listens on `127.0.0.1` only, so nothing outside the machine can reach it. To open it, a proxy with a TLS certificate has to forward `https://mcp.example.com/mcp` to it. [Host the catalog for others](hosting.md) has a ready setup with [Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) and containers, limits for each caller, and what to decide first.
 
 What the server does by itself:
 
@@ -82,9 +76,9 @@ What the server does by itself:
 
 What the proxy has to do:
 
-- TLS, and limits per caller. This command counts all callers together.
+- TLS, and limits per caller. This command counts all callers together. The [hosting setup](hosting.md#settings) counts them one by one.
 - The well-known file that proves you own the domain, if a store asks for one.
 
 Everyone can call it, because it has no sign-in. Put only sources in the catalog that you may list in public. The revocation answers use the trust file of the account that runs it. Run it as an account of its own that can read the catalog and not write it. A new catalog is picked up without a restart.
 
-**This setup was tested on loopback with the official client, not behind a proxy or on a public address.** A public server is the owner's decision. See [Distribution](distribution.md#hosted-variant).
+**It was tested behind a TLS proxy on one machine, not on a public address.** A public server is the owner's decision.
