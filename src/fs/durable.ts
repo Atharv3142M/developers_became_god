@@ -62,9 +62,9 @@ export async function acquireLock(path: string, what: string): Promise<Lock> {
   await mkdir(dirname(path), { recursive: true });
   const token = randomBytes(12).toString('hex');
   // Listening starts before the lock is visible, so no contender can see a lock without its endpoint.
+  // When it can't listen, the lock says so (`endpoint: null`) and is judged by its pid alone.
   const endpoint = await listen(endpointFor(token));
-  if (!endpoint) throw new ScanError('invalid-input', `Could not start the lock for ${what}. Nothing was changed.`);
-  const body = `${JSON.stringify({ pid: process.pid, host: hostname(), token, endpoint: endpoint.path })}\n`;
+  const body = `${JSON.stringify({ pid: process.pid, host: hostname(), token, endpoint: endpoint?.path ?? null })}\n`;
   try {
     // A lock can be released between our failed create and our read. Then there is
     // nothing to judge, so the create is tried again instead of refusing.
@@ -86,18 +86,18 @@ export async function acquireLock(path: string, what: string): Promise<Lock> {
     }
     throw busy(path, what);
   } catch (error) {
-    await endpoint.close();
+    await endpoint?.close();
     throw error;
   }
 }
 
 const LOCK_ATTEMPTS = 50;
 
-function ownLock(path: string, body: string, endpoint: Listener): Lock {
+function ownLock(path: string, body: string, endpoint: Listener | null): Lock {
   return {
     async release() {
       if ((await readFile(path, 'utf8').catch(() => '')) === body) await rm(path, { force: true });
-      await endpoint.close();
+      await endpoint?.close();
     },
   };
 }
@@ -207,25 +207,27 @@ async function isStale(text: string): Promise<boolean> {
     return false;
   }
   if (lock.host !== hostname()) return false;
-  if (typeof lock.endpoint === 'string') {
-    // A lock that names an endpoint that is not ours is kept.
-    const endpoint = endpointOf(text);
-    return endpoint !== null && endpointGone(endpoint);
-  }
   const pid = lock.pid;
   if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return false;
-  // Old locks without an endpoint: the pid decides, as before.
+  // A pid that is gone means the owner is gone, on every system.
+  // Windows can refuse access to a process that has just exited, so that answer
+  // is asked again for a moment. A process that is alive is never judged stale here.
   const attempts = process.platform === 'win32' ? 20 : 1;
   for (let attempt = 1; ; attempt += 1) {
     try {
       process.kill(pid, 0);
-      return false;
+      break;
     } catch (error) {
       if (errno(error) === 'ESRCH') return true;
       if (attempt >= attempts) return false;
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
   }
+  // The pid answers, but it may now be a new process with the same number. A lock
+  // that names its endpoint asks that endpoint. A lock without one keeps its pid.
+  if (typeof lock.endpoint !== 'string') return false;
+  const endpoint = endpointOf(text);
+  return endpoint !== null && endpointGone(endpoint);
 }
 
 function busy(path: string, what: string): ScanError {

@@ -125,3 +125,27 @@ test('a lock whose owner is busy in synchronous code is never taken', async () =
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('when the owner cannot listen, the lock says so and is judged by its pid', async () => {
+  const dir = await folder();
+  const tmp = process.env.TMPDIR;
+  try {
+    // A folder that does not exist makes listening fail, as a too-long socket path or a network drive can.
+    process.env.TMPDIR = join(dir, 'missing');
+    const path = join(dir, 'apply.lock');
+    const lock = await acquireLock(path, 'this project');
+    assert.equal(JSON.parse(await readFile(path, 'utf8')).endpoint, null);
+    await lock.release();
+    // Such a lock is still refused while its pid is alive…
+    await writeFile(path, `${JSON.stringify({ pid: process.pid, host: hostname(), token: 'x', endpoint: null })}\n`);
+    await assert.rejects(acquireLock(path, 'this project'), /Another process is using this project/);
+    // …and recovered once its pid is gone.
+    await writeFile(path, `${JSON.stringify({ pid: await deadPid(), host: hostname(), token: 'x', endpoint: null })}\n`);
+    const again = await acquireLock(path, 'this project');
+    await again.release();
+  } finally {
+    if (tmp === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = tmp;
+    await rm(dir, { recursive: true, force: true });
+  }
+});
