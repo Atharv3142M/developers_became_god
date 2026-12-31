@@ -650,7 +650,7 @@ td > ul.plain { margin: 0; }
 .home-demo-skill .quiet { font-weight: 400; font-size: 0.9rem; }
 
 /* Home demo: trimmed to the verdict, the skill, its commit and the checks, so the hero columns end together */
-.home-demo .pp-next, .home-demo .pp-check-body, .home-demo .pp-graph, .home-demo .pp-graph-empty { display: none; }
+.home-demo .pp-next, .home-demo .pp-graph, .home-demo .pp-graph-empty { display: none; }
 .home-demo .passport .pp-checks { gap: 0.4rem; }
 .hero { align-items: center; }
 .hero-note { margin: 1rem 0 0; max-width: 34rem; font-size: 0.95rem; }
