@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { MARKER, serveSite, writeSite } from '../scripts/build-site.ts';
 import { buildSite, CHUNK, weigh, type Files } from '../site/build.ts';
 import { githubUrl, html } from '../site/client/html.js';
+import { freshnessAt } from '../site/client/freshness.js';
 import { decode, near, parseState, search, suggest, terms, toParams, typos, type IndexMeta, type IndexRow } from '../site/client/search.js';
 import * as words from '../site/client/words.js';
 import { buildModel, planCommand, readCatalog, scanKey } from '../site/model.ts';
@@ -230,6 +231,18 @@ test('suggestions name the best skills and topics for what was typed so far', ()
   assert.ok(found.skills.length <= 6);
   for (const topic of found.topics) assert.ok(rows.some((row) => row.topics.includes(topic)));
   assert.ok(suggest(rows, 'debugging').skills.length > 0);
+});
+
+test('a check older than 14 days is stale on the visitor\'s own date', () => {
+  const day = 86_400_000;
+  const now = Date.parse('2027-01-20T00:00:00Z');
+  assert.equal(freshnessAt('2027-01-10T00:00:00Z', now), 'fresh');
+  assert.equal(freshnessAt('2026-12-31T00:00:00Z', now), 'stale');
+  assert.equal(freshnessAt(new Date(now - 14 * day).toISOString(), now), 'fresh');
+  assert.equal(freshnessAt(new Date(now - 15 * day).toISOString(), now), 'stale');
+  assert.equal(freshnessAt(null, now), 'unknown');
+  assert.equal(freshnessAt('not a date', now), 'unknown');
+  assert.equal(freshnessAt('2027-02-01T00:00:00Z', now), 'unknown', 'a check in the future is not fresh');
 });
 
 test('a large index is split, stays complete and stays small', async () => {
