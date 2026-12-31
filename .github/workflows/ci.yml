@@ -35,7 +35,9 @@ jobs:
         run: |
           core=true
           if [ "$EVENT" = pull_request ]; then
-            files=$(git diff --name-only "$BASE...$HEAD")
+            # --no-renames lists both the old and the new path of a move, so a core
+            # file moved into site/ still counts as a core change.
+            files=$(git diff --name-only --no-renames "$BASE...$HEAD")
             if [ -n "$files" ]; then
               core=false
               while IFS= read -r f; do
