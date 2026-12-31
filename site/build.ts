@@ -7,7 +7,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { buildModel, readCatalog, scanKey } from './model.ts';
+import { buildModel, readCatalog, readDistinct, scanKey } from './model.ts';
 import { changes, explore, home, topicPages, topics } from './pages/catalog.ts';
 import { compare, security } from './pages/security.ts';
 import { skillPages } from './pages/skill.ts';
@@ -20,6 +20,8 @@ const HERE = fileURLToPath(new URL('./', import.meta.url));
 export const CHUNK = 2000;
 
 export interface BuildOptions {
+  /** The text of catalog/duplicates.json beside the snapshot, when there is one. */
+  duplicates?: string | null;
   /** The snapshot's text. */
   catalog: string;
   notices: string;
@@ -64,6 +66,7 @@ export async function buildSite(options: BuildOptions): Promise<{ files: Files; 
   for (const [name, bytes] of parts) put(`${assets}/${name}`, bytes);
 
   const model = buildModel(catalog);
+  const distinct = readDistinct(options.duplicates ?? null, catalog);
   const data: Array<[string, string]> = [];
   const chunks: string[] = [];
   for (let at = 0; at < model.index.length; at += CHUNK) {
@@ -75,7 +78,7 @@ export async function buildSite(options: BuildOptions): Promise<{ files: Files; 
   const folder = `data-${fingerprint(data.flat())}`;
   for (const [name, text] of data) put(`${folder}/${name}`, text);
 
-  const site: Site = { model, base, origin, indexable: options.indexable ?? false, snapshot: createHash('sha256').update(options.catalog).digest('hex'), assets, data: folder };
+  const site: Site = { model, distinct, base, origin, indexable: options.indexable ?? false, snapshot: createHash('sha256').update(options.catalog).digest('hex'), assets, data: folder };
   const pages = [
     home(site), explore(site), ...skillPages(site), packs(site), ...packPages(site), sources(site), ...sourcePages(site), topics(site), ...topicPages(site),
     changes(site), compare(site), security(site), ...textPages(site, options.notices.replaceAll('\r\n', '\n')),

@@ -50,7 +50,7 @@ export function home(site: Site): Page {
     body: html`<section class="hero wide">
 <div class="hero-text">
 <h1>Know what a skill needs before you install it</h1>
-<p class="lead">Search ${count(counts.skills, 'coding-agent skill')}. Each one is pinned to a commit, with its dependencies, license evidence and scan results.</p>
+<p class="lead">Search ${site.distinct ? html`${count(site.distinct.listed, 'listing', 'listings')}, which hold ${count(site.distinct.distinct, 'distinct skill')}` : count(counts.skills, 'coding-agent skill')}. Each one is pinned to a commit, with its dependencies, license evidence and scan results.</p>
 ${searchForm(site, { big: true })}
 <p class="hint">Or <a href="${sitePath(base, 'explore')}">browse all ${count(counts.skills, 'skill')}</a>, or <a href="${sitePath(base, 'packs')}">${count(counts.packs, 'pack')}</a>.</p>
 </div>
