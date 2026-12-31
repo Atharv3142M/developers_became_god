@@ -1,0 +1,3625 @@
+{
+  "schemaVersion": "dbg.catalog/v1",
+  "data": "synthetic",
+  "checked": {
+    "oldest": "2026-12-21T09:12:00.000Z",
+    "newest": "2026-12-30T06:00:00.000Z"
+  },
+  "counts": {
+    "sources": 4,
+    "skills": 22,
+    "packs": 2,
+    "completeScans": 18,
+    "securityComplete": 10,
+    "reviewed": 3
+  },
+  "sources": [
+    {
+      "id": "github:900000001",
+      "alias": "dbg-fixture-a/field-kit",
+      "url": "https://github.com/dbg-fixture-a/field-kit",
+      "slug": "dbg-fixture-a/field-kit",
+      "stars": 1840,
+      "tracks": "releases",
+      "revision": {
+        "ref": "refs/tags/v2.3.0",
+        "refKind": "tag",
+        "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+        "committedAt": "2026-12-11T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "checkedAt": "2026-12-30T06:00:00.000Z",
+      "freshness": "fresh",
+      "skills": 8,
+      "packs": 1
+    },
+    {
+      "id": "github:900000002",
+      "alias": "dbg-fixture-b/release-desk",
+      "url": "https://github.com/dbg-fixture-b/release-desk",
+      "slug": "dbg-fixture-b/release-desk",
+      "stars": 212,
+      "tracks": "branch:main",
+      "revision": {
+        "ref": "refs/heads/main",
+        "refKind": "branch",
+        "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+        "committedAt": "2026-12-12T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "checkedAt": "2026-12-30T05:40:00.000Z",
+      "freshness": "fresh",
+      "skills": 5,
+      "packs": 1
+    },
+    {
+      "id": "github:900000003",
+      "alias": "dbg-fixture-c/query-bench",
+      "url": "https://github.com/dbg-fixture-c/query-bench",
+      "slug": "dbg-fixture-c/query-bench",
+      "stars": 57,
+      "tracks": "branch:main",
+      "revision": {
+        "ref": "refs/heads/main",
+        "refKind": "branch",
+        "commit": "7cf0d1733a029432a2605ece67dabc9be3f519cc",
+        "committedAt": "2026-12-13T10:00:00.000Z",
+        "coverage": "partial",
+        "gaps": [
+          "skills/explain-plans/samples was not read: more files than the limit."
+        ]
+      },
+      "checkedAt": "2026-12-21T09:12:00.000Z",
+      "freshness": "stale",
+      "skills": 4,
+      "packs": 0
+    },
+    {
+      "id": "github:900000004",
+      "alias": "dbg-fixture-d/interface-notes",
+      "url": "https://github.com/dbg-fixture-d/interface-notes",
+      "slug": "dbg-fixture-d/interface-notes",
+      "stars": null,
+      "tracks": "releases",
+      "revision": {
+        "ref": "refs/tags/2026.12",
+        "refKind": "tag",
+        "commit": "2a21c9fce8a875d46b3a22ccadfc07e45bf59648",
+        "committedAt": "2026-12-14T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "checkedAt": null,
+      "freshness": "unknown",
+      "skills": 5,
+      "packs": 0
+    }
+  ],
+  "skills": [
+    {
+      "id": "github:900000001:skills/check-before-done",
+      "slug": "dbg-fixture-a/field-kit/check-before-done",
+      "name": "check-before-done",
+      "description": "Run the checks again and read their output before you say that the work is finished.",
+      "source": "github:900000001",
+      "path": "skills/check-before-done",
+      "sourceUrl": "https://github.com/dbg-fixture-a/field-kit/tree/a9a31ece40cdb9f5a7582a370a1ae63154b47976/skills/check-before-done",
+      "pack": "github:900000001:pack:.",
+      "topics": [
+        "testing",
+        "review"
+      ],
+      "revision": {
+        "ref": "refs/tags/v2.3.0",
+        "refKind": "tag",
+        "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+        "committedAt": "2026-12-11T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:7d8778ccf322cdacbb334060d45669089d2ead279a32ac77260b4800ffba72ba",
+      "closureDigest": "sha256:48b8a01595afff7c862dbafd93519c168690adc674dfdb53532877ccbc02ee21",
+      "files": [
+        {
+          "path": "skills/check-before-done/SKILL.md",
+          "size": 2969,
+          "sha256": "95657f32beead4a2303331fe6201a280eb1c6d7886f2b00e04b9e018c8e6c281",
+          "executable": false
+        },
+        {
+          "path": "skills/check-before-done/references/examples.md",
+          "size": 4962,
+          "sha256": "e0eec2813a899fac580bc652a124572a81d7d458fdda66470886e2c43257dc13",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "MIT"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "complete",
+          "decision": "no-blocking-findings",
+          "reasons": [],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
+            "unknown": 0
+          },
+          "findings": [],
+          "suppressed": 0,
+          "files": {
+            "analyzed": 2,
+            "total": 2
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        }
+      ],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:7d8778ccf322cdacbb334060d45669089d2ead279a32ac77260b4800ffba72ba",
+          "revision": {
+            "ref": "refs/tags/v2.3.0",
+            "refKind": "tag",
+            "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+            "committedAt": "2026-12-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": null
+        }
+      ]
+    },
+    {
+      "id": "github:900000001:skills/plan-the-change",
+      "slug": "dbg-fixture-a/field-kit/plan-the-change",
+      "name": "plan-the-change",
+      "description": "Turn a request into a short plan with steps that can be checked one by one.",
+      "source": "github:900000001",
+      "path": "skills/plan-the-change",
+      "sourceUrl": "https://github.com/dbg-fixture-a/field-kit/tree/a9a31ece40cdb9f5a7582a370a1ae63154b47976/skills/plan-the-change",
+      "pack": "github:900000001:pack:.",
+      "topics": [
+        "planning"
+      ],
+      "revision": {
+        "ref": "refs/tags/v2.3.0",
+        "refKind": "tag",
+        "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+        "committedAt": "2026-12-11T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:30646b1bca227af3b89799eaf947cb9bdca8a013f80b1392e186e32213b1bb13",
+      "closureDigest": "sha256:17f4002761f88a2137aabb351d84f4f47e60be30148fa3615351a0cf44145afe",
+      "files": [
+        {
+          "path": "skills/plan-the-change/SKILL.md",
+          "size": 7769,
+          "sha256": "2d2929263af0b4f46f4df6e9d38ecda48632b6ad0541e3cc661f608726bb6419",
+          "executable": false
+        },
+        {
+          "path": "skills/plan-the-change/references/examples.md",
+          "size": 7387,
+          "sha256": "1e0cfca7f6b77c327dbcd1683398c1849f846f7a5c1e4976b63af2355e3f9ceb",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "needs-siblings",
+        "requires": [
+          {
+            "skill": "github:900000001:skills/check-before-done",
+            "name": "check-before-done",
+            "reason": "Its last step runs this skill."
+          }
+        ],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": {
+          "id": "synthetic/field-kit",
+          "reviewedBy": "a made-up reviewer"
+        }
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "MIT"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": [
+          "Read"
+        ]
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "complete",
+          "decision": "no-blocking-findings",
+          "reasons": [],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
+            "unknown": 0
+          },
+          "findings": [],
+          "suppressed": 0,
+          "files": {
+            "analyzed": 2,
+            "total": 2
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-11-20T08:00:00.000Z",
+          "expiresAt": "2026-12-20T08:00:00.000Z"
+        }
+      ],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:d71aaf25aff668fa6eb9ff52a0bb67c731765222ac57972e07b7201283431fad",
+          "revision": {
+            "ref": "refs/tags/v2.3.0-previous-1",
+            "refKind": "tag",
+            "commit": "750e7de794a48a8ac4ae377ee0032edeab6a33df",
+            "committedAt": "2026-11-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": null
+        },
+        {
+          "digest": "sha256:30646b1bca227af3b89799eaf947cb9bdca8a013f80b1392e186e32213b1bb13",
+          "revision": {
+            "ref": "refs/tags/v2.3.0",
+            "refKind": "tag",
+            "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+            "committedAt": "2026-12-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": {
+            "files": {
+              "added": [
+                "skills/plan-the-change/references/examples.md"
+              ],
+              "removed": [],
+              "changed": [
+                "skills/plan-the-change/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [
+                "check-before-done"
+              ],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [],
+              "removed": []
+            },
+            "scripts": {
+              "added": [],
+              "removed": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "github:900000001:skills/review-a-diff",
+      "slug": "dbg-fixture-a/field-kit/review-a-diff",
+      "name": "review-a-diff",
+      "description": "Read a diff in the order that finds mistakes fastest, and write comments that say what to change.",
+      "source": "github:900000001",
+      "path": "skills/review-a-diff",
+      "sourceUrl": "https://github.com/dbg-fixture-a/field-kit/tree/a9a31ece40cdb9f5a7582a370a1ae63154b47976/skills/review-a-diff",
+      "pack": "github:900000001:pack:.",
+      "topics": [
+        "review"
+      ],
+      "revision": {
+        "ref": "refs/tags/v2.3.0",
+        "refKind": "tag",
+        "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+        "committedAt": "2026-12-11T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:c28acfc79bd1439282a9549902d811aa16efabbf1332feec6ca11cada828b6b8",
+      "closureDigest": "sha256:26d1541f8c85a88a2a35f9a740434e6ca57bf83da407c7a2355bf83da1855fcd",
+      "files": [
+        {
+          "path": "skills/review-a-diff/SKILL.md",
+          "size": 3229,
+          "sha256": "e109ae9272c1b28a818b8cdf4d43cee406c87f1a93fd0f96a54f4ad79068849c",
+          "executable": false
+        },
+        {
+          "path": "skills/review-a-diff/references/examples.md",
+          "size": 5892,
+          "sha256": "f21f8a0255af8a821a8095255310b1ce3dd45aa4bff985361c9c5b70b6c19108",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "MIT"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "complete",
+          "decision": "needs-review",
+          "reasons": [
+            "1 finding of medium severity."
+          ],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 1,
+            "low": 0,
+            "info": 1,
+            "unknown": 0
+          },
+          "findings": [
+            {
+              "rule": "network-command",
+              "category": "network",
+              "severity": "medium",
+              "path": "skills/review-a-diff/SKILL.md",
+              "line": 41,
+              "message": "A command that contacts another computer."
+            },
+            {
+              "rule": "hidden-comment",
+              "category": "hidden text",
+              "severity": "info",
+              "path": "skills/review-a-diff/SKILL.md",
+              "line": 3,
+              "message": "An HTML comment that a rendered page would hide."
+            }
+          ],
+          "suppressed": 1,
+          "files": {
+            "analyzed": 2,
+            "total": 2
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        }
+      ],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:aa46b6235c2dde3d03542b7a8d766ef4f45b30b89df23926ceca999459ac4891",
+          "revision": {
+            "ref": "refs/tags/v2.3.0-previous-3",
+            "refKind": "tag",
+            "commit": "e2de326bafc90fe6bacf025e30bb7625884f23f8",
+            "committedAt": "2026-09-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": null
+        },
+        {
+          "digest": "sha256:36d2a782ef3c4dff9603dc7b8e0a473c04c43928f4aa8b0b9e63381c98bf7176",
+          "revision": {
+            "ref": "refs/tags/v2.3.0-previous-2",
+            "refKind": "tag",
+            "commit": "1c147a4a809ce023fec33dbb298ff6eceb0af114",
+            "committedAt": "2026-10-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": {
+            "files": {
+              "added": [],
+              "removed": [],
+              "changed": [
+                "skills/review-a-diff/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [],
+              "removed": []
+            },
+            "scripts": {
+              "added": [],
+              "removed": []
+            }
+          }
+        },
+        {
+          "digest": "sha256:b2538831042504825f6c1b0352a434ef609ec2b1633df1920220fa19c115146c",
+          "revision": {
+            "ref": "refs/tags/v2.3.0-previous-1",
+            "refKind": "tag",
+            "commit": "750e7de794a48a8ac4ae377ee0032edeab6a33df",
+            "committedAt": "2026-11-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": {
+            "files": {
+              "added": [],
+              "removed": [
+                "skills/review-a-diff/notes.md"
+              ],
+              "changed": [
+                "skills/review-a-diff/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [],
+              "removed": []
+            },
+            "scripts": {
+              "added": [],
+              "removed": []
+            }
+          }
+        },
+        {
+          "digest": "sha256:c28acfc79bd1439282a9549902d811aa16efabbf1332feec6ca11cada828b6b8",
+          "revision": {
+            "ref": "refs/tags/v2.3.0",
+            "refKind": "tag",
+            "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+            "committedAt": "2026-12-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": {
+            "files": {
+              "added": [
+                "skills/review-a-diff/references/examples.md"
+              ],
+              "removed": [],
+              "changed": [
+                "skills/review-a-diff/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [],
+              "removed": []
+            },
+            "scripts": {
+              "added": [],
+              "removed": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "github:900000001:skills/split-the-work",
+      "slug": "dbg-fixture-a/field-kit/split-the-work",
+      "name": "split-the-work",
+      "description": "Divide independent tasks between subagents and bring the results back together.",
+      "source": "github:900000001",
+      "path": "skills/split-the-work",
+      "sourceUrl": "https://github.com/dbg-fixture-a/field-kit/tree/a9a31ece40cdb9f5a7582a370a1ae63154b47976/skills/split-the-work",
+      "pack": "github:900000001:pack:.",
+      "topics": [
+        "planning",
+        "agents"
+      ],
+      "revision": {
+        "ref": "refs/tags/v2.3.0",
+        "refKind": "tag",
+        "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+        "committedAt": "2026-12-11T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:401d01cace610dc57726f7c4af2e4489006fe9885db318dbfcf440ad8fdd8346",
+      "closureDigest": "sha256:d284b6bdc2b6175713df46d2329c5b845058fc6275c8b9de4ec8b103571d5a47",
+      "files": [
+        {
+          "path": "skills/split-the-work/SKILL.md",
+          "size": 5815,
+          "sha256": "9f21a5f4e212de0fb3bb3f6fb79e0be97fed1720882b5c999a7b7c051490a2e0",
+          "executable": false
+        },
+        {
+          "path": "skills/split-the-work/references/examples.md",
+          "size": 6174,
+          "sha256": "328d4eede1ebf51d01c17debba6be4f728cbe1b215174cb7feb57c9c6b366625",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "needs-siblings",
+        "requires": [
+          {
+            "skill": "github:900000001:skills/plan-the-change",
+            "name": "plan-the-change",
+            "reason": "A step names this skill."
+          },
+          {
+            "skill": "github:900000001:skills/check-before-done",
+            "name": "check-before-done",
+            "reason": "Its last step runs this skill."
+          },
+          {
+            "skill": "github:900000001:skills/review-a-diff",
+            "name": "review-a-diff",
+            "reason": "A step names this skill."
+          },
+          {
+            "skill": "github:900000001:skills/trace-a-failure",
+            "name": "trace-a-failure",
+            "reason": "A step names this skill."
+          },
+          {
+            "skill": "github:900000001:skills/write-a-failing-test",
+            "name": "write-a-failing-test",
+            "reason": "It is told to write the test with this skill."
+          }
+        ],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": {
+          "id": "synthetic/field-kit",
+          "reviewedBy": "a made-up reviewer"
+        }
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "MIT"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Task"
+        ],
+        "declared": [
+          "Read"
+        ]
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "complete",
+          "decision": "needs-review",
+          "reasons": [
+            "1 finding of medium severity."
+          ],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 1,
+            "low": 0,
+            "info": 1,
+            "unknown": 0
+          },
+          "findings": [
+            {
+              "rule": "network-command",
+              "category": "network",
+              "severity": "medium",
+              "path": "skills/split-the-work/SKILL.md",
+              "line": 41,
+              "message": "A command that contacts another computer."
+            },
+            {
+              "rule": "hidden-comment",
+              "category": "hidden text",
+              "severity": "info",
+              "path": "skills/split-the-work/SKILL.md",
+              "line": 3,
+              "message": "An HTML comment that a rendered page would hide."
+            }
+          ],
+          "suppressed": 1,
+          "files": {
+            "analyzed": 2,
+            "total": 2
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        }
+      ],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:401d01cace610dc57726f7c4af2e4489006fe9885db318dbfcf440ad8fdd8346",
+          "revision": {
+            "ref": "refs/tags/v2.3.0",
+            "refKind": "tag",
+            "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+            "committedAt": "2026-12-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": null
+        }
+      ]
+    },
+    {
+      "id": "github:900000001:skills/start-here",
+      "slug": "dbg-fixture-a/field-kit/start-here",
+      "name": "start-here",
+      "description": "Introduces the whole kit. The native plugin loads it when a session starts.",
+      "source": "github:900000001",
+      "path": "skills/start-here",
+      "sourceUrl": "https://github.com/dbg-fixture-a/field-kit/tree/a9a31ece40cdb9f5a7582a370a1ae63154b47976/skills/start-here",
+      "pack": "github:900000001:pack:.",
+      "topics": [
+        "agents"
+      ],
+      "revision": {
+        "ref": "refs/tags/v2.3.0",
+        "refKind": "tag",
+        "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+        "committedAt": "2026-12-11T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:cfd72057676a6962db4861c01ff281ec96baa9cd7bd2ace340b5ba0c1305b304",
+      "closureDigest": null,
+      "files": [
+        {
+          "path": "skills/start-here/SKILL.md",
+          "size": 2530,
+          "sha256": "7afbf69e0e7aa86db9b74f94f1c7d0c0cdf586f17395cddae97580fc169abefd",
+          "executable": false
+        },
+        {
+          "path": "skills/start-here/references/examples.md",
+          "size": 6310,
+          "sha256": "993515acb609d42f1af644583872786c63a24fc0262dec3da6ba805aace59e66",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "blocked",
+        "requires": [],
+        "unresolved": [
+          {
+            "target": "every skill in this kit",
+            "explanation": "The text mentions it. Nobody has recorded whether it is required.",
+            "at": {
+              "path": "skills/start-here/SKILL.md",
+              "line": 14
+            }
+          }
+        ],
+        "blockers": [
+          {
+            "code": "native-only",
+            "message": "It is loaded by a SessionStart hook, which DBG never installs. Use the native plugin."
+          }
+        ],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "MIT"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Task"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        }
+      ],
+      "security": [],
+      "review": null,
+      "attention": [
+        "It is loaded by a SessionStart hook, which DBG never installs. Use the native plugin.",
+        "It mentions every skill in this kit, and nobody has reviewed whether that is required."
+      ],
+      "versions": [
+        {
+          "digest": "sha256:cfd72057676a6962db4861c01ff281ec96baa9cd7bd2ace340b5ba0c1305b304",
+          "revision": {
+            "ref": "refs/tags/v2.3.0",
+            "refKind": "tag",
+            "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+            "committedAt": "2026-12-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": null
+        }
+      ]
+    },
+    {
+      "id": "github:900000001:skills/trace-a-failure",
+      "slug": "dbg-fixture-a/field-kit/trace-a-failure",
+      "name": "trace-a-failure",
+      "description": "Use when a test or a build fails and the cause is unclear. Reproduce it first, then narrow it down one change at a time.",
+      "source": "github:900000001",
+      "path": "skills/trace-a-failure",
+      "sourceUrl": "https://github.com/dbg-fixture-a/field-kit/tree/a9a31ece40cdb9f5a7582a370a1ae63154b47976/skills/trace-a-failure",
+      "pack": "github:900000001:pack:.",
+      "topics": [
+        "debugging",
+        "testing"
+      ],
+      "revision": {
+        "ref": "refs/tags/v2.3.0",
+        "refKind": "tag",
+        "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+        "committedAt": "2026-12-11T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:d1ccc114bd07518fd05a8f69fd0a9e43b736ea4cbcc17d3fc2d25549a3d9ff98",
+      "closureDigest": "sha256:8249a85cc33e0d7e5311ddfe47133d918fb5f1549715b827d2a9fa954d252371",
+      "files": [
+        {
+          "path": "skills/trace-a-failure/SKILL.md",
+          "size": 5255,
+          "sha256": "d24b1d96cc7bb27206fd95bbb2dc4cadaed2c39503ec0f0abebacd2ef8e82462",
+          "executable": false
+        },
+        {
+          "path": "skills/trace-a-failure/references/examples.md",
+          "size": 989,
+          "sha256": "083e20c6af50730c69285df1e09b2e46f4e3f8b19cf10a84ef1a6816827c0316",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [
+        {
+          "path": "shared/evidence-log.md",
+          "size": 1412,
+          "sha256": "5f8f70ac972da65b73ed54dba50e77985bd137622a5ddaa4bbdecb75558b273a"
+        }
+      ],
+      "dependency": {
+        "status": "needs-siblings",
+        "requires": [
+          {
+            "skill": "github:900000001:skills/write-a-failing-test",
+            "name": "write-a-failing-test",
+            "reason": "It is told to write the test with this skill."
+          },
+          {
+            "skill": "github:900000001:skills/check-before-done",
+            "name": "check-before-done",
+            "reason": "Its last step runs this skill."
+          }
+        ],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": {
+          "id": "synthetic/field-kit",
+          "reviewedBy": "a made-up reviewer"
+        }
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "MIT"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": [
+          "Read"
+        ]
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "ran",
+          "tested": {
+            "version": "0.0.0-synthetic",
+            "os": "Linux",
+            "at": "2026-12-28"
+          },
+          "nativePlugin": true
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "complete",
+          "decision": "no-blocking-findings",
+          "reasons": [],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
+            "unknown": 0
+          },
+          "findings": [],
+          "suppressed": 0,
+          "files": {
+            "analyzed": 2,
+            "total": 2
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        }
+      ],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:e1a778d43eea67bafb02fc5843245befd7bbadee6795d48dcf86a936319e8219",
+          "revision": {
+            "ref": "refs/tags/v2.3.0-previous-2",
+            "refKind": "tag",
+            "commit": "1c147a4a809ce023fec33dbb298ff6eceb0af114",
+            "committedAt": "2026-10-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": null
+        },
+        {
+          "digest": "sha256:3d7e9e3ec83d6fa8369a8c5084a72602846d8a5e847afaa1800b471e8b74932a",
+          "revision": {
+            "ref": "refs/tags/v2.3.0-previous-1",
+            "refKind": "tag",
+            "commit": "750e7de794a48a8ac4ae377ee0032edeab6a33df",
+            "committedAt": "2026-11-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": {
+            "files": {
+              "added": [],
+              "removed": [
+                "skills/trace-a-failure/notes.md"
+              ],
+              "changed": [
+                "skills/trace-a-failure/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [],
+              "removed": []
+            },
+            "scripts": {
+              "added": [],
+              "removed": []
+            }
+          }
+        },
+        {
+          "digest": "sha256:d1ccc114bd07518fd05a8f69fd0a9e43b736ea4cbcc17d3fc2d25549a3d9ff98",
+          "revision": {
+            "ref": "refs/tags/v2.3.0",
+            "refKind": "tag",
+            "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+            "committedAt": "2026-12-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": {
+            "files": {
+              "added": [
+                "skills/trace-a-failure/references/examples.md"
+              ],
+              "removed": [],
+              "changed": [
+                "skills/trace-a-failure/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [
+                "check-before-done"
+              ],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [],
+              "removed": []
+            },
+            "scripts": {
+              "added": [],
+              "removed": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "github:900000001:skills/visual-notes",
+      "slug": "dbg-fixture-a/field-kit/visual-notes",
+      "name": "visual-notes",
+      "description": "Draw a quick diagram in the browser while you talk through a design.",
+      "source": "github:900000001",
+      "path": "skills/visual-notes",
+      "sourceUrl": "https://github.com/dbg-fixture-a/field-kit/tree/a9a31ece40cdb9f5a7582a370a1ae63154b47976/skills/visual-notes",
+      "pack": "github:900000001:pack:.",
+      "topics": [
+        "design",
+        "planning"
+      ],
+      "revision": {
+        "ref": "refs/tags/v2.3.0",
+        "refKind": "tag",
+        "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+        "committedAt": "2026-12-11T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:16b70a9faf0acae241caaa93568ff2bdcc4f5e538b5ee24012f1a40b932402f6",
+      "closureDigest": "sha256:dbc774954374205e54a28c9a83ef623528dfe14a38a9e16715f02589beff2682",
+      "files": [
+        {
+          "path": "skills/visual-notes/SKILL.md",
+          "size": 2133,
+          "sha256": "25310e5952862021fb1da157a2e0a331d623d1f56775854887a6e9439de7c22e",
+          "executable": false
+        },
+        {
+          "path": "skills/visual-notes/references/examples.md",
+          "size": 5694,
+          "sha256": "1cb1425100055126396a9cdaf9f31e8d23327952e810bfa7440281c7b8a63d94",
+          "executable": false
+        },
+        {
+          "path": "skills/visual-notes/scripts/serve.mjs",
+          "size": 7002,
+          "sha256": "2773f511f4f508d7b5e8ae5f57a4d864aba548f3f8c7774aff19e2f135164fa8",
+          "executable": false
+        },
+        {
+          "path": "skills/visual-notes/scripts/open.sh",
+          "size": 7107,
+          "sha256": "b09c8faa50d94b5b8db727a3b7d314a47d5fd09f462ed7102ec178328b3659df",
+          "executable": true
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "MIT"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [
+        "skills/visual-notes/scripts/serve.mjs",
+        "skills/visual-notes/scripts/open.sh"
+      ],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "complete",
+          "decision": "blocked",
+          "reasons": [
+            "1 critical finding."
+          ],
+          "counts": {
+            "critical": 1,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
+            "unknown": 0
+          },
+          "findings": [
+            {
+              "rule": "downloads-and-runs",
+              "category": "execution",
+              "severity": "critical",
+              "path": "skills/visual-notes/scripts/open.sh",
+              "line": 7,
+              "message": "A command that downloads code and runs it at once."
+            }
+          ],
+          "suppressed": 0,
+          "files": {
+            "analyzed": 4,
+            "total": 4
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        },
+        {
+          "provider": "skillspector",
+          "providerVersion": "0.0.0-synthetic",
+          "state": "partial",
+          "decision": "needs-review",
+          "reasons": [
+            "The advisory snapshot was missing."
+          ],
+          "counts": {
+            "critical": 0,
+            "high": 1,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
+            "unknown": 1
+          },
+          "findings": [
+            {
+              "rule": "synthetic-rule-1",
+              "category": null,
+              "severity": "high",
+              "path": "skills/visual-notes/scripts/serve.mjs",
+              "line": 12,
+              "message": "Listens on a network address."
+            },
+            {
+              "rule": "synthetic-rule-2",
+              "category": null,
+              "severity": "unknown",
+              "path": null,
+              "line": null,
+              "message": "A severity that this version does not recognize."
+            }
+          ],
+          "suppressed": 0,
+          "files": {
+            "analyzed": 4,
+            "total": 4
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        }
+      ],
+      "review": null,
+      "attention": [
+        "It has scripts (scripts/serve.mjs, scripts/open.sh). A project has to allow them first."
+      ],
+      "versions": [
+        {
+          "digest": "sha256:9fe0a1c5f039d8b1d3d7cfd613af9b941e386a0582e8cfa1382af8cecc0aa3cc",
+          "revision": {
+            "ref": "refs/tags/v2.3.0-previous-1",
+            "refKind": "tag",
+            "commit": "750e7de794a48a8ac4ae377ee0032edeab6a33df",
+            "committedAt": "2026-11-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": null
+        },
+        {
+          "digest": "sha256:16b70a9faf0acae241caaa93568ff2bdcc4f5e538b5ee24012f1a40b932402f6",
+          "revision": {
+            "ref": "refs/tags/v2.3.0",
+            "refKind": "tag",
+            "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+            "committedAt": "2026-12-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": {
+            "files": {
+              "added": [
+                "skills/visual-notes/references/examples.md"
+              ],
+              "removed": [],
+              "changed": [
+                "skills/visual-notes/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [
+                "Bash"
+              ],
+              "removed": []
+            },
+            "scripts": {
+              "added": [
+                "skills/visual-notes/scripts/serve.mjs"
+              ],
+              "removed": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "github:900000001:skills/write-a-failing-test",
+      "slug": "dbg-fixture-a/field-kit/write-a-failing-test",
+      "name": "write-a-failing-test",
+      "description": "Write the smallest test that shows the problem before you change any code.",
+      "source": "github:900000001",
+      "path": "skills/write-a-failing-test",
+      "sourceUrl": "https://github.com/dbg-fixture-a/field-kit/tree/a9a31ece40cdb9f5a7582a370a1ae63154b47976/skills/write-a-failing-test",
+      "pack": "github:900000001:pack:.",
+      "topics": [
+        "testing"
+      ],
+      "revision": {
+        "ref": "refs/tags/v2.3.0",
+        "refKind": "tag",
+        "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+        "committedAt": "2026-12-11T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:e0e5cb74c9f44af3d6ca17a352dbb1a8577deaa5b090cc8bafc61c57d200f7a9",
+      "closureDigest": "sha256:3fa1a4b31a61e1c7ea0da9e9575876d9577b5fb68ae144a91a474a9b4ad7719d",
+      "files": [
+        {
+          "path": "skills/write-a-failing-test/SKILL.md",
+          "size": 2503,
+          "sha256": "0dd37413f797a136f0ceefec58fbb3c329a902ab0cb24605056893dbe26e1da4",
+          "executable": false
+        },
+        {
+          "path": "skills/write-a-failing-test/references/examples.md",
+          "size": 4508,
+          "sha256": "d6e68bef1060c16bc8cb3a330834946091e85a70e5f0e7cb34af861afe16e0b1",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "MIT"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "listed",
+          "tested": {
+            "version": "0.0.0-synthetic",
+            "os": "Linux",
+            "at": "2026-12-28"
+          },
+          "nativePlugin": true
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": true
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "complete",
+          "decision": "no-blocking-findings",
+          "reasons": [],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
+            "unknown": 0
+          },
+          "findings": [],
+          "suppressed": 0,
+          "files": {
+            "analyzed": 2,
+            "total": 2
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        }
+      ],
+      "review": {
+        "decision": "approved-standalone",
+        "reviewedBy": "a made-up reviewer",
+        "notes": "Read every file. It has instructions only."
+      },
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:7bd53536bccf20ed49f06a369e6a4221fb4127ab4ceb7e1d3c058048f6623bd1",
+          "revision": {
+            "ref": "refs/tags/v2.3.0-previous-1",
+            "refKind": "tag",
+            "commit": "750e7de794a48a8ac4ae377ee0032edeab6a33df",
+            "committedAt": "2026-11-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": null
+        },
+        {
+          "digest": "sha256:e0e5cb74c9f44af3d6ca17a352dbb1a8577deaa5b090cc8bafc61c57d200f7a9",
+          "revision": {
+            "ref": "refs/tags/v2.3.0",
+            "refKind": "tag",
+            "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+            "committedAt": "2026-12-11T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": {
+            "files": {
+              "added": [
+                "skills/write-a-failing-test/references/examples.md"
+              ],
+              "removed": [],
+              "changed": [
+                "skills/write-a-failing-test/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [],
+              "removed": []
+            },
+            "scripts": {
+              "added": [],
+              "removed": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "github:900000002:skills/changelog-from-commits",
+      "slug": "dbg-fixture-b/release-desk/changelog-from-commits",
+      "name": "changelog-from-commits",
+      "description": "Group commits by what a user would notice.",
+      "source": "github:900000002",
+      "path": "skills/changelog-from-commits",
+      "sourceUrl": "https://github.com/dbg-fixture-b/release-desk/tree/6b8f8056d070b1e326abfaedc87e041dcc7d3d5c/skills/changelog-from-commits",
+      "pack": "github:900000002:pack:.",
+      "topics": [
+        "release",
+        "writing"
+      ],
+      "revision": {
+        "ref": "refs/heads/main",
+        "refKind": "branch",
+        "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+        "committedAt": "2026-12-12T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:c2063c241993921749b6291c7fd806033437f8082e402182363d791c033ed3b8",
+      "closureDigest": "sha256:5d39b0d648740ca2e38c50a5c7dd54b6fcd0456d5350b798aad7d3cf83a1b7eb",
+      "files": [
+        {
+          "path": "skills/changelog-from-commits/SKILL.md",
+          "size": 2276,
+          "sha256": "e7ca8f0217a879d9bbecf1a0100395c246c3248c551fd1e313c5daab7992efc6",
+          "executable": false
+        },
+        {
+          "path": "skills/changelog-from-commits/references/examples.md",
+          "size": 914,
+          "sha256": "b4dde0954b8b7b267aef99e3d9526e0bf83f7363b5ea70a096c65cb006bfb3e3",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "multiple",
+        "licenses": [
+          "Apache-2.0",
+          "MIT"
+        ],
+        "files": [
+          "LICENSE",
+          "skills/changelog-from-commits/LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:c2063c241993921749b6291c7fd806033437f8082e402182363d791c033ed3b8",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+            "committedAt": "2026-12-12T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": null
+        }
+      ]
+    },
+    {
+      "id": "github:900000002:skills/cut-a-release",
+      "slug": "dbg-fixture-b/release-desk/cut-a-release",
+      "name": "cut-a-release",
+      "description": "Tag, build and check a release, with a way back at each step.",
+      "source": "github:900000002",
+      "path": "skills/cut-a-release",
+      "sourceUrl": "https://github.com/dbg-fixture-b/release-desk/tree/6b8f8056d070b1e326abfaedc87e041dcc7d3d5c/skills/cut-a-release",
+      "pack": "github:900000002:pack:.",
+      "topics": [
+        "release"
+      ],
+      "revision": {
+        "ref": "refs/heads/main",
+        "refKind": "branch",
+        "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+        "committedAt": "2026-12-12T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:8d0ccec51488ca729fe0ebd4a0065fc24ba9651b5cb2157457400372c04921a9",
+      "closureDigest": null,
+      "files": [
+        {
+          "path": "skills/cut-a-release/SKILL.md",
+          "size": 7703,
+          "sha256": "838d14c3d08018337f166555f1944ea83f0f1e2e3a6960175b3ad3b9ac86b282",
+          "executable": false
+        },
+        {
+          "path": "skills/cut-a-release/references/examples.md",
+          "size": 7656,
+          "sha256": "86a98af21e5cd7fdeb3b39810fb3b488b55c1033928307b9452af533109fc8db",
+          "executable": false
+        },
+        {
+          "path": "skills/cut-a-release/scripts/tag.sh",
+          "size": 6989,
+          "sha256": "07d6998f7a4f5818a2adf39537973e5daa930ca55db439dee986819761c0d570",
+          "executable": true
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "needs-review",
+        "requires": [],
+        "unresolved": [
+          {
+            "target": "write-release-notes",
+            "explanation": "The text mentions it. Nobody has recorded whether it is required.",
+            "at": {
+              "path": "skills/cut-a-release/SKILL.md",
+              "line": 14
+            }
+          },
+          {
+            "target": "verify-artifacts",
+            "explanation": "The text mentions it. Nobody has recorded whether it is required.",
+            "at": {
+              "path": "skills/cut-a-release/SKILL.md",
+              "line": 23
+            }
+          }
+        ],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "Apache-2.0"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [
+        "skills/cut-a-release/scripts/tag.sh"
+      ],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "complete",
+          "decision": "needs-review",
+          "reasons": [
+            "1 finding of medium severity."
+          ],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 1,
+            "low": 0,
+            "info": 1,
+            "unknown": 0
+          },
+          "findings": [
+            {
+              "rule": "network-command",
+              "category": "network",
+              "severity": "medium",
+              "path": "skills/cut-a-release/SKILL.md",
+              "line": 41,
+              "message": "A command that contacts another computer."
+            },
+            {
+              "rule": "hidden-comment",
+              "category": "hidden text",
+              "severity": "info",
+              "path": "skills/cut-a-release/SKILL.md",
+              "line": 3,
+              "message": "An HTML comment that a rendered page would hide."
+            }
+          ],
+          "suppressed": 1,
+          "files": {
+            "analyzed": 3,
+            "total": 3
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        }
+      ],
+      "review": null,
+      "attention": [
+        "It mentions write-release-notes, and nobody has reviewed whether that is required.",
+        "It mentions verify-artifacts, and nobody has reviewed whether that is required.",
+        "It has scripts (scripts/tag.sh). A project has to allow them first."
+      ],
+      "versions": [
+        {
+          "digest": "sha256:6b375e79da2a959b460fd31dd2f2797ab24e6ad14da1b7dee7b3794bb774b220",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "0a8012605ef371a8175594b6cd340c92e806ada6",
+            "committedAt": "2026-10-12T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": null
+        },
+        {
+          "digest": "sha256:7dc42afdf6c2ad09c98083b99708df1d55da73acadb397e6940fdbea351efa08",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "55dbe9ad6ba24f18100b17114dd945d5cda16976",
+            "committedAt": "2026-11-12T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": {
+            "files": {
+              "added": [],
+              "removed": [
+                "skills/cut-a-release/notes.md"
+              ],
+              "changed": [
+                "skills/cut-a-release/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [],
+              "removed": []
+            },
+            "scripts": {
+              "added": [],
+              "removed": []
+            }
+          }
+        },
+        {
+          "digest": "sha256:8d0ccec51488ca729fe0ebd4a0065fc24ba9651b5cb2157457400372c04921a9",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+            "committedAt": "2026-12-12T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": {
+            "files": {
+              "added": [
+                "skills/cut-a-release/references/examples.md"
+              ],
+              "removed": [],
+              "changed": [
+                "skills/cut-a-release/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [
+                "Bash"
+              ],
+              "removed": []
+            },
+            "scripts": {
+              "added": [
+                "skills/cut-a-release/scripts/tag.sh"
+              ],
+              "removed": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "github:900000002:skills/rollback-drill",
+      "slug": "dbg-fixture-b/release-desk/rollback-drill",
+      "name": "rollback-drill",
+      "description": "Practice undoing a release on a copy before you need it.",
+      "source": "github:900000002",
+      "path": "skills/rollback-drill",
+      "sourceUrl": "https://github.com/dbg-fixture-b/release-desk/tree/6b8f8056d070b1e326abfaedc87e041dcc7d3d5c/skills/rollback-drill",
+      "pack": "github:900000002:pack:.",
+      "topics": [
+        "release",
+        "operations"
+      ],
+      "revision": {
+        "ref": "refs/heads/main",
+        "refKind": "branch",
+        "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+        "committedAt": "2026-12-12T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:91047fb44a6219c3c11617b3be6eaf3d7cae0b12bac504cdb41f1ee03a912ed1",
+      "closureDigest": "sha256:0bf8beb2e4a26f63ad0c059bfb12a4a02025ed6a672b2d7990f244b0d58c5213",
+      "files": [
+        {
+          "path": "skills/rollback-drill/SKILL.md",
+          "size": 7158,
+          "sha256": "4861e2a3e98351f673c7199eb3899b0b23b0bdd22837a7926f5b0aba9d3e5705",
+          "executable": false
+        },
+        {
+          "path": "skills/rollback-drill/references/examples.md",
+          "size": 3404,
+          "sha256": "c5742ceac310301e178b0679201e143cdc6d52e809f95fb598fbe4ac3cc4a1d0",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "Apache-2.0"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "partial",
+          "decision": "needs-review",
+          "reasons": [
+            "1 of the files was not read as text."
+          ],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
+            "unknown": 0
+          },
+          "findings": [],
+          "suppressed": 0,
+          "files": {
+            "analyzed": 1,
+            "total": 2
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        }
+      ],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:91047fb44a6219c3c11617b3be6eaf3d7cae0b12bac504cdb41f1ee03a912ed1",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+            "committedAt": "2026-12-12T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": null
+        }
+      ]
+    },
+    {
+      "id": "github:900000002:skills/version-policy",
+      "slug": "dbg-fixture-b/release-desk/version-policy",
+      "name": "version-policy",
+      "description": "Decide which part of the version number a change needs.",
+      "source": "github:900000002",
+      "path": "skills/version-policy",
+      "sourceUrl": "https://github.com/dbg-fixture-b/release-desk/tree/6b8f8056d070b1e326abfaedc87e041dcc7d3d5c/skills/version-policy",
+      "pack": "github:900000002:pack:.",
+      "topics": [
+        "release"
+      ],
+      "revision": {
+        "ref": "refs/heads/main",
+        "refKind": "branch",
+        "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+        "committedAt": "2026-12-12T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "removed-upstream",
+      "digest": "sha256:2b73a18edb257680da61c697b11df5f68ef82c54d759b61a891bd5f61f366dce",
+      "closureDigest": "sha256:0ac2eb809e0047c4cd913b09a5470c3ae4c32e9d081f4d21041f0d8f175d110d",
+      "files": [
+        {
+          "path": "skills/version-policy/SKILL.md",
+          "size": 4240,
+          "sha256": "3efce59d6909b6cebd0b95f42da836d99497b8024a112ba7f7f7ce2e5037a497",
+          "executable": false
+        },
+        {
+          "path": "skills/version-policy/references/examples.md",
+          "size": 6358,
+          "sha256": "b620321e8ae43c65f589b9ec914fdc7925aa66570398f0bcd768f9b5087e5242",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "Apache-2.0"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [],
+      "review": null,
+      "attention": [
+        "The newest version of the source no longer has this skill."
+      ],
+      "versions": [
+        {
+          "digest": "sha256:2b73a18edb257680da61c697b11df5f68ef82c54d759b61a891bd5f61f366dce",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+            "committedAt": "2026-12-12T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": null
+        }
+      ]
+    },
+    {
+      "id": "github:900000002:skills/write-release-notes",
+      "slug": "dbg-fixture-b/release-desk/write-release-notes",
+      "name": "write-release-notes",
+      "description": "Turn merged pull requests into notes that say what changed for the reader.",
+      "source": "github:900000002",
+      "path": "skills/write-release-notes",
+      "sourceUrl": "https://github.com/dbg-fixture-b/release-desk/tree/6b8f8056d070b1e326abfaedc87e041dcc7d3d5c/skills/write-release-notes",
+      "pack": "github:900000002:pack:.",
+      "topics": [
+        "writing",
+        "release"
+      ],
+      "revision": {
+        "ref": "refs/heads/main",
+        "refKind": "branch",
+        "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+        "committedAt": "2026-12-12T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:bb149ee002f6b89f7a3d238af8a11c50b80b3183b591c4ec4f53428ced83ac16",
+      "closureDigest": "sha256:b1821ea74087523a80781aa11a63122e7b50b7f34356d1692ad765adb58331e2",
+      "files": [
+        {
+          "path": "skills/write-release-notes/SKILL.md",
+          "size": 6445,
+          "sha256": "a5c0616cf336ae421f9c2bcdc9a2a126259b14ba325550ff29005509dd2a7cca",
+          "executable": false
+        },
+        {
+          "path": "skills/write-release-notes/references/examples.md",
+          "size": 1347,
+          "sha256": "20a70ea5388aa348ace9af06939cadb7c9658bbb8c1ca4b3745a13eda71b70ba",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "Apache-2.0"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "complete",
+          "decision": "no-blocking-findings",
+          "reasons": [],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
+            "unknown": 0
+          },
+          "findings": [],
+          "suppressed": 0,
+          "files": {
+            "analyzed": 2,
+            "total": 2
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        }
+      ],
+      "review": {
+        "decision": "approved-standalone",
+        "reviewedBy": "a made-up reviewer",
+        "notes": "Read every file. It has instructions only."
+      },
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:621c2fe1abce7b12afcd3c5425e9bcf0dda56f92d177384828a8c7d7f20dc874",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "55dbe9ad6ba24f18100b17114dd945d5cda16976",
+            "committedAt": "2026-11-12T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": null
+        },
+        {
+          "digest": "sha256:bb149ee002f6b89f7a3d238af8a11c50b80b3183b591c4ec4f53428ced83ac16",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+            "committedAt": "2026-12-12T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": {
+            "files": {
+              "added": [
+                "skills/write-release-notes/references/examples.md"
+              ],
+              "removed": [],
+              "changed": [
+                "skills/write-release-notes/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [],
+              "removed": []
+            },
+            "scripts": {
+              "added": [],
+              "removed": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "github:900000003:skills/explain-plans",
+      "slug": "dbg-fixture-c/query-bench/explain-plans",
+      "name": "explain-plans",
+      "description": "Read a PostgreSQL query plan and find the step that costs the most.",
+      "source": "github:900000003",
+      "path": "skills/explain-plans",
+      "sourceUrl": "https://github.com/dbg-fixture-c/query-bench/tree/7cf0d1733a029432a2605ece67dabc9be3f519cc/skills/explain-plans",
+      "pack": null,
+      "topics": [
+        "databases",
+        "performance"
+      ],
+      "revision": {
+        "ref": "refs/heads/main",
+        "refKind": "branch",
+        "commit": "7cf0d1733a029432a2605ece67dabc9be3f519cc",
+        "committedAt": "2026-12-13T10:00:00.000Z",
+        "coverage": "partial",
+        "gaps": [
+          "skills/explain-plans/samples was not read: more files than the limit."
+        ]
+      },
+      "versionState": "current",
+      "digest": "sha256:4ae76fb851bcf65cdfcc76b7d05514d10caa6c4f64c5676f8c4aa1520d012b74",
+      "closureDigest": "sha256:4eb5fe8303afeb30a1fa99d48075ec3ad23f47fc7b3a9c2d0239854bf2fc4be6",
+      "files": [
+        {
+          "path": "skills/explain-plans/SKILL.md",
+          "size": 2201,
+          "sha256": "3820402a2b612f3d9448a7be4d57d9a9a8e14820745a8c65ef170bc7633c8024",
+          "executable": false
+        },
+        {
+          "path": "skills/explain-plans/references/examples.md",
+          "size": 7634,
+          "sha256": null,
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "MIT"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "partial",
+          "decision": "needs-review",
+          "reasons": [
+            "1 of the files was not read as text."
+          ],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
+            "unknown": 0
+          },
+          "findings": [],
+          "suppressed": 0,
+          "files": {
+            "analyzed": 1,
+            "total": 2
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        }
+      ],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:29c7f546c1873acea991bd99418321e0689d5f73724d58450d57f70a04a41ac7",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "773972a6240b4ee68a8ddcc1a3e3664f52ca4766",
+            "committedAt": "2026-11-13T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": null
+        },
+        {
+          "digest": "sha256:4ae76fb851bcf65cdfcc76b7d05514d10caa6c4f64c5676f8c4aa1520d012b74",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "7cf0d1733a029432a2605ece67dabc9be3f519cc",
+            "committedAt": "2026-12-13T10:00:00.000Z",
+            "coverage": "partial",
+            "gaps": [
+              "skills/explain-plans/samples was not read: more files than the limit."
+            ]
+          },
+          "current": true,
+          "changes": {
+            "files": {
+              "added": [
+                "skills/explain-plans/references/examples.md"
+              ],
+              "removed": [],
+              "changed": [
+                "skills/explain-plans/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [],
+              "removed": []
+            },
+            "scripts": {
+              "added": [],
+              "removed": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "github:900000003:skills/index-advice",
+      "slug": "dbg-fixture-c/query-bench/index-advice",
+      "name": "index-advice",
+      "description": "Suggest an index only after measuring the query without it.",
+      "source": "github:900000003",
+      "path": "skills/index-advice",
+      "sourceUrl": "https://github.com/dbg-fixture-c/query-bench/tree/7cf0d1733a029432a2605ece67dabc9be3f519cc/skills/index-advice",
+      "pack": null,
+      "topics": [
+        "databases",
+        "performance"
+      ],
+      "revision": {
+        "ref": "refs/heads/main",
+        "refKind": "branch",
+        "commit": "7cf0d1733a029432a2605ece67dabc9be3f519cc",
+        "committedAt": "2026-12-13T10:00:00.000Z",
+        "coverage": "partial",
+        "gaps": [
+          "skills/explain-plans/samples was not read: more files than the limit."
+        ]
+      },
+      "versionState": "current",
+      "digest": "sha256:ad3c2689dcd397d31567c872ae9dd4bf691628909d7f7a33e1cae378f1b80556",
+      "closureDigest": "sha256:5095ba1e0758fa38d4aae421e20b036a0fac843751237bda661d9e1a59ae9019",
+      "files": [
+        {
+          "path": "skills/index-advice/SKILL.md",
+          "size": 3108,
+          "sha256": "0cabfdcd8cd16f9cb85889ce8aeac0872fdbcf2190a1ceb62f10eb50bd41ece4",
+          "executable": false
+        },
+        {
+          "path": "skills/index-advice/references/examples.md",
+          "size": 3392,
+          "sha256": null,
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "needs-siblings",
+        "requires": [
+          {
+            "skill": "github:900000003:skills/explain-plans",
+            "name": "explain-plans",
+            "reason": "A step names this skill."
+          }
+        ],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": {
+          "id": "synthetic/query-bench",
+          "reviewedBy": "a made-up reviewer"
+        }
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "MIT"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": [
+          "Read"
+        ]
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "failed",
+          "decision": "needs-review",
+          "reasons": [
+            "The scanner stopped before it wrote a result."
+          ],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
+            "unknown": 0
+          },
+          "findings": [],
+          "suppressed": 0,
+          "files": {
+            "analyzed": null,
+            "total": 2
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        }
+      ],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:ad3c2689dcd397d31567c872ae9dd4bf691628909d7f7a33e1cae378f1b80556",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "7cf0d1733a029432a2605ece67dabc9be3f519cc",
+            "committedAt": "2026-12-13T10:00:00.000Z",
+            "coverage": "partial",
+            "gaps": [
+              "skills/explain-plans/samples was not read: more files than the limit."
+            ]
+          },
+          "current": true,
+          "changes": null
+        }
+      ]
+    },
+    {
+      "id": "github:900000003:skills/safe-migrations",
+      "slug": "dbg-fixture-c/query-bench/safe-migrations",
+      "name": "safe-migrations",
+      "description": "Change a large table without a long lock.",
+      "source": "github:900000003",
+      "path": "skills/safe-migrations",
+      "sourceUrl": "https://github.com/dbg-fixture-c/query-bench/tree/7cf0d1733a029432a2605ece67dabc9be3f519cc/skills/safe-migrations",
+      "pack": null,
+      "topics": [
+        "databases",
+        "operations"
+      ],
+      "revision": {
+        "ref": "refs/heads/main",
+        "refKind": "branch",
+        "commit": "7cf0d1733a029432a2605ece67dabc9be3f519cc",
+        "committedAt": "2026-12-13T10:00:00.000Z",
+        "coverage": "partial",
+        "gaps": [
+          "skills/explain-plans/samples was not read: more files than the limit."
+        ]
+      },
+      "versionState": "current",
+      "digest": "sha256:cb4838f1370906519ea9defaefdae20ecd7c70226c9411ec430d845984e4236d",
+      "closureDigest": "sha256:34f7844b615d52ef2fa2662184ec7bbb4fe7936ef7d39ad89d6a4e24a4ab0ce9",
+      "files": [
+        {
+          "path": "skills/safe-migrations/SKILL.md",
+          "size": 2107,
+          "sha256": "629b8e73630ec1c7253dd0da153deec9ff55ef641febd9646fb7275019cb03fb",
+          "executable": false
+        },
+        {
+          "path": "skills/safe-migrations/references/examples.md",
+          "size": 7289,
+          "sha256": null,
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "declared-only",
+        "licenses": [
+          "MIT"
+        ],
+        "files": []
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:a67e50c89541c5834190801d89e22385508f34f401aaf698a34535eb3fd5b6b7",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "773972a6240b4ee68a8ddcc1a3e3664f52ca4766",
+            "committedAt": "2026-11-13T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": null
+        },
+        {
+          "digest": "sha256:cb4838f1370906519ea9defaefdae20ecd7c70226c9411ec430d845984e4236d",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "7cf0d1733a029432a2605ece67dabc9be3f519cc",
+            "committedAt": "2026-12-13T10:00:00.000Z",
+            "coverage": "partial",
+            "gaps": [
+              "skills/explain-plans/samples was not read: more files than the limit."
+            ]
+          },
+          "current": true,
+          "changes": {
+            "files": {
+              "added": [
+                "skills/safe-migrations/references/examples.md"
+              ],
+              "removed": [],
+              "changed": [
+                "skills/safe-migrations/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [],
+              "removed": []
+            },
+            "scripts": {
+              "added": [],
+              "removed": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "github:900000003:skills/seed-data",
+      "slug": "dbg-fixture-c/query-bench/seed-data",
+      "name": "seed-data",
+      "description": "Make test data that has the same shape as production data and none of its content.",
+      "source": "github:900000003",
+      "path": "skills/seed-data",
+      "sourceUrl": "https://github.com/dbg-fixture-c/query-bench/tree/7cf0d1733a029432a2605ece67dabc9be3f519cc/skills/seed-data",
+      "pack": null,
+      "topics": [
+        "databases",
+        "testing"
+      ],
+      "revision": {
+        "ref": "refs/heads/main",
+        "refKind": "branch",
+        "commit": "7cf0d1733a029432a2605ece67dabc9be3f519cc",
+        "committedAt": "2026-12-13T10:00:00.000Z",
+        "coverage": "partial",
+        "gaps": [
+          "skills/explain-plans/samples was not read: more files than the limit."
+        ]
+      },
+      "versionState": "current",
+      "digest": "sha256:8c51f3177291eec80ac8f9e992a01cb08a28feed5815b4fda7fdcbec128088f0",
+      "closureDigest": "sha256:a8e2e3af680109a8639c9ccc5eacc03ef5e616e730a2b5b920ef4a0eb4123491",
+      "files": [
+        {
+          "path": "skills/seed-data/SKILL.md",
+          "size": 7854,
+          "sha256": "927732bc43c4ded88e6dd3840b6ec63770bdfb63bc11121c6d98a8a320c25457",
+          "executable": false
+        },
+        {
+          "path": "skills/seed-data/references/examples.md",
+          "size": 5464,
+          "sha256": null,
+          "executable": false
+        },
+        {
+          "path": "skills/seed-data/seed.py",
+          "size": 6627,
+          "sha256": "999c8a998afe9d73b0c55349f51f2d6de848d773e199bc860a7657d25cf944d6",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "consistent",
+        "licenses": [
+          "MIT"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [
+        "skills/seed-data/seed.py"
+      ],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1",
+          "state": "complete",
+          "decision": "no-blocking-findings",
+          "reasons": [],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
+            "unknown": 0
+          },
+          "findings": [],
+          "suppressed": 0,
+          "files": {
+            "analyzed": 3,
+            "total": 3
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        },
+        {
+          "provider": "skillspector",
+          "providerVersion": null,
+          "state": "unavailable",
+          "decision": "needs-review",
+          "reasons": [
+            "SkillSpector was not installed."
+          ],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
+            "unknown": 0
+          },
+          "findings": [],
+          "suppressed": 0,
+          "files": {
+            "analyzed": null,
+            "total": 3
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2026-12-30T06:10:00.000Z",
+          "expiresAt": "2027-01-29T06:10:00.000Z"
+        }
+      ],
+      "review": null,
+      "attention": [
+        "It has scripts (seed.py). A project has to allow them first."
+      ],
+      "versions": [
+        {
+          "digest": "sha256:8c51f3177291eec80ac8f9e992a01cb08a28feed5815b4fda7fdcbec128088f0",
+          "revision": {
+            "ref": "refs/heads/main",
+            "refKind": "branch",
+            "commit": "7cf0d1733a029432a2605ece67dabc9be3f519cc",
+            "committedAt": "2026-12-13T10:00:00.000Z",
+            "coverage": "partial",
+            "gaps": [
+              "skills/explain-plans/samples was not read: more files than the limit."
+            ]
+          },
+          "current": true,
+          "changes": null
+        }
+      ]
+    },
+    {
+      "id": "github:900000004:skills/component-inventory",
+      "slug": "dbg-fixture-d/interface-notes/component-inventory",
+      "name": "component-inventory",
+      "description": null,
+      "source": "github:900000004",
+      "path": "skills/component-inventory",
+      "sourceUrl": "https://github.com/dbg-fixture-d/interface-notes/tree/2a21c9fce8a875d46b3a22ccadfc07e45bf59648/skills/component-inventory",
+      "pack": null,
+      "topics": [
+        "design"
+      ],
+      "revision": {
+        "ref": "refs/tags/2026.12",
+        "refKind": "tag",
+        "commit": "2a21c9fce8a875d46b3a22ccadfc07e45bf59648",
+        "committedAt": "2026-12-14T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:98a209962ca57b92c9ffc7f4533e433e04f9ed1cb7df90e6f570823f51a38c42",
+      "closureDigest": "sha256:237993bbdc946d1691ad6ed191e46856a2006ab146bad16c683d3bc75048cd34",
+      "files": [
+        {
+          "path": "skills/component-inventory/SKILL.md",
+          "size": 4022,
+          "sha256": "dfc508dfcc16af1fda729c9ffebaaa98c6c0e3d86989069931fe7f900c53b386",
+          "executable": false
+        },
+        {
+          "path": "skills/component-inventory/references/examples.md",
+          "size": 6445,
+          "sha256": "858b40dae162713686f458eab61426f6baa9b3f0f2e4165ebbd15cc785c8fe80",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": null,
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [],
+      "review": {
+        "decision": "rejected",
+        "reviewedBy": "a made-up reviewer",
+        "notes": "The folder holds an index and no instructions."
+      },
+      "attention": [
+        "A reviewer rejected this version."
+      ],
+      "versions": [
+        {
+          "digest": "sha256:98a209962ca57b92c9ffc7f4533e433e04f9ed1cb7df90e6f570823f51a38c42",
+          "revision": {
+            "ref": "refs/tags/2026.12",
+            "refKind": "tag",
+            "commit": "2a21c9fce8a875d46b3a22ccadfc07e45bf59648",
+            "committedAt": "2026-12-14T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": null
+        }
+      ]
+    },
+    {
+      "id": "github:900000004:skills/contrast-check",
+      "slug": "dbg-fixture-d/interface-notes/contrast-check",
+      "name": "contrast-check",
+      "description": "Measure text and icon contrast in both themes.",
+      "source": "github:900000004",
+      "path": "skills/contrast-check",
+      "sourceUrl": "https://github.com/dbg-fixture-d/interface-notes/tree/2a21c9fce8a875d46b3a22ccadfc07e45bf59648/skills/contrast-check",
+      "pack": null,
+      "topics": [
+        "accessibility",
+        "design"
+      ],
+      "revision": {
+        "ref": "refs/tags/2026.12",
+        "refKind": "tag",
+        "commit": "2a21c9fce8a875d46b3a22ccadfc07e45bf59648",
+        "committedAt": "2026-12-14T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:59980aff59087beedc9d162069404a6655b0de3bc930be7c17c69bbb052d82b7",
+      "closureDigest": "sha256:569266184282910dd0b696ac654e3087d028a2995a871b650c0d160a6f887312",
+      "files": [
+        {
+          "path": "skills/contrast-check/SKILL.md",
+          "size": 3723,
+          "sha256": "6ed87288ae643ef83f13b5286d986af262a7468b464fdfa8656f1fce95469016",
+          "executable": false
+        },
+        {
+          "path": "skills/contrast-check/references/examples.md",
+          "size": 2727,
+          "sha256": "9d0c2c037b2587b9b2e5533835a3ee55b475bd008e2132de7b753969ad2a3825",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "unrecognized",
+        "licenses": [],
+        "files": [
+          "LICENSE.txt"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:59980aff59087beedc9d162069404a6655b0de3bc930be7c17c69bbb052d82b7",
+          "revision": {
+            "ref": "refs/tags/2026.12",
+            "refKind": "tag",
+            "commit": "2a21c9fce8a875d46b3a22ccadfc07e45bf59648",
+            "committedAt": "2026-12-14T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": null
+        }
+      ]
+    },
+    {
+      "id": "github:900000004:skills/empty-states",
+      "slug": "dbg-fixture-d/interface-notes/empty-states",
+      "name": "empty-states",
+      "description": "Write what a screen says when there is nothing to show yet.",
+      "source": "github:900000004",
+      "path": "skills/empty-states",
+      "sourceUrl": "https://github.com/dbg-fixture-d/interface-notes/tree/2a21c9fce8a875d46b3a22ccadfc07e45bf59648/skills/empty-states",
+      "pack": null,
+      "topics": [
+        "design",
+        "writing"
+      ],
+      "revision": {
+        "ref": "refs/tags/2026.12",
+        "refKind": "tag",
+        "commit": "2a21c9fce8a875d46b3a22ccadfc07e45bf59648",
+        "committedAt": "2026-12-14T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:54b4c555271d26261a14e8ca3f32d6dd259c322187cd4b6110a3b7d2859b82e2",
+      "closureDigest": "sha256:4a1dfdf683d737bc953ff189cf62cd5632237599c7d79ddaeab8182bc0eaaebc",
+      "files": [
+        {
+          "path": "skills/empty-states/SKILL.md",
+          "size": 7062,
+          "sha256": "556834a1e30d6ad64ceca3542a3eb7e4fd86988ec4b4543f251191a67c586120",
+          "executable": false
+        },
+        {
+          "path": "skills/empty-states/references/examples.md",
+          "size": 3606,
+          "sha256": "5f71972b2c92288292b0bec0862329d90a385dc4c27b35b907c0dab1d1661dc5",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "incomplete",
+        "licenses": [
+          "MIT"
+        ],
+        "files": [
+          "LICENSE"
+        ]
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:54b4c555271d26261a14e8ca3f32d6dd259c322187cd4b6110a3b7d2859b82e2",
+          "revision": {
+            "ref": "refs/tags/2026.12",
+            "refKind": "tag",
+            "commit": "2a21c9fce8a875d46b3a22ccadfc07e45bf59648",
+            "committedAt": "2026-12-14T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": null
+        }
+      ]
+    },
+    {
+      "id": "github:900000004:skills/keyboard-pass",
+      "slug": "dbg-fixture-d/interface-notes/keyboard-pass",
+      "name": "keyboard-pass",
+      "description": "Walk through a page with the keyboard only and note every place where focus gets lost.",
+      "source": "github:900000004",
+      "path": "skills/keyboard-pass",
+      "sourceUrl": "https://github.com/dbg-fixture-d/interface-notes/tree/2a21c9fce8a875d46b3a22ccadfc07e45bf59648/skills/keyboard-pass",
+      "pack": null,
+      "topics": [
+        "accessibility",
+        "review"
+      ],
+      "revision": {
+        "ref": "refs/tags/2026.12",
+        "refKind": "tag",
+        "commit": "2a21c9fce8a875d46b3a22ccadfc07e45bf59648",
+        "committedAt": "2026-12-14T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:9ae3156c9b9fab15ba89b8240c1daf97e9b13532a0d091049995e7645c156bae",
+      "closureDigest": "sha256:fe97a9901fa436f789b966a52b425a1d7139a041b40fde3ef0e6b7d6b747df07",
+      "files": [
+        {
+          "path": "skills/keyboard-pass/SKILL.md",
+          "size": 2669,
+          "sha256": "3d78645a3c273435bd6547fb116fa1b324099fc3a48cd5283e244d22eda2ca18",
+          "executable": false
+        },
+        {
+          "path": "skills/keyboard-pass/references/examples.md",
+          "size": 7430,
+          "sha256": "99865665f10db8f18162f24680566c9f23a3e088612dfeb1d863985496377268",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": {
+        "status": "none-found",
+        "licenses": [],
+        "files": []
+      },
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:9ae3156c9b9fab15ba89b8240c1daf97e9b13532a0d091049995e7645c156bae",
+          "revision": {
+            "ref": "refs/tags/2026.12",
+            "refKind": "tag",
+            "commit": "2a21c9fce8a875d46b3a22ccadfc07e45bf59648",
+            "committedAt": "2026-12-14T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": null
+        }
+      ]
+    },
+    {
+      "id": "github:900000004:skills/loading-order",
+      "slug": "dbg-fixture-d/interface-notes/loading-order",
+      "name": "loading-order",
+      "description": "Decide what a page loads first, and check it with a slow connection.",
+      "source": "github:900000004",
+      "path": "skills/loading-order",
+      "sourceUrl": "https://github.com/dbg-fixture-d/interface-notes/tree/2a21c9fce8a875d46b3a22ccadfc07e45bf59648/skills/loading-order",
+      "pack": null,
+      "topics": [
+        "performance",
+        "design"
+      ],
+      "revision": {
+        "ref": "refs/tags/2026.12",
+        "refKind": "tag",
+        "commit": "2a21c9fce8a875d46b3a22ccadfc07e45bf59648",
+        "committedAt": "2026-12-14T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "versionState": "current",
+      "digest": "sha256:b2012c74411e1c62c8c745dee7345dde8854e5d375daa518d198183b2e171672",
+      "closureDigest": "sha256:c8543d47cd79143fca11954be352a7bba64a6dec26fef15eb84ba55adca623ee",
+      "files": [
+        {
+          "path": "skills/loading-order/SKILL.md",
+          "size": 7812,
+          "sha256": "a8fa65dc833be6b8eb5451e30ffabf078b8a3ba07a243196c4d53b8e1a4dc6a5",
+          "executable": false
+        },
+        {
+          "path": "skills/loading-order/references/examples.md",
+          "size": 3412,
+          "sha256": "45b85003f6f2a3b689171131c415d0005348757bef7c1420396f47cf2eb566db",
+          "executable": false
+        }
+      ],
+      "supportingFiles": [],
+      "dependency": {
+        "status": "standalone",
+        "requires": [],
+        "unresolved": [],
+        "blockers": [],
+        "conflicts": [],
+        "recipe": null
+      },
+      "license": null,
+      "scripts": [],
+      "capabilities": {
+        "mentioned": [
+          "Bash",
+          "Read"
+        ],
+        "declared": []
+      },
+      "hosts": [
+        {
+          "host": "claude-code",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        },
+        {
+          "host": "codex",
+          "evidence": "untested",
+          "tested": null,
+          "nativePlugin": false
+        }
+      ],
+      "security": [],
+      "review": null,
+      "attention": [],
+      "versions": [
+        {
+          "digest": "sha256:78f8998b5ef95e1a0f2e37b83d1933b78475b4238a116fb538550660fbbf327e",
+          "revision": {
+            "ref": "refs/tags/2026.12-previous-1",
+            "refKind": "tag",
+            "commit": "da5ba195503e2f8976185ab709522de93cc92ada",
+            "committedAt": "2026-11-14T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": false,
+          "changes": null
+        },
+        {
+          "digest": "sha256:b2012c74411e1c62c8c745dee7345dde8854e5d375daa518d198183b2e171672",
+          "revision": {
+            "ref": "refs/tags/2026.12",
+            "refKind": "tag",
+            "commit": "2a21c9fce8a875d46b3a22ccadfc07e45bf59648",
+            "committedAt": "2026-12-14T10:00:00.000Z",
+            "coverage": "complete",
+            "gaps": []
+          },
+          "current": true,
+          "changes": {
+            "files": {
+              "added": [
+                "skills/loading-order/references/examples.md"
+              ],
+              "removed": [],
+              "changed": [
+                "skills/loading-order/SKILL.md"
+              ]
+            },
+            "dependencies": {
+              "added": [],
+              "removed": []
+            },
+            "capabilities": {
+              "added": [],
+              "removed": []
+            },
+            "scripts": {
+              "added": [],
+              "removed": []
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "packs": [
+    {
+      "id": "github:900000001:pack:.",
+      "slug": "dbg-fixture-a/field-kit/field-kit",
+      "name": "field-kit",
+      "version": "2.3.0",
+      "source": "github:900000001",
+      "revision": {
+        "ref": "refs/tags/v2.3.0",
+        "refKind": "tag",
+        "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+        "committedAt": "2026-12-11T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "skills": [
+        "github:900000001:skills/trace-a-failure",
+        "github:900000001:skills/write-a-failing-test",
+        "github:900000001:skills/check-before-done",
+        "github:900000001:skills/plan-the-change",
+        "github:900000001:skills/split-the-work",
+        "github:900000001:skills/review-a-diff",
+        "github:900000001:skills/start-here",
+        "github:900000001:skills/visual-notes"
+      ],
+      "nativePlugins": [
+        "claude-code",
+        "codex"
+      ],
+      "nativeOnly": {
+        "hooks": [
+          "SessionStart"
+        ],
+        "mcpServers": true,
+        "commands": false,
+        "agents": true
+      },
+      "dependencyCounts": {
+        "standalone": 4,
+        "needs-siblings": 3,
+        "needs-review": 0,
+        "blocked": 1
+      },
+      "relations": [
+        {
+          "from": "github:900000001:skills/trace-a-failure",
+          "to": "github:900000001:skills/write-a-failing-test",
+          "relation": "requires",
+          "basis": "recipe"
+        },
+        {
+          "from": "github:900000001:skills/trace-a-failure",
+          "to": "github:900000001:skills/check-before-done",
+          "relation": "requires",
+          "basis": "recipe"
+        },
+        {
+          "from": "github:900000001:skills/plan-the-change",
+          "to": "github:900000001:skills/check-before-done",
+          "relation": "requires",
+          "basis": "recipe"
+        },
+        {
+          "from": "github:900000001:skills/split-the-work",
+          "to": "github:900000001:skills/plan-the-change",
+          "relation": "requires",
+          "basis": "recipe"
+        },
+        {
+          "from": "github:900000001:skills/split-the-work",
+          "to": "github:900000001:skills/check-before-done",
+          "relation": "requires",
+          "basis": "recipe"
+        },
+        {
+          "from": "github:900000001:skills/split-the-work",
+          "to": "github:900000001:skills/review-a-diff",
+          "relation": "requires",
+          "basis": "recipe"
+        },
+        {
+          "from": "github:900000001:skills/split-the-work",
+          "to": "github:900000001:skills/trace-a-failure",
+          "relation": "requires",
+          "basis": "recipe"
+        },
+        {
+          "from": "github:900000001:skills/split-the-work",
+          "to": "github:900000001:skills/write-a-failing-test",
+          "relation": "requires",
+          "basis": "recipe"
+        },
+        {
+          "from": "github:900000001:skills/review-a-diff",
+          "to": "github:900000001:skills/trace-a-failure",
+          "relation": "recommends",
+          "basis": "recipe"
+        },
+        {
+          "from": "github:900000001:skills/start-here",
+          "to": "github:900000001:skills/visual-notes",
+          "relation": "conflicts",
+          "basis": "observed"
+        }
+      ]
+    },
+    {
+      "id": "github:900000002:pack:.",
+      "slug": "dbg-fixture-b/release-desk/release-desk",
+      "name": "release-desk",
+      "version": "0.9.1",
+      "source": "github:900000002",
+      "revision": {
+        "ref": "refs/heads/main",
+        "refKind": "branch",
+        "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+        "committedAt": "2026-12-12T10:00:00.000Z",
+        "coverage": "complete",
+        "gaps": []
+      },
+      "skills": [
+        "github:900000002:skills/write-release-notes",
+        "github:900000002:skills/cut-a-release",
+        "github:900000002:skills/changelog-from-commits",
+        "github:900000002:skills/rollback-drill",
+        "github:900000002:skills/version-policy"
+      ],
+      "nativePlugins": [
+        "portable"
+      ],
+      "nativeOnly": {
+        "hooks": [],
+        "mcpServers": false,
+        "commands": false,
+        "agents": false
+      },
+      "dependencyCounts": {
+        "standalone": 4,
+        "needs-siblings": 0,
+        "needs-review": 1,
+        "blocked": 0
+      },
+      "relations": []
+    }
+  ],
+  "changes": [
+    {
+      "seq": 33,
+      "type": "reviewed",
+      "source": "github:900000001",
+      "skills": [
+        "github:900000001:skills/write-a-failing-test"
+      ],
+      "commit": null,
+      "at": "2026-12-30T06:20:00.000Z",
+      "message": "A review of write-a-failing-test was recorded."
+    },
+    {
+      "seq": 30,
+      "type": "version-changed",
+      "source": "github:900000001",
+      "skills": [
+        "github:900000001:skills/trace-a-failure",
+        "github:900000001:skills/review-a-diff",
+        "github:900000001:skills/plan-the-change",
+        "github:900000001:skills/write-a-failing-test"
+      ],
+      "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+      "at": "2026-12-30T06:00:00.000Z",
+      "message": "4 skills of dbg-fixture-a/field-kit have a new version."
+    },
+    {
+      "seq": 27,
+      "type": "version-changed",
+      "source": "github:900000002",
+      "skills": [
+        "github:900000002:skills/cut-a-release",
+        "github:900000002:skills/write-release-notes"
+      ],
+      "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+      "at": "2026-12-27T05:40:00.000Z",
+      "message": "2 skills of dbg-fixture-b/release-desk have a new version."
+    },
+    {
+      "seq": 24,
+      "type": "held",
+      "source": "github:900000003",
+      "skills": [
+        "github:900000003:skills/explain-plans"
+      ],
+      "commit": "7cf0d1733a029432a2605ece67dabc9be3f519cc",
+      "at": "2026-12-21T09:12:00.000Z",
+      "message": "A new version of dbg-fixture-c/query-bench was held back, because it was read only partly."
+    },
+    {
+      "seq": 21,
+      "type": "skill-removed",
+      "source": "github:900000002",
+      "skills": [
+        "github:900000002:skills/version-policy"
+      ],
+      "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+      "at": "2026-12-16T11:00:00.000Z",
+      "message": "version-policy is gone from the newest version of dbg-fixture-b/release-desk."
+    },
+    {
+      "seq": 18,
+      "type": "reviewed",
+      "source": "github:900000002",
+      "skills": [
+        "github:900000002:skills/write-release-notes"
+      ],
+      "commit": null,
+      "at": "2026-12-14T15:00:00.000Z",
+      "message": "A review of write-release-notes was recorded."
+    },
+    {
+      "seq": 15,
+      "type": "skill-added",
+      "source": "github:900000001",
+      "skills": [
+        "github:900000001:skills/visual-notes"
+      ],
+      "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+      "at": "2026-12-11T10:30:00.000Z",
+      "message": "visual-notes appeared in dbg-fixture-a/field-kit."
+    },
+    {
+      "seq": 12,
+      "type": "source-added",
+      "source": "github:900000004",
+      "skills": [],
+      "commit": "2a21c9fce8a875d46b3a22ccadfc07e45bf59648",
+      "at": null,
+      "message": "dbg-fixture-d/interface-notes was added with 5 skills."
+    },
+    {
+      "seq": 9,
+      "type": "source-added",
+      "source": "github:900000003",
+      "skills": [],
+      "commit": "7cf0d1733a029432a2605ece67dabc9be3f519cc",
+      "at": "2026-12-05T08:00:00.000Z",
+      "message": "dbg-fixture-c/query-bench was added with 4 skills."
+    },
+    {
+      "seq": 6,
+      "type": "source-added",
+      "source": "github:900000002",
+      "skills": [],
+      "commit": "6b8f8056d070b1e326abfaedc87e041dcc7d3d5c",
+      "at": "2026-12-04T08:00:00.000Z",
+      "message": "dbg-fixture-b/release-desk was added with 5 skills."
+    },
+    {
+      "seq": 3,
+      "type": "source-added",
+      "source": "github:900000001",
+      "skills": [],
+      "commit": "a9a31ece40cdb9f5a7582a370a1ae63154b47976",
+      "at": "2026-12-02T08:00:00.000Z",
+      "message": "dbg-fixture-a/field-kit was added with 8 skills."
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+// Pieces that several pages share, and the page frame around them.
+
+import type { CatalogRevision, CatalogSkill, CatalogSource } from '../src/catalog/types.ts';
+import { githubUrl, html, plain, sitePath, type Markup, type Renderable } from './client/html.js';
+import type { Model } from './model.ts';
+
+export const REPO = 'https://github.com/Atharv3142M/developers_became_god';
+
+export interface Site {
+  model: Model;
+  /** Starts and ends with a slash. */
+  base: string;
+  /** Scheme and host without a slash, when the public address is known. */
+  origin: string | null;
+  /** Search engines may list the pages. Never for made-up data. */
+  indexable: boolean;
+  /** SHA-256 of the snapshot's bytes. */
+  snapshot: string;
+  /** Folders whose names change with their content. */
+  assets: string;
+  data: string;
+}
+
+export interface Page {
+  /** Path below the base: empty for the home page, otherwise with a slash at the end. */
+  path: string;
+  title: string;
+  description: string;
+  section?: string;
+  body: Markup;
+  scripts?: string[];
+  /** Kept out of the sitemap and of search engines. */
+  hidden?: boolean;
+}
+
+export const NAV: Array<[section: string, label: string]> = [
+  ['explore', 'Explore'], ['packs', 'Packs'], ['sources', 'Sources'], ['topics', 'Topics'], ['changes', 'Changes'], ['compare', 'Compare'], ['security', 'Security'], ['docs', 'Docs'],
+];
+
+const FOOTER: Array<[title: string, links: Array<[path: string, label: string]>]> = [
+  ['Catalog', [['explore', 'Explore skills'], ['packs', 'Packs'], ['sources', 'Sources'], ['topics', 'Topics'], ['changes', 'Changes'], ['compare', 'Compare']]],
+  ['Use it', [['docs', 'Quickstart'], ['docs/cli', 'Commands'], ['docs/api', 'Read API'], ['docs/mcp', 'MCP server'], ['docs/faq', 'Questions']]],
+  ['Project', [['security', 'Security'], ['roadmap', 'Roadmap'], ['contribute', 'Contribute'], ['contact', 'Contact'], ['privacy', 'Privacy (draft)'], ['terms', 'Terms (draft)']]],
+];
+
+export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'";
+
+/** The logo: one block standing on two others. */
+export const mark = html`<svg class="mark" viewBox="0 0 40 40" width="32" height="32" aria-hidden="true" focusable="false"><rect class="mark-ground" width="40" height="40" rx="7"/><rect class="mark-top" x="14" y="7.2" width="12" height="12" rx="2.2"/><path class="mark-check" d="M17.5 13.4l1.9 1.9 3.3-3.9"/><rect class="mark-low" x="7.9" y="21.9" width="9.8" height="9.8" rx="1.2"/><rect class="mark-low" x="22.3" y="21.9" width="9.8" height="9.8" rx="1.2"/></svg>`;
+
+export function renderPage(site: Site, page: Page): string {
+  const { base, model: { catalog } } = site;
+  const home = page.path === '';
+  const title = home ? page.title : `${page.title} | DBG Skills`;
+  const url = site.origin === null || page.path === '404.html' ? null : `${site.origin}${base}${page.path}`;
+  const nav = NAV.map(([section, label]) => html`<li><a href="${sitePath(base, section)}"${page.section === section ? html` aria-current="${page.path === `${section}/` ? 'page' : 'true'}"` : ''}>${label}</a></li>`);
+  const checked = catalog.checked;
+  return html`<!DOCTYPE html>
+<html lang="en" data-base="${base}" data-index="${base}${site.data}/">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<meta name="description" content="${clip(page.description, 200)}">
+<meta name="referrer" content="no-referrer">
+${site.indexable && !page.hidden ? '' : html`<meta name="robots" content="noindex">
+`}${url ? html`<link rel="canonical" href="${url}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${site.origin}${base}${site.assets}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="One amber block standing on two outlined blocks, next to the words: See what a skill needs before you install it.">
+<meta name="twitter:card" content="summary_large_image">
+` : ''}<meta property="og:type" content="website">
+<meta property="og:site_name" content="DBG Skills">
+<meta property="og:title" content="${page.title}">
+<meta property="og:description" content="${clip(page.description, 200)}">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14213d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="${base}${site.assets}/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="${base}${site.assets}/favicon.png" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="${base}${site.assets}/icon-180.png">
+<link rel="preload" href="${base}${site.assets}/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${base}${site.assets}/site.css">
+<script src="${base}${site.assets}/theme.js"></script>
+${['common.js', ...(page.scripts ?? [])].map((name) => html`<script type="module" src="${base}${site.assets}/${name}"></script>
+`)}</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+${catalog.data === 'synthetic' ? html`<p class="notice"><strong>Synthetic data.</strong> Every skill, source, commit and result here is made up for testing. None of it exists.</p>
+` : ''}<header class="top">
+<div class="wide top-row">
+<a class="brand" href="${base}">${mark}<span>DBG Skills</span></a>
+<nav class="nav" aria-label="Main"><ul>${nav}</ul></nav>
+<button class="theme js-only" type="button" data-theme-button>Theme: system</button>
+<details class="menu"><summary>Menu</summary><nav aria-label="Main, small screen"><ul>${nav}</ul></nav></details>
+</div>
+</header>
+<main id="content" tabindex="-1">
+${page.body}
+</main>
+<footer class="foot">
+<div class="wide foot-grid">
+<div class="foot-about">
+<p><strong>Developers Became God</strong></p>
+<p>A preview. There is no release yet, and formats and pages can still change.</p>
+<p>${checked ? html`Sources last checked ${checked.oldest.slice(0, 10) === checked.newest.slice(0, 10) ? html`on ${day(checked.newest)}` : html`between ${day(checked.oldest)} and ${day(checked.newest)}`}.` : 'No check time is recorded for this snapshot.'} <a href="${base}catalog.json">Snapshot</a> <code>${site.snapshot.slice(0, 12)}</code></p>
+<p><a href="${REPO}">Source code on GitHub</a>, Apache-2.0. Skills keep their own licenses.</p>
+</div>
+${FOOTER.map(([heading, links]) => html`<nav aria-label="${heading}"><h2>${heading}</h2><ul>${links.map(([path, label]) => html`<li><a href="${sitePath(base, path)}">${label}</a></li>`)}</ul></nav>`)}
+</div>
+</footer>
+</body>
+</html>
+`.toString();
+}
+
+export function clip(text: string, length: number): string {
+  const line = plain(text).replace(/\s+/g, ' ').trim();
+  return line.length <= length ? line : `${line.slice(0, length - 1).replace(/[\ud800-\udbff]$/, '').trimEnd()}…`;
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** The date in UTC. The browser adds how long ago that was. */
+export function day(iso: string | null, { age = false } = {}): Markup {
+  if (iso === null) return html`<span class="unknown">not recorded</span>`;
+  const [year, month, date] = iso.slice(0, 10).split('-').map(Number);
+  return html`<time datetime="${iso}"${age ? html` data-age` : ''}>${date} ${MONTHS[month - 1]} ${year}</time>`;
+}
+
+export function size(bytes: number | null): string {
+  if (bytes === null) return 'unknown';
+  return bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** Links only to github.com. Any other address from a snapshot is shown as text. */
+export function outside(url: string | null, label: Renderable): Markup {
+  const target = githubUrl(url);
+  return target ? html`<a href="${target}" rel="noreferrer">${label}</a>` : html`<span>${label}</span>`;
+}
+
+export function refName(revision: CatalogRevision): string {
+  if (revision.refKind === 'commit') return 'a fixed commit';
+  return `${revision.refKind} ${revision.ref.replace(/^refs\/(heads|tags)\//, '')}`;
+}
+
+export function commitLink(source: CatalogSource, commit: string, full = false): Markup {
+  return outside(`${source.url}/commit/${commit}`, html`<code>${full ? commit : commit.slice(0, 10)}</code>`);
+}
+
+/** Null shows as unknown, never as an empty cell. */
+export function facts(items: Array<[label: string, value: Renderable] | null>): Markup {
+  return html`<dl class="facts">${items.map((item) => item && html`<div><dt>${item[0]}</dt><dd>${item[1] ?? html`<span class="unknown">Unknown</span>`}</dd></div>`)}</dl>`;
+}
+
+export function word(state: { label: string; why: string }, tone = ''): Markup {
+  return html`<strong${tone ? html` class="${tone}"` : ''}>${state.label}.</strong> ${state.why}`;
+}
+
+export function list(items: Renderable[], empty: string): Markup {
+  return items.length === 0 ? html`<p class="quiet">${empty}</p>` : html`<ul class="plain">${items.map((item) => html`<li>${item}</li>`)}</ul>`;
+}
+
+/** One value per name. Commands have to be copied exactly, so nothing is wrapped by hand. */
+export function command(text: string, label = 'Copy command'): Markup {
+  return html`<div class="command"><pre tabindex="0"><code>${text}</code></pre><button type="button" class="copy js-only" data-copy="${text}">${label}</button></div>`;
+}
+
+export function code(text: string): Markup {
+  return html`<pre tabindex="0"><code>${text}</code></pre>`;
+}
+
+export function table(head: string[], rows: Renderable[][], label: string): Markup {
+  return html`<div class="scroll" role="region" aria-label="${label}" tabindex="0"><table><thead><tr>${head.map((name) => html`<th scope="col">${name}</th>`)}</tr></thead><tbody>${rows.map((row) => html`<tr>${row.map((cell) => html`<td>${cell}</td>`)}</tr>`)}</tbody></table></div>`;
+}
+
+export function crumbs(items: Array<[href: string, label: string]>, here: string): Markup {
+  return html`<nav class="crumbs" aria-label="Breadcrumb"><ol>${items.map(([href, label]) => html`<li><a href="${href}"><bdi>${label}</bdi></a></li>`)}<li aria-current="page"><bdi>${here}</bdi></li></ol></nav>`;
+}
+
+export function skillLink(site: Site, id: string, fallback: string): Markup {
+  const skill = site.model.skills.get(id);
+  return skill ? html`<a href="${sitePath(site.base, 'skills', skill.slug)}"><bdi>${skill.name}</bdi></a>` : html`<bdi>${fallback}</bdi>`;
+}
+
+export function sourceLink(site: Site, source: CatalogSource): Markup {
+  return html`<a href="${sitePath(site.base, 'sources', source.slug)}"><bdi>${source.alias}</bdi></a>`;
+}
+
+/** Starts an issue with facts that are already public. The reader sends it, or doesn't. */
+export function issueLink(title: string, lines: string[]): string {
+  const query = new URLSearchParams({ title: clip(title, 120), body: lines.map((line) => clip(line, 300)).join('\n') });
+  return `${REPO}/issues/new?${query}`;
+}
+
+export function sourceOf(site: Site, skill: { source: string }): CatalogSource {
+  return site.model.sources.get(skill.source) as CatalogSource;
+}
+
+/** The skill as a figure: a filled block with its name, standing on what it needs. */
+export function stack(site: Site, skill: CatalogSkill, options: { link?: boolean } = {}): Markup {
+  const { requires, unresolved, status } = skill.dependency;
+  const shown = requires.slice(0, 6);
+  const open = unresolved.slice(0, Math.max(0, 6 - shown.length));
+  const rest = requires.length + unresolved.length - shown.length - open.length;
+  const held = skill.attention.length > 0;
+  const top = html`<span class="stack-name"><bdi>${skill.name}</bdi></span><code>${skill.revision.commit.slice(0, 10)}</code>`;
+  return html`<div class="stack">
+<div class="stack-top${status === 'blocked' ? ' stack-top--blocked' : held ? ' stack-top--held' : ''}">${options.link ? html`<a href="${sitePath(site.base, 'skills', skill.slug)}">${top}</a>` : top}</div>
+${shown.length + open.length === 0 ? '' : html`<ul class="stack-low">${shown.map((edge) => html`<li class="stack-needed">${skillLink(site, edge.skill, edge.name)}</li>`)}${open.map((edge) => html`<li class="stack-open"><bdi>${clip(edge.target, 40)}</bdi><span>not reviewed</span></li>`)}${rest > 0 ? html`<li class="stack-rest">and ${rest} more</li>` : ''}</ul>`}
+</div>`;
+}
