@@ -1,0 +1,43 @@
+name: Pages
+
+# Publishes the website that lives on the branch `Website`. Nothing here holds
+# website code: the build is `pages-build.yml` on that branch. Merging this file
+# deploys nothing. Only a manual run does, and the deploy job waits for approval
+# in the `github-pages` environment.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit or branch to publish. Use an older commit to roll back.'
+        required: true
+        default: 'Website'
+        type: string
+
+permissions:
+  contents: read
+
+# One publish at a time, and a running one is never cancelled half way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: Atharv3142M/developers_became_god/.github/workflows/pages-build.yml@Website
+    with:
+      ref: ${{ inputs.ref }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
