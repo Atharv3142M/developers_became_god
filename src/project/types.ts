@@ -3,6 +3,7 @@
 
 import type { LicenseStatus } from '../scanner/license.ts';
 import type { Recipe, RefKind } from '../scanner/types.ts';
+import type { SecurityEvidence } from '../security/saved.ts';
 import type { HostId } from './hosts.ts';
 
 export const CONFIG_SCHEMA_VERSION = 'dbg.project/v1';
@@ -106,6 +107,8 @@ export interface ProjectPlan {
   keptEdits: string[];
   blockers: Problem[];
   notes: string[];
+  /** What saved security reports say about the skills. Empty when none were given. */
+  security: SecurityEvidence[];
 }
 
 export interface Journal {

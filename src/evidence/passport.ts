@@ -9,6 +9,8 @@ import { basename, isWithin, relativeTo } from '../scanner/paths.ts';
 import { planSelection } from '../scanner/plan.ts';
 import { scanRepository } from '../scanner/scan.ts';
 import { DEFAULT_LIMITS, type ModuleRecord, type Recipe, type ScanLimits, type ScanResult, type SelectionPlan, type SourceProvider } from '../scanner/types.ts';
+import { evidenceFor, type SecurityEvidence } from '../security/saved.ts';
+import type { SecurityReport } from '../security/types.ts';
 import { inspectFile, RULES_VERSION, visible, type Finding } from './findings.ts';
 
 export const PASSPORT_SCHEMA_VERSION = 'dbg.passport/v1';
@@ -49,6 +51,8 @@ export interface Passport {
   publisher: { account: string; identity: 'not-verified' };
   /** This document is not signed. */
   signature: null;
+  /** What saved security reports say. Null when none were given. */
+  security: SecurityEvidence[] | null;
   /** Nothing below is recorded yet. */
   hostTests: null;
   evaluations: null;
@@ -64,6 +68,8 @@ export interface PassportOptions {
   skill: string;
   recipe?: Recipe | null;
   limits?: Partial<ScanLimits>;
+  security?: SecurityReport[] | null;
+  now?: Date;
 }
 
 export async function makePassport(options: PassportOptions): Promise<Passport> {
@@ -130,6 +136,7 @@ export async function makePassport(options: PassportOptions): Promise<Passport> 
     notChecked,
     publisher: { account: owner, identity: 'not-verified' },
     signature: null,
+    security: options.security ? evidenceFor(options.security, skill, plan.closureDigest ? [plan.closureDigest] : [], options.now ?? new Date()) : null,
     hostTests: null,
     evaluations: null,
     review: null,
@@ -139,6 +146,8 @@ export async function makePassport(options: PassportOptions): Promise<Passport> 
 
 function decide(passport: Omit<Passport, 'decision'>): Passport['decision'] {
   if (passport.closure.status === 'blocked') return { state: 'blocked', reasons: passport.closure.blockers.map((item) => item.message) };
+  const stopped = (passport.security ?? []).filter((item) => item.standing === 'blocked');
+  if (stopped.length > 0) return { state: 'blocked', reasons: stopped.map((item) => item.reason) };
   const reasons = ['No review is recorded for this version.'];
   if (passport.coverage.state === 'partial') reasons.push('Some files or facts could not be read.');
   if (passport.closure.unresolved.length > 0) reasons.push('Some references to other skills or files are unresolved.');
@@ -146,6 +155,7 @@ function decide(passport: Omit<Passport, 'decision'>): Passport['decision'] {
   if (passport.capabilities.privileges.length > 0) reasons.push('It does more than give instructions.');
   if (passport.findings.length > 0) reasons.push('Static checks found lines to read.');
   if (passport.notChecked.length > 0) reasons.push('Some files could not be checked.');
+  for (const item of passport.security ?? []) if (item.standing !== 'no-blocking-findings') reasons.push(item.reason);
   return { state: 'needs-review', reasons };
 }
 
@@ -173,6 +183,7 @@ export function describePassport(passport: Passport): string {
   add('Findings', passport.findings.map((item) => `${item.rule} at ${item.path}:${item.line}${item.lines > 1 ? ` and ${item.lines - 1} more` : ''}: ${item.excerpt}`), 'none. That does not prove the skill is safe.');
   add('Not checked', passport.notChecked.map((item) => `${item.path} (${item.reason})`), 'nothing. Every file was read.');
   add('Gaps', passport.coverage.gaps.map((gap) => `${gap.path ? `${gap.path}: ` : ''}${gap.message}`), 'none');
+  add('Security', (passport.security ?? []).map((item) => item.reason), 'no report was given');
   add('Not recorded', ['signature, host tests, evaluations and review'], '');
   lines.push('');
   add('Decision', [passport.decision.state, ...passport.decision.reasons], '');
