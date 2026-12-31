@@ -2,7 +2,7 @@
 
 1.0.0-rc.1 is a preview on GitHub. It is not on npm or in a plugin directory.
 
-## Unreleased
+## 1.0.0 (not released yet)
 
 - `dbg-skills plan`, `apply`, `impact`, `doctor` and the Passport read saved security reports. A plan now has a `security` field, so plans made before this version must be made again.
 - `dbg-skills explain`: which other skills of its pack a skill needs, why, and whether it can be installed without the rest.

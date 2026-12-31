@@ -2,7 +2,7 @@
 
 Install coding-agent skills into a project the way a package manager installs libraries: pinned to exact bytes, shown before anything is written, the same on every machine, and easy to undo. Works with Claude Code and Codex.
 
-**Status: preview, version 1.0.0-rc.1.** Everything below works from a clone. There is no public catalog website and no npm package yet, and file formats can change before 1.0.0.
+**Status: preview of 1.0.0. Version 1.0.0-rc.1 is on GitHub; 1.0.0 is not released yet.** Everything below works from a clone. There is no public catalog website and no npm package yet, and file formats can change before 1.0.0.
 
 DBG does not tell you that a skill is safe. It shows you what a skill contains and what nobody has checked.
 
