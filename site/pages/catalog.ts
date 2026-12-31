@@ -170,6 +170,7 @@ export function topics(site: Site): Page {
     body: html`<div class="wide">
 <h1>Topics</h1>
 <p class="lead">A skill gets a topic when its name or description uses certain words. That helps with browsing. It says nothing about quality.</p>
+<dl class="stat-strip"><div><dt>Topics</dt><dd>${model.topics.size}</dd></div><div><dt>Skills with a topic</dt><dd>${model.catalog.skills.filter((skill) => skill.topics.length > 0).length}</dd></div><div><dt>Skills without one</dt><dd>${model.catalog.skills.filter((skill) => skill.topics.length === 0).length}</dd></div></dl>
 <ul class="topic-list">${[...model.topics].map(([name, topic]) => html`<li><a href="${sitePath(base, 'topics', topic.slug)}">${name}</a><span>${count(topic.skills.length, 'skill')}</span></li>`)}</ul>
 ${noTopic(site)}
 </div>`,
