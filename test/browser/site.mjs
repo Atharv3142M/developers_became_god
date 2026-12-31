@@ -195,8 +195,8 @@ try {
     assert.ok(options > 0 && options <= 20, `a short list of matches, got ${options}`);
     await page.keyboard.press('ArrowDown');
     assert.equal(await page.locator('#palette-list [aria-selected="true"]').count(), 1);
-    // The search box clears its text on the first Escape, so allow two presses.
-    for (let i = 0; i < 2 && (await page.locator('dialog.palette[open]').count()); i++) await page.keyboard.press('Escape');
+    // One Escape closes the palette, even when the box holds text.
+    await page.keyboard.press('Escape');
     assert.equal(await page.locator('dialog.palette[open]').count(), 0);
     await context.close();
     assert.deepEqual(problems, []);

@@ -34,6 +34,7 @@ test('the real snapshot: the expected skill is first, typos still find it, and n
   if (distinct) assert.equal(rows.filter((row) => row.copy >= 0).length, distinct.distinct, 'one result per copy group');
   const top = (q: string, n = 1) => find(rows, q).items.slice(0, n).map((row) => row.name);
   assert.equal(top('tdd')[0], 'tdd');
+  assert.equal(top('debugging')[0], 'debugging-and-error-recovery', 'the name with the same word beats a stemmed one');
   assert.equal(top('vercel')[0], 'vercel-deploy');
   assert.equal(top('git worktrees')[0], 'using-git-worktrees');
   assert.equal(top('test driven')[0], 'test-driven-development');
@@ -49,4 +50,16 @@ test('suggestions on the real snapshot never invent a skill', { skip: present ? 
   const { rows } = buildModel(readCatalog(readFileSync(real, 'utf8')));
   const known = new Set(rows.map((row) => row.slug));
   for (const q of ['trace', 'plan', 'secur']) for (const row of suggest(rows, q).skills) assert.ok(known.has(row.slug));
+});
+
+test('sorting by evidence puts the most evidence first, and ties sort by name', () => {
+  const { rows } = buildModel(syntheticCatalog());
+  const items = search(rows, parseState(new URLSearchParams('sort=evidence')), 1000).items;
+  assert.equal(items.length, rows.length);
+  for (let at = 1; at < items.length; at += 1) {
+    const before = items[at - 1];
+    const after = items[at];
+    assert.ok(before.evidence >= after.evidence, `${before.slug} before ${after.slug}`);
+    if (before.evidence === after.evidence) assert.ok(before.name <= after.name, 'ties are in name order');
+  }
 });
