@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "dbg.host-evidence/v1",
+  "recordedAt": "2026-12-31T11:33:37.207Z",
+  "runner": {
+    "name": "dbg-host-conformance",
+    "version": "1.0.0-rc.1",
+    "node": "v24.24.0"
+  },
+  "host": {
+    "id": "claude-code",
+    "version": "2.1.358"
+  },
+  "os": {
+    "platform": "win32",
+    "release": "10.0.26100",
+    "arch": "x64"
+  },
+  "skill": {
+    "name": "dbg-host-check",
+    "repository": "fixture/host-check",
+    "commit": "cd4d9a5c24049a3637ed6cf7402804664d307cf3",
+    "digest": "sha256:911254fe4aaeede68de9d637adab21557a39653ce550c8c32e244e0e15fda063",
+    "closureDigest": "sha256:7f316cd9895c46e73166ce0a4e8a51f2241c232ba4491e88cd352ed6b3d8b664"
+  },
+  "artifact": {
+    "kind": "project-skill",
+    "path": ".claude/skills/dbg-host-check",
+    "lockSha256": "d42c9cd624173db7a0ed38d5f33f17d68cda1a14156a1773d3145c869368e681",
+    "files": 2
+  },
+  "configuration": {
+    "home": "temporary",
+    "model": null
+  },
+  "permissions": null,
+  "static": {
+    "filesMatchLock": true,
+    "pluginValidation": null
+  },
+  "checks": {
+    "discovery": {
+      "state": "pass",
+      "reason": "The host lists the skill after the install, and did not before.",
+      "proof": {
+        "command": [
+          "-p",
+          "--input-format",
+          "stream-json",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--no-session-persistence",
+          "--setting-sources",
+          "project",
+          "--strict-mcp-config"
+        ],
+        "exitCode": 0,
+        "outputSha256": "f65fc1a78133e19ed6f8c5a636913657aa8ee0d4261a94b940f3e8d941da95bf",
+        "seconds": 0.3,
+        "excerpt": "listed: [\"dbg-host-check\"]",
+        "tokens": null
+      }
+    },
+    "uninstall": {
+      "state": "pass",
+      "reason": "A new session no longer lists the skill.",
+      "proof": {
+        "command": [
+          "-p",
+          "--input-format",
+          "stream-json",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--no-session-persistence",
+          "--setting-sources",
+          "project",
+          "--strict-mcp-config"
+        ],
+        "exitCode": 0,
+        "outputSha256": "ce4c06ab467b564b447e975fec51937ca39cc1622b23c6493fe245299f78a1ad",
+        "seconds": 0.3,
+        "excerpt": "listed: []",
+        "tokens": null
+      }
+    },
+    "explicitInvocation": {
+      "state": "not-tested",
+      "reason": "No prompt was sent. Run again with --invoke on a signed-in host.",
+      "proof": null
+    },
+    "implicitActivation": {
+      "state": "not-tested",
+      "reason": "No prompt was sent. Run again with --invoke on a signed-in host.",
+      "proof": null
+    },
+    "resourceLoading": {
+      "state": "not-tested",
+      "reason": "No prompt was sent. Run again with --invoke on a signed-in host.",
+      "proof": null
+    },
+    "outputCorrectness": {
+      "state": "not-tested",
+      "reason": "No prompt was sent. Run again with --invoke on a signed-in host.",
+      "proof": null
+    }
+  }
+}

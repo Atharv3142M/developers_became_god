@@ -57,12 +57,18 @@ This starts the host only to read its version. Exit code 3 means that the host v
 
 ## Recorded so far
 
-Files are in [host-evidence](host-evidence), as `dbg.host-evidence/v1`. The format can still change.
+Files are in [host-evidence](host-evidence), as `dbg.host-evidence/v1`. The format can still change. They were recorded by the **Host listing** workflow in CI at commit `31dba8a` ([run 52957026658](https://github.com/Atharv3142M/developers_became_god/actions/runs/52957026658)), so each file can be checked against the log that produced it.
 
-| Host | System | Listed | Gone after removal | The four model checks |
+| Host | System | Listed | Gone after removal | The four prompt checks |
 | --- | --- | --- | --- | --- |
-| Claude Code 2.1.358 | Linux x64 | Yes | Yes | Not tested |
-| Codex 0.180.0 | Linux x64 | Yes | Yes | Not tested |
+| Claude Code 2.1.358 | Linux x64 (GitHub runner) | Yes | Yes | Not tested |
+| Claude Code 2.1.358 | Windows x64 (GitHub runner) | Yes | Yes | Not tested |
+| Claude Code 2.1.358 | macOS arm64 (GitHub runner) | Yes | Yes | Not tested |
+| Codex 0.180.0 | Linux x64 (GitHub runner) | Yes | Yes | Not tested |
+| Codex 0.180.0 | Windows x64 (GitHub runner) | Yes | Yes | Not tested |
+| Codex 0.180.0 | macOS arm64 (GitHub runner) | Yes | Yes | Not tested |
+
+These are listings with a synthetic skill, not the skill catalog. They say nothing about any published skill, and the catalog still shows every host as `untested` for each skill.
 
 An earlier manual test with another skill is in [project.md](project.md#what-it-does-not-prove).
 
