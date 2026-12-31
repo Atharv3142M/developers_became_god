@@ -18,6 +18,9 @@ import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { scanKey } from '../site/model.ts';
+
+type CatalogSkillLike = Parameters<typeof scanKey>[0];
 
 export const SECURITY_FILE_SCHEMA = 'dbg.catalog-security/v1';
 
@@ -56,6 +59,7 @@ export function applySecurityFile(catalogText: string, fileText: string): SyncRe
     const skill = skills.get(entry.skill);
     if (!skill) throw new Error(`The security file has an entry for an unknown skill: ${String(entry.skill).slice(0, 120)}`);
     if (!Array.isArray(entry.security)) throw new Error(`${entry.skill} has no security list.`);
+    if (typeof entry.digest !== 'string' || typeof entry.closureDigest !== 'string') throw new Error(`${entry.skill} has no digest, so it cannot be matched to a version. Refusing the file.`);
     if (entry.scanned === true && (entry.security.length === 0 || entry.security.some((report) => report.state !== 'complete'))) {
       throw new Error(`${entry.skill} says it was scanned, but its reports are not complete. Refusing the file.`);
     }
@@ -66,7 +70,8 @@ export function applySecurityFile(catalogText: string, fileText: string): SyncRe
   }
 
   const counts = catalog.counts as Record<string, number> | undefined;
-  if (counts) counts.securityComplete = catalog.skills.filter((skill: { security: Array<{ state: string }> }) => skill.security.some((report) => report.state === 'complete')).length;
+  // The same rule as the site's pages, so every count agrees with the page that shows it.
+  if (counts) counts.securityComplete = catalog.skills.filter((skill: unknown) => scanKey(skill as CatalogSkillLike, catalog) === 'complete').length;
   return { catalogText: `${JSON.stringify(catalog, null, 2)}\n`, applied, notScanned: skills.size - applied };
 }
 

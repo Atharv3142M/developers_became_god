@@ -49,3 +49,16 @@ test('refuses an entry for a skill the catalog does not have', () => {
   const entry = { skill: 'no/such/skill', digest: null, closureDigest: null, scanned: false, security: [] };
   assert.throws(() => applySecurityFile(catalogText, file([entry])), /unknown skill/);
 });
+
+test('a skill with one complete and one failed report is not shown as scanned', () => {
+  const failed = { ...report('failed'), id: 'made-up-2', reasons: [{ message: 'made up' }] };
+  const entry = { skill: first.slug, digest: first.digest, closureDigest: first.closureDigest, scanned: false, security: [report(), failed] };
+  const result = applySecurityFile(catalogText, file([entry]));
+  const out = JSON.parse(result.catalogText) as { counts: { securityComplete: number } };
+  assert.equal(out.counts.securityComplete, 0);
+});
+
+test('refuses an entry without a digest, even when the skill has none either', () => {
+  const entry = { skill: first.slug, digest: null, closureDigest: null, scanned: false, security: [] };
+  assert.throws(() => applySecurityFile(catalogText, file([entry])), /no digest/);
+});
