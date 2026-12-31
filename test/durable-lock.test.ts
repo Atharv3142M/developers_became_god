@@ -169,6 +169,11 @@ test('a dead owner whose pid now belongs to a process we may not signal is recov
       if (target === pid && signal === 0) throw Object.assign(new Error('denied'), { code: 'EPERM' });
       return realKill(target, signal);
     }) as typeof process.kill;
+    if (process.platform === 'darwin') {
+      // Documented limit: on macOS a refused endpoint is ambiguous, so the lock is kept.
+      await assert.rejects(acquireLock(path, 'this project'), /Another process is using this project/);
+      return;
+    }
     const again = await acquireLock(path, 'this project');
     await again.release();
   } finally {
