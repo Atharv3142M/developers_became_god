@@ -1,0 +1,39 @@
+{
+	admin off
+	{$CADDY_GLOBAL}
+}
+
+{$DBG_PUBLIC_HOST} {
+	header Strict-Transport-Security "max-age=31536000"
+
+	# The servers close an idle connection after 5 seconds. The proxy has to be
+	# first, or it can send a request into a connection that is just closing.
+	handle /mcp {
+		reverse_proxy app:8787 {
+			transport http {
+				keepalive 3s
+			}
+		}
+	}
+	handle /v1/* {
+		reverse_proxy app:8788 {
+			transport http {
+				keepalive 3s
+			}
+		}
+	}
+
+	# A store checks this file to see who owns the name.
+	@challenge {
+		path /.well-known/openai-apps-challenge
+		expression `'{$DOMAIN_CHALLENGE}' != ''`
+	}
+	handle @challenge {
+		respond "{$DOMAIN_CHALLENGE}"
+	}
+
+	# Everything else, including the health checks, stays inside.
+	handle {
+		respond 404
+	}
+}
