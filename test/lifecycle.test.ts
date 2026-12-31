@@ -1,7 +1,7 @@
 // Attacks on the project lifecycle that test/project.test.ts does not cover.
 
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -120,4 +120,24 @@ test('a restore that has to stop puts back what it had already written', async (
   await assert.rejects(restore({ ...context, onStep }), /Nothing was applied/);
   assert.equal(await readFile(join(folder, 'two.md'), 'utf8'), 'mine');
   await assert.rejects(stat(join(folder, 'one.md')), { code: 'ENOENT' });
+});
+
+test('a file renamed only by case updates, or says why this disk cannot do it', async () => {
+  const { root, context, provider, commit, add, install } = await setup({ 'skills/a/SKILL.md': skill('a'), 'skills/a/Guide.md': 'one' });
+  await install(add('a'));
+  provider.setTag('v2', commit({ 'skills/a/SKILL.md': skill('a'), 'skills/a/guide.md': 'two' }, '2026-12-02T00:00:00Z'));
+  await writeFile(join(base, 'CASE'), '');
+  const merges = await stat(join(base, 'case')).then(() => true, () => false);
+  // Two names for one file are what a disk that ignores case shows. A hard link does the same elsewhere.
+  if (!merges) await link(join(root, '.claude/skills/a/Guide.md'), join(root, '.claude/skills/a/guide.md'));
+  const update: Change = { kind: 'update', repository: REPO, ref: 'v2' };
+  const plan = await planChange(context, update);
+  assert.deepEqual(plan.blockers.map((item) => item.code), ['case-rename']);
+  assert.match(plan.blockers[0].message, /Guide\.md.*guide\.md.*Remove the skill/);
+  assert.equal(await readFile(join(root, '.claude/skills/a/Guide.md'), 'utf8'), 'one');
+  if (!merges) {
+    await rm(join(root, '.claude/skills/a/guide.md'));
+    await install(update);
+    assert.deepEqual((await readdir(join(root, '.claude/skills/a'))).sort(), ['SKILL.md', 'guide.md']);
+  }
 });
