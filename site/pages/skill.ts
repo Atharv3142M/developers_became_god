@@ -89,7 +89,7 @@ ${dependency.recipe ? html`<p class="note">This result uses the reviewed recipe 
 <h2 id="dependencies-title">Dependencies</h2>
 <p>${word(NEEDS[dependency.status])}</p>
 <h3>Requires</h3>
-${list(dependency.requires.map((edge) => html`${skillLink(site, edge.skill, edge.name)}: ${edge.reason}`), 'No other skill is required.')}
+${requiresTree(site, skill)}
 <h3>Required by</h3>
 ${list(usedBy.map((other) => html`${skillLink(site, other.id, other.name)}`), 'No other skill in this snapshot requires it.')}
 ${open > 0 ? html`<h3>Mentions that nobody has reviewed</h3>
@@ -175,6 +175,20 @@ ${facts([
 </div>
 </div>`,
   };
+}
+
+/** Nested list of what a skill requires, down to four levels. Each skill is expanded once, so a cycle is shown and not followed. */
+function requiresTree(site: Site, root: CatalogSkill): Markup {
+  if (root.dependency.requires.length === 0) return html`<p class="quiet">No other skill is required.</p>`;
+  const seen = new Set<string>([root.id]);
+  const branch = (skill: CatalogSkill, depth: number): Markup => html`<ul class="plain">${skill.dependency.requires.map((edge) => {
+    const again = seen.has(edge.skill);
+    seen.add(edge.skill);
+    const next = site.model.skills.get(edge.skill);
+    const deeper = !again && next !== undefined && depth < 4 && next.dependency.requires.length > 0;
+    return html`<li>${skillLink(site, edge.skill, edge.name)}: ${edge.reason}${again ? html` <span class="quiet">(listed above)</span>` : ''}${deeper ? branch(next, depth + 1) : ''}</li>`;
+  })}</ul>`;
+  return branch(root, 1);
 }
 
 const below = (skill: CatalogSkill, path: string) => (skill.path !== '' && path.startsWith(`${skill.path}/`) ? path.slice(skill.path.length + 1) : path);
