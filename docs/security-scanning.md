@@ -83,9 +83,31 @@ The age comes from the date of the file, which `-R` keeps from the server. After
 
 Exit code 1 is an error and 2 is wrong usage. With `all`, the exit code is 0 only when every report has `no-blocking-findings`.
 
-`dbg-skills plan` and `dbg-skills apply` don't read these reports yet. The scanner's own recommendation is under `upstream`, and DBG does not act on it. Findings that the scanner set aside stay visible under `suppressed`.
+The scanner's own recommendation is under `upstream`, and DBG does not act on it. Findings that the scanner set aside stay visible under `suppressed`.
 
 Excerpts are short and lose text that looks like a secret. That is a guess, so read a report before you share it.
+
+## Use a report before you install
+
+Save the reports, then name the file when you plan. The plan command reads it and never starts a scanner.
+
+```sh
+dbg-skills security <owner/name> --ref <ref> --skill <name> --provider all --output reports.json
+dbg-skills plan <owner/name> --ref <ref> --skill <name> --security reports.json --output plan.json
+dbg-skills impact plan.json
+dbg-skills apply plan.json
+```
+
+`dbg-skills doctor --security reports.json` checks what is installed, and `dbg-skills passport` takes the same option.
+
+| What the report says | What happens |
+| --- | --- |
+| `blocked` | The plan is blocked, and `apply` refuses it. This holds after the report expires. |
+| `needs-review` | The plan says so. It can still be applied. |
+| `no-blocking-findings` | The plan says so, and that it is not an approval. |
+| Partial, failed, expired, missing or for other files | `unknown`. The plan says so. It can still be applied. |
+
+A report counts only for the exact files it was made from, including required skills and shared files. If you plan with a recipe, make the report with the same one. Without `--security`, a plan does not mention reports. A report is not signed, so take it only from someone you trust.
 
 ## Accept a finding
 

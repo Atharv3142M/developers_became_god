@@ -11,8 +11,10 @@ import type { SourceProvider } from '../scanner/types.ts';
 import { inspectPath } from './disk.ts';
 import { HOST_IDS, HOSTS, type HostId } from './hosts.ts';
 import { ownedFiles, readConfig, readLock } from './lock.ts';
+import type { SecurityReport } from '../security/types.ts';
 import type { TrustState } from '../trust/store.ts';
 import { revokedSkills } from './revoked.ts';
+import { lockSecurity, securityProblems } from './security.ts';
 import { assertNoJournal } from './transaction.ts';
 import { CONFIG_FILE, type Problem, type ProjectLock } from './types.ts';
 
@@ -33,7 +35,7 @@ export async function fileStates(root: string, lock: ProjectLock): Promise<Array
   return out;
 }
 
-export async function doctor(root: string, trust: TrustState | null = null): Promise<{ problems: Problem[]; notes: string[] }> {
+export async function doctor(root: string, trust: TrustState | null = null, reports: SecurityReport[] | null = null): Promise<{ problems: Problem[]; notes: string[] }> {
   const problems: Problem[] = [];
   const notes: string[] = [];
   const attempt = async <T>(work: Promise<T>): Promise<T | null> => {
@@ -60,6 +62,9 @@ export async function doctor(root: string, trust: TrustState | null = null): Pro
   };
   for (const { path, state } of await fileStates(root, lock)) if (state !== 'ok') problems.push({ code: state, message: `${path} ${advice[state]}` });
   problems.push(...revokedSkills(lock, trust));
+  const security = reports ? lockSecurity(lock, reports, new Date()) : [];
+  problems.push(...securityProblems(security));
+  for (const item of security) if (item.standing !== 'blocked') notes.push(item.reason);
   for (const skill of lock.sources.flatMap((source) => source.skills)) {
     for (const id of lock.hosts) {
       const personal = join(homedir(), HOSTS[id].personalDir, skill.name);

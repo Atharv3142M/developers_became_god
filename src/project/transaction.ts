@@ -17,6 +17,7 @@ import { basename, dirname } from '../scanner/paths.ts';
 import type { SourceProvider } from '../scanner/types.ts';
 import type { TrustState } from '../trust/store.ts';
 import { revokedSkills } from './revoked.ts';
+import { closureDigests } from './security.ts';
 import { ContentStore, installPathReason, lockedBytes, privilegesOf } from './content.ts';
 import { diffLocks, inspectPath } from './disk.ts';
 import { HOST_IDS, HOSTS } from './hosts.ts';
@@ -49,6 +50,7 @@ export interface ApplyResult {
 export async function applyPlan(context: ApplyContext, plan: ProjectPlan): Promise<ApplyResult> {
   if (plan.status === 'blocked') throw new ScanError('invalid-input', 'This plan is blocked and cannot be applied.');
   assertNotRevoked(context, plan.lock);
+  assertSecurity(plan);
   return exclusive(context, async (recovered) => {
     const { text, lock } = await readLock(context.root);
     const changes = await diffLocks(context.root, lock, plan.lock);
@@ -64,6 +66,19 @@ export async function applyPlan(context: ApplyContext, plan: ProjectPlan): Promi
     if (plan.status === 'ready') await run(context, text, serializeLock(plan.lock), changes.operations, plan.lock);
     return { operations: changes.operations, keptEdits: changes.keptEdits, recovered };
   });
+}
+
+/** A plan's security evidence must not block it, and must be about the files in it. */
+function assertSecurity(plan: ProjectPlan): void {
+  for (const item of plan.security) {
+    if (item.standing === 'blocked') throw new ScanError('invalid-input', `${item.reason} Nothing was applied.`);
+    if (item.closureDigest === null && item.standing === 'unknown') continue;
+    const source = plan.lock.sources.find((entry) => entry.skills.some((skill) => skill.id === item.skill));
+    const skill = source?.skills.find((entry) => entry.id === item.skill);
+    if (!source || !skill || !closureDigests(plan.lock, source, skill).includes(item.closureDigest ?? '')) {
+      throw new ScanError('integrity', 'A security report in this plan is for other files. Nothing was applied. Make a new plan.');
+    }
+  }
 }
 
 /** Puts back missing files, byte for byte. Never changes the lock. */

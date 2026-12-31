@@ -36,12 +36,12 @@ Commit `dbg-skills.json` and `dbg-skills.lock.json`. On another machine, `dbg-sk
 | `recover` | Cleans up after an interrupted change. `apply`, `restore` and `revert` also do this first. | Yes |
 | `list` | Installed skills and whether their files match the lock. | No |
 | `check` | Asks GitHub whether locked branches or tags moved. | No |
-| `doctor` | Looks for missing, edited or linked files and same-named personal skills. | No |
+| `doctor [--security <file>]` | Looks for missing, edited or linked files and same-named personal skills. | No |
 | `verify` | Compares the project with its lock, offline. See [Check a repository in CI](#check-a-repository-in-ci). | No |
 | `recommend <task>` | Suggests at most two skills from the local catalog. See [Recommendations](recommendations.md). | No |
 | `import` | Lists skills that other installers put here and suggests plans that would replace them. | No |
 
-Every command takes `--project <dir>` and `--json`. `--output` saves a plan so that `apply` can use it.
+Every command takes `--project <dir>` and `--json`. `--output` saves a plan so that `apply` can use it. `plan` and `doctor` take `--security` with [saved security reports](security-scanning.md#use-a-report-before-you-install).
 
 | Exit code | Meaning |
 | --- | --- |

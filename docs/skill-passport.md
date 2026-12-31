@@ -26,8 +26,9 @@ It prints text for a person. `--json` and `--output` give the JSON document. Ups
 | `capabilities.packHooks` | Hooks of the same pack. Installing only the skill leaves them out. |
 | `findings`, `notChecked` | Results of the static checks, and files they could not read as text. |
 | `publisher` | The GitHub account. `identity` is always `not-verified`. |
+| `security` | What the [saved security reports](security-scanning.md#use-a-report-before-you-install) given with `--security` say, or `null`. |
 | `signature`, `hostTests`, `evaluations`, `review` | Always `null` for now, which means nobody recorded one. |
-| `decision` | `blocked` when the skill cannot be installed on its own, otherwise `needs-review`, with reasons. The command never approves a skill. |
+| `decision` | `blocked` when the skill cannot be installed on its own or a security report blocks it, otherwise `needs-review`, with reasons. The command never approves a skill. |
 
 ## Static checks
 

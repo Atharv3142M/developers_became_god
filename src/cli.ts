@@ -16,6 +16,7 @@ import { ScanError, toSafeError } from './scanner/errors.ts';
 import { collectLicenseEvidence } from './scanner/license.ts';
 import { scanRepository, serializeScan } from './scanner/scan.ts';
 import { SECURITY_USAGE, securityMain } from './security/cli.ts';
+import { parseSecurityReports } from './security/saved.ts';
 import { TRUST_USAGE, trustMain } from './trust/cli.ts';
 import { SCANNER_VERSION, type Recipe, type ScanResult, type SourceProvider } from './scanner/types.ts';
 
@@ -38,10 +39,11 @@ Prints the license evidence found for each skill at one commit
 (dbg.license/v1). It reports evidence, not permission to use or share a skill.
 
 Usage: dbg-skills passport <owner/name> --ref <branch|tag|sha> --skill <name|path>
-         [--recipe <file>] [--json] [--output <file>]
+         [--recipe <file>] [--security <file>] [--json] [--output <file>]
 
 Shows everything known about one skill at one commit: digests, license evidence,
 what it does beyond instructions, static findings and what nobody has checked.
+--security adds what saved reports from "dbg-skills security" say.
 --json and --output give dbg.passport/v1. A finding is a line to read, not proof
 of harm, and no finding is not proof of safety.
 
@@ -85,6 +87,7 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
         output: { type: 'string' },
         skill: { type: 'string' },
         json: { type: 'boolean' },
+        security: { type: 'string' },
         data: { type: 'string' },
         port: { type: 'string' },
         'public-host': { type: 'string' },
@@ -125,7 +128,7 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
   }
   const { skill, json } = parsed.values;
   const passport = command === 'passport' && skill && !parsed.values.select && !parsed.values.previous;
-  if (!passport && (skill !== undefined || json)) {
+  if (!passport && (skill !== undefined || json || parsed.values.security !== undefined)) {
     process.stderr.write(`${USAGE}\n`);
     return 2;
   }
@@ -153,6 +156,7 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
         ref: parsed.values.ref,
         skill,
         recipe,
+        security: parsed.values.security ? parseSecurityReports(await readTextFile(parsed.values.security, 'security report')) : null,
       });
       await print(json || parsed.values.output ? `${JSON.stringify(result, null, 2)}\n` : describePassport(result), parsed.values.output);
       return 0;
@@ -181,13 +185,14 @@ async function print(json: string, output: string | undefined): Promise<void> {
   else process.stdout.write(json);
 }
 
-async function readJsonFile(path: string, what: string): Promise<unknown> {
-  let text: string;
-  try {
-    text = await readFile(path, 'utf8');
-  } catch {
+async function readTextFile(path: string, what: string): Promise<string> {
+  return readFile(path, 'utf8').catch(() => {
     throw new ScanError('invalid-input', `Could not read the ${what} file.`);
-  }
+  });
+}
+
+async function readJsonFile(path: string, what: string): Promise<unknown> {
+  const text = await readTextFile(path, what);
   try {
     return JSON.parse(text);
   } catch {
