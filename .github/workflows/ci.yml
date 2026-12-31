@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+    # edited also fires on a base change, so a skip decided for one base is re-checked
+    # when the base changes. It also fires on title or description edits: that costs a
+    # full run, and no condition skips jobs on such an edit.
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -14,7 +18,7 @@ concurrency:
 
 jobs:
   # Decides whether the core jobs run. A pull request that changes only website
-  # files (site/ and test/browser/site.mjs) skips them, because the Website
+  # files (site/ and the files listed in scripts/website-only-files.txt) skips them, because the Website
   # workflow covers those. Any other file, a push, or an empty diff runs everything.
   changes:
     name: changes
@@ -32,9 +36,11 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           core=true
-          if [ "$EVENT" = pull_request ]; then
+          # Only a pull request into website can skip the core jobs. Any other base runs everything.
+          if [ "$EVENT" = pull_request ] && [ "$BASE_REF" = website ]; then
             # --no-renames lists both the old and the new path of a move, so a core
             # file moved into site/ still counts as a core change.
             files=$(git diff --name-only --no-renames "$BASE...$HEAD")
@@ -42,8 +48,9 @@ jobs:
               core=false
               while IFS= read -r f; do
                 case "$f" in
-                  site/*|test/browser/site.mjs) ;;
-                  *) core=true ;;
+                  site/*) ;;
+                  # Exact website-only test files, listed in scripts/website-only-files.txt.
+                  *) if ! grep -Fxq -- "$f" scripts/website-only-files.txt; then core=true; fi ;;
                 esac
               done <<< "$files"
             fi
@@ -130,6 +137,20 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
+      # A website-only test file that core code, a core test or a release step
+      # refers to would be skipped by the classifier. This fails the build instead.
+      - name: Website-only test files are not used outside the website
+        run: |
+          status=0
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            # Exclude the listed files themselves, read from the list, not written here.
+            excl=()
+            while IFS= read -r e; do [ -n "$e" ] && excl+=(":!$e"); done < scripts/website-only-files.txt
+            hits=$(git grep -l -F -- "$f" -- ':!site' ':!docs' ':!.github/workflows/site.yml' ':!scripts/website-only-files.txt' "${excl[@]}" || true)
+            if [ -n "$hits" ]; then echo "$f is used outside the website:"; echo "$hits"; status=1; fi
+          done < scripts/website-only-files.txt
+          exit $status
       - run: npm ci --ignore-scripts
       - run: npm run release:check
       - run: npm run demo:lifecycle
