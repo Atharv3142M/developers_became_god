@@ -56,7 +56,9 @@ export interface Lock {
 export async function acquireLock(path: string, what: string): Promise<Lock> {
   await mkdir(dirname(path), { recursive: true });
   const token = randomBytes(12).toString('hex');
-  const body = `${JSON.stringify({ pid: process.pid, host: hostname(), token })}\n`;
+  // A pid can be reused, so the lock also records when its owner started.
+  const started = Math.round(Date.now() - process.uptime() * 1000);
+  const body = `${JSON.stringify({ pid: process.pid, host: hostname(), started, token })}\n`;
   // A lock can be released between our failed create and our read. Then there is
   // nothing to judge, so the create is tried again instead of refusing.
   for (let attempt = 1; attempt <= LOCK_ATTEMPTS; attempt += 1) {
@@ -124,8 +126,9 @@ async function createExclusive(path: string, body: string): Promise<boolean> {
 async function isStale(text: string): Promise<boolean> {
   let pid: unknown;
   let host: unknown;
+  let started: unknown;
   try {
-    ({ pid, host } = JSON.parse(text) as { pid: unknown; host: unknown });
+    ({ pid, host, started } = JSON.parse(text) as { pid: unknown; host: unknown; started?: unknown });
   } catch {
     return false;
   }
@@ -137,13 +140,44 @@ async function isStale(text: string): Promise<boolean> {
   for (let attempt = 1; ; attempt += 1) {
     try {
       process.kill(pid, 0);
-      return false;
+      break;
     } catch (error) {
       if (errno(error) === 'ESRCH') return true;
       if (attempt >= attempts) return false;
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
   }
+  // The pid answers. It may belong to a new process that reused the number of
+  // the dead owner. Then its start time is far from the one the lock recorded.
+  if (typeof started !== 'number' || !Number.isFinite(started)) return false;
+  const actual = await processStart(pid);
+  return actual !== null && Math.abs(actual - started) > START_TOLERANCE_MS;
+}
+
+/** How far apart two start times of the same process can be, in ms. */
+const START_TOLERANCE_MS = 2_000;
+
+/**
+ * When a process started, in epoch ms, or null when this machine can't say.
+ * Only Linux can say, from /proc. Elsewhere the answer is null, and the lock is
+ * then treated as live, as before. Only a pid that answers to a signal gets here.
+ */
+async function processStart(pid: number): Promise<number | null> {
+  try {
+    if (process.platform === 'linux') {
+      const stat = await readFile(`/proc/${pid}/stat`, 'utf8');
+      // Field 22 is the start in clock ticks since boot. Fields after the name start at 3.
+      const ticks = Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19]);
+      const boot = Number(/^btime (\d+)$/m.exec(await readFile('/proc/stat', 'utf8'))?.[1]);
+      if (!Number.isFinite(ticks) || !Number.isFinite(boot)) return null;
+      // The kernel counts 100 ticks a second on every Linux that Node runs on in practice.
+      return boot * 1000 + (ticks * 1000) / 100;
+    }
+  } catch {
+    return null;
+  }
+  // Windows and macOS need a program to ask, and this module may not start one.
+  return null;
 }
 
 function busy(path: string, what: string): ScanError {

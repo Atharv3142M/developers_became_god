@@ -85,3 +85,41 @@ test('on Windows a lock whose process stays refused is still not taken', async (
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('a lock whose pid now belongs to another process is replaced', async () => {
+  const dir = await folder();
+  try {
+    const path = join(dir, 'apply.lock');
+    // This process is alive, but it did not start when the lock says its owner did.
+    const started = Date.now() - 24 * 60 * 60 * 1000;
+    await writeFile(path, `${JSON.stringify({ pid: process.pid, host: hostname(), started, token: 'reused' })}\n`);
+    const lock = await acquireLock(path, 'this project');
+    assert.notEqual(JSON.parse(await readFile(path, 'utf8')).token, 'reused');
+    await lock.release();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a lock whose owner really is this process is still refused', async () => {
+  const dir = await folder();
+  try {
+    const path = join(dir, 'apply.lock');
+    const started = Math.round(Date.now() - process.uptime() * 1000);
+    await writeFile(path, `${JSON.stringify({ pid: process.pid, host: hostname(), started, token: 'mine' })}\n`);
+    await assert.rejects(acquireLock(path, 'this project'), /Another process is using this project/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a lock from before start times were recorded is judged by its pid alone', async () => {
+  const dir = await folder();
+  try {
+    const path = join(dir, 'apply.lock');
+    await writeFile(path, `${JSON.stringify({ pid: process.pid, host: hostname(), token: 'old' })}\n`);
+    await assert.rejects(acquireLock(path, 'this project'), /Another process is using this project/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
