@@ -365,6 +365,11 @@ export class CatalogQuery {
     };
   }
 
+  /** The observation that each source is shown from. It is partial when no complete scan was recorded. */
+  shown(): readonly Observation[] {
+    return this.displayObservations();
+  }
+
   sources() {
     return this.sourceStates().map((source) => {
       const observations = [...this.registry.observations.values()].filter((item) => item.scan.source.id === source.id);
