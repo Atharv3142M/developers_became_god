@@ -74,11 +74,11 @@ export function textPages(site: Site, notices: string): Page[] {
 </ul>
 <h2>Before you start</h2>
 <p>Nothing here needs an account. Installing skills changes files in your project only after you apply a plan you have read.</p>
-<p>The format can still change before version 1.0.0. The <a href="${sitePath(base, 'roadmap')}">roadmap</a> says what works today.</p>`),
+<p>A change to the format gets a new version number. The <a href="${sitePath(base, 'roadmap')}">roadmap</a> says what works today.</p>`),
     docs(site, 'docs/get-started', 'Get started', 'Install dbg-skills from source, plan a skill, apply the plan and undo it.', html`
 <p class="lead">You need Git and Node.js 22.18 or later. There is no npm package yet, so the command comes from a clone. The steps below take one skill from the catalog and install it into a project you choose.</p>
 <h2>1. Get the command</h2>
-${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .`, 'Copy commands')}
+${command(`git clone ${REPO}\ncd developers_became_god\ngit checkout v1.0.0\nnpm install --global .`, 'Copy commands')}
 <h2>2. Prepare your project</h2>
 <p>Run this in the root of your project. It writes one settings file, <code>dbg-skills.json</code>.</p>
 ${command('dbg-skills init')}
@@ -103,7 +103,7 @@ ${table(['Code', 'Meaning'], [['0', 'Done'], ['1', 'Failed'], ['2', 'Wrong usage
 <p>These are for the project commands. Set <code>GITHUB_TOKEN</code> to raise GitHub’s request limit.</p>`),
     docs(site, 'docs/api', 'Read API', 'The local read API of the DBG registry, and the public snapshot behind this website.', html`
 <h2>The snapshot</h2>
-<p>This website is built from one file, <a href="${base}catalog.json"><code>catalog.json</code></a>, in the format <code>dbg.catalog/v1</code>. It holds metadata only: no skill texts. The format can still change before version 1.0.0.</p>
+<p>This website is built from one file, <a href="${base}catalog.json"><code>catalog.json</code></a>, in the format <code>dbg.catalog/v1</code>. It holds metadata only: no skill texts. A change to the format gets a new version number.</p>
 <h2>The local API</h2>
 <p>There is no public API. A registry on your computer answers these addresses while this command runs:</p>
 ${command('dbg-skills registry demo')}
@@ -194,7 +194,7 @@ ${command('dbg-skills doctor')}
 <h2>Report a wrong entry</h2>
 <p>Use the link on the skill’s page. It fills in the commit and the hash. For anything else, see <a href="${sitePath(base, 'contact')}">Contact</a>.</p>`),
     docs(site, 'docs/migration', 'Migration', 'What changes between versions of dbg-skills, and what you must do after an upgrade.', html`
-<p class="lead">Only one version has been published so far, and it is a preview. There is no earlier stable release to migrate from, so most of this page is about the unreleased changes after it.</p>
+<p class="lead">1.0.0 is the first stable release. Before it, 1.0.0-rc.1 was a preview, and there is no earlier stable release to migrate from. Notes for later releases will be added here.</p>
 <h2>Plans made before the security field</h2>
 <p>A plan now has a <code>security</code> field. A plan made by an older version must be made again before you apply it:</p>
 ${command('dbg-skills plan <owner/name> --ref <ref> --skill <name> --output plan.json\ndbg-skills apply plan.json')}
@@ -204,16 +204,21 @@ ${command('dbg-skills plan <owner/name> --ref <ref> --skill <name> --output plan
 ${command('dbg-skills verify')}
 <p>If <code>verify</code> reports a difference you don’t expect, run <code>dbg-skills revert</code> to undo the last change, then read <a href="${sitePath(base, 'docs/troubleshooting')}">Troubleshooting</a>.</p>`),
     docs(site, 'docs/versions', 'Versions', 'What each version of dbg-skills has, and how to install that exact one.', html`
-<p class="lead">The current release is a preview on GitHub. It is not on npm or in a plugin directory.</p>
-<h2>1.0.0-rc.1</h2>
+<p class="lead">The current release is 1.0.0, a stable release on GitHub. It is not on npm or in a plugin directory.</p>
+<h2>1.0.0</h2>
+<p>The release notes and the files are on <a href="${REPO}/releases/tag/v1.0.0" rel="noreferrer">the v1.0.0 release page</a>. The files are:</p>
+<ul><li><code>developers-became-god-claude-1.0.0.zip</code>, the plugin for Claude Code.</li><li><code>developers-became-god-openai-1.0.0.zip</code>, the plugin for Codex.</li><li><code>atharv3142m-developers-became-god-1.0.0.tgz</code>, the package archive. It is not published to npm.</li></ul>
+<h3>Known limits</h3>
+<ul><li>Recommendations are experimental. Their top-1 accuracy is about 48% on tasks they were not tuned on. 70% is a goal, not a result.</li><li>Upgrades on macOS were not fully tested.</li><li>A stale lock on macOS is rare. Before you remove one by hand, check that no install is running. See <a href="${sitePath(base, 'docs/troubleshooting')}">Troubleshooting</a>.</li><li>The plugin files have not yet been run by a real host to use a skill.</li><li>No SkillSpector results are published yet.</li></ul>
+<h2>Install this version</h2>
+${command(`git clone ${REPO}\ncd developers_became_god\ngit checkout v1.0.0\nnpm install --global .`, 'Copy commands')}
+<h2>Preview: 1.0.0-rc.1</h2>
 <p>The first preview. It installs skills for Claude Code and Codex, and runs a catalog and a read-only MCP server on your computer. Details are in ${doc('CHANGELOG.md', 'the changelog')}.</p>
 <h2>Unreleased, on main</h2>
 <ul><li><code>plan</code>, <code>apply</code>, <code>impact</code>, <code>doctor</code> and the Passport read saved security reports.</li><li><code>explain</code> shows which other skills of a pack a skill needs.</li><li><code>security</code> analyzes one skill and everything it needs, with SkillSpector as an optional scanner.</li><li><code>recover</code> removes a half-written lock file.</li></ul>
-<h2>Install the exact version you read</h2>
-${command(`git clone ${REPO}\ncd developers_became_god\ngit checkout <tag or commit>\nnpm install --global .`, 'Copy commands')}
-<p>Replace <code>&lt;tag or commit&gt;</code> with a tag or commit that exists in the repository. A clone of <code>main</code> has the unreleased changes.</p>`),
+<p>A clone of <code>main</code> has these changes. A clone of <code>v1.0.0</code> does not.</p>`),
     plain('roadmap', 'Roadmap', 'What works in DBG today and what is planned next.', html`
-<h2>Works today</h2><ul><li>Scan a public repository at one commit, with its dependencies and license evidence.</li><li>Plan, apply, restore and undo an install for Claude Code and Codex.</li><li>Run a catalog and a read-only MCP server on your own computer.</li><li>This website, as a preview.</li></ul>
+<h2>Works today</h2><ul><li>Scan a public repository at one commit, with its dependencies and license evidence.</li><li>Plan, apply, restore and undo an install for Claude Code and Codex.</li><li>Run a catalog and a read-only MCP server on your own computer.</li><li>This website.</li></ul>
 <h2>In progress</h2><ul><li>NVIDIA SkillSpector as an optional second scanner.</li><li>More sources, each looked at before it is added.</li><li>Recorded tests of installs in real agents.</li><li>Better recommendations, measured on tasks that were set aside for testing.</li></ul>
 <h2>Not decided</h2><ul><li>Publishing the npm package.</li><li>A public API or MCP server.</li><li>A signer for approvals and revocations.</li></ul>
 <p>Progress is tracked in ${doc('docs/development-status.md', 'the development status')}. There are no dates, because none are promised.</p>`),

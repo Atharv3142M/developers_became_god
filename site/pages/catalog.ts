@@ -99,7 +99,7 @@ ${demos.length > 0 ? passportDemos(site, demos) : ''}
 <div>
 <h2>Install from the command line</h2>
 <ol class="steps">
-<li><p><strong>Get DBG.</strong> Nothing changes until you apply a plan.</p>${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .`, 'Copy step 1')}</li>
+<li><p><strong>Get DBG.</strong> Nothing changes until you apply a plan.</p>${command(`git clone ${REPO}\ncd developers_became_god\ngit checkout v1.0.0\nnpm install --global .`, 'Copy step 1')}</li>
 <li><p><strong>Plan.</strong> The plan lists every change and is saved to a file.</p>${command(`dbg-skills init${plan ? `\n${plan}` : ''}`, 'Copy step 2')}</li>
 <li><p><strong>Apply.</strong> Only the saved plan is applied. <a href="${sitePath(base, 'docs')}">Read the quickstart</a>.</p>${command('dbg-skills apply plan.json', 'Copy step 3')}</li>
 </ol>
@@ -107,13 +107,14 @@ ${demos.length > 0 ? passportDemos(site, demos) : ''}
 <div>
 <h2>Agents, as tested</h2>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Agent test results, scrollable"><table class="agents-table">
-<caption>DBG 1.0.0-rc.1, with DBG's own test skill, on Linux, Windows and macOS</caption>
+<caption>DBG 1.0.0-rc.1, with DBG's own test skill, on Linux, Windows and macOS. Not re-run on 1.0.0 yet.</caption>
 <thead><tr><th scope="col">Agent</th><th scope="col">Discovery</th><th scope="col">Uninstall</th><th scope="col">Skill used when asked</th></tr></thead>
 <tbody>
 <tr><th scope="row">Claude Code 2.1.358</th><td>Passed</td><td>Passed</td><td>Not tested</td></tr>
 <tr><th scope="row">Codex 0.180.0</th><td>Passed</td><td>Passed</td><td>Not tested</td></tr>
 </tbody>
 </table></div>
+<p class="hint">Known limits are on the <a href="${sitePath(base, 'docs/versions')}">Versions page</a>.</p>
 <p class="hint">Listed means the skill's format is supported. It is not the same as tested. <a href="${sitePath(base, 'docs')}">Host test details</a>.</p>
 </div>
 </section>
