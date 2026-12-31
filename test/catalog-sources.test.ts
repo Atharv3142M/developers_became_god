@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CATALOG_SOURCES_VERSION, licenseChanges, licenseProblem, MAX_PINS, noticesText, parseCuratedSources, type CuratedSource, type SourceEvidence } from '../scripts/catalog-sources.ts';
+import { CATALOG_SOURCES_VERSION, duplicateGroups, duplicatesText, licenseChanges, licenseProblem, MAX_PINS, noticesText, parseCuratedSources, type CuratedSource, type SourceEvidence } from '../scripts/catalog-sources.ts';
 import { checkSources, type CheckProvider } from '../scripts/check-sources.ts';
 import type { LicenseReport, SkillLicense } from '../src/scanner/license.ts';
 
@@ -92,4 +92,19 @@ test('checking sources reads ids, stars and the latest pin, and keeps a source i
   assert.equal(second.id, null, 'a failed source keeps its old entry');
   assert.equal(result.failures.length, 1);
   assert.match(result.failures[0], /^missing\/repo:/);
+});
+
+test('a skill whose declaration and texts disagree is not listed as clearly licensed', () => {
+  const texts = report([{ path: 'skills/a/LICENSE', kind: 'license', spdx: 'MIT', blobSha: 'x' } as never]);
+  assert.equal(licenseProblem(skill({ status: 'unrecognized' }), texts)?.includes('not listed as clearly licensed'), true);
+  assert.equal(licenseProblem(skill({ status: 'multiple', licenses: ['Apache-2.0', 'MIT'] }), texts)?.includes('"multiple"'), true);
+  assert.equal(licenseProblem(skill({ status: 'consistent' }), texts), null);
+});
+
+test('copies with the same digest form one group, and the main copy is the first in order', () => {
+  const groups = duplicateGroups([{ id: 'b:2', digest: 'x' }, { id: 'a:1', digest: 'x' }, { id: 'c:3', digest: 'y' }]);
+  assert.deepEqual(groups, [{ digest: 'x', main: 'a:1', copies: ['a:1', 'b:2'] }]);
+  const text = JSON.parse(duplicatesText(groups, 3));
+  assert.equal(text.distinct, 2);
+  assert.equal(text.skills, 3);
 });
