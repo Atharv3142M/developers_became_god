@@ -216,6 +216,14 @@ ${short && !change.at ? '' : html`<p class="quiet">${change.at ? day(change.at, 
   })}</ol>`;
 }
 
+/** How many recorded changes there are of each kind, from the snapshot. Only kinds that occur are shown. */
+function changeCounts(changes: CatalogChange[]): Markup {
+  const kinds = new Map<string, number>();
+  for (const change of changes) kinds.set(change.type, (kinds.get(change.type) ?? 0) + 1);
+  if (kinds.size === 0) return html``;
+  return html`<dl class="stat-strip">${[...kinds].map(([type, n]) => html`<div><dt>${CHANGE[type as keyof typeof CHANGE] ?? type}</dt><dd>${n}</dd></div>`)}</dl>`;
+}
+
 export function changes(site: Site): Page {
   const { catalog } = site.model;
   return {
@@ -224,6 +232,7 @@ export function changes(site: Site): Page {
     body: html`<div class="wide">
 <h1>Changes</h1>
 <p class="lead">What the catalog recorded, newest first. An update is held back when its place in the history can’t be proven or when it was read only partly.</p>
+${changeCounts(catalog.changes)}
 ${feed(site, catalog.changes)}
 </div>`,
   };
