@@ -222,6 +222,8 @@ main > .wide > h2 { margin-top: 2.5rem; }
 .skill-command { border-top: 1px solid var(--line); padding-top: 0.9rem; }
 .skill-command p { margin: 0 0 0.5rem; }
 .skill-about { margin-top: 0; }
+.skill-blocked { border-left: 4px solid var(--bad); padding: 0.6rem 0.9rem; margin: 0 0 1rem; color: var(--text); }
+.skill-clear { color: var(--quiet); margin: 0 0 1rem; }
 .detail-main .verdict h3 { margin-top: 0; }
 .detail-main .facts div, .report .facts div { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: 1rem; padding: 0.45rem 0; }
 .report { border: 1px solid var(--line); border-radius: 8px; padding: 1.1rem 1.25rem; margin-bottom: 1rem; }

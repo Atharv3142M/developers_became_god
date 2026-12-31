@@ -58,6 +58,7 @@ ${crumbs([[sitePath(base, 'explore'), 'Skills'], [sitePath(base, 'sources', sour
 <p class="skill-from">From <a href="${sitePath(base, 'sources', source.slug)}"><bdi>${source.alias}</bdi></a> at <code title="${skill.revision.commit}">${skill.revision.commit.slice(0, 10)}</code></p>
 <h1><bdi>${skill.name}</bdi></h1>
 <p class="skill-version">${refName(skill.revision)}, committed ${day(skill.revision.committedAt)}</p>
+${stopped ? html`<p class="skill-blocked" role="status"><strong>${headline}.</strong> ${nextStep(skill, open > 0, onlyScripts, removed)}</p>` : html`<p class="skill-clear"><strong>${headline}.</strong></p>`}
 <ul class="skill-status" aria-label="Status of this skill">
 <li><a href="#dependencies"><span>Dependencies</span> ${NEEDS[dependency.status].label}</a></li>
 <li><a href="#security"><span>Security</span> ${scan.label}</a></li>
@@ -272,6 +273,15 @@ ${shown.map(([from, to]) => {
     const rows = netBetween(skill, from, to);
     return html`<details><summary>${name(from)} to ${name(to)}</summary>${rows.length === 0 ? html`<p class="quiet">Nothing was added, changed or removed in files, dependencies, host features or scripts. The bytes may still differ.</p>` : html`<dl class="diff">${rows.map(([group, added, changed, removed]) => html`<div><dt>${group}</dt><dd>${[...added.map((path) => html`added <code>${below(skill, path)}</code>`), ...changed.map((path) => html`changed <code>${below(skill, path)}</code>`), ...removed.map((path) => html`removed <code>${below(skill, path)}</code>`)].map((item, i) => html`${i > 0 ? '; ' : ''}${item}`)}</dd></div>`)}</dl>`}</details>`;
   })}`;
+}
+
+/** The one thing to do next, for a skill that a plan can't install as it is. */
+function nextStep(skill: CatalogSkill, mentions: boolean, scripts: boolean, removed: boolean): string {
+  if (removed) return 'Choose another version or source, because this one no longer lists the skill.';
+  if (scripts) return 'Read the scripts, then set "allowPrivileged": true in your project’s dbg-skills.json.';
+  if (mentions) return 'Review the skills it mentions. A reviewed recipe records whether any is required.';
+  if (skill.dependency.blockers.length > 0) return 'Fix the blockers listed under Dependencies.';
+  return 'See the reasons under Overview.';
 }
 
 const below = (skill: CatalogSkill, path: string) => (skill.path !== '' && path.startsWith(`${skill.path}/`) ? path.slice(skill.path.length + 1) : path);
