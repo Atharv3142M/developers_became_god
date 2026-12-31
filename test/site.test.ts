@@ -406,5 +406,8 @@ test('the distinct count is shown only when duplicates.json belongs to the snaps
   assert.equal(readDistinct(file({ skills: catalog.skills.length + 1 }), catalog), null, 'a file from another snapshot');
   assert.equal(readDistinct(file({ distinct: catalog.skills.length }), catalog), null, 'a wrong distinct count');
   assert.equal(readDistinct(file({ groups: [{ digest: 'sha256:0', main: 'github:1:missing', copies: ['github:1:missing'] }] }), catalog), null, 'an unknown skill');
-  assert.deepEqual(readDistinct(file({}), catalog), { listed: catalog.skills.length, distinct: catalog.skills.length - 1, groups: 1 });
+  const distinct = readDistinct(file({}), catalog);
+  assert.deepEqual(distinct && { listed: distinct.listed, distinct: distinct.distinct, groups: distinct.groups }, { listed: catalog.skills.length, distinct: catalog.skills.length - 1, groups: 1 });
+  assert.equal(distinct?.copies.get(first.id), 1, 'the main copy lists one other location');
+  assert.equal(distinct?.copies.get(second.id), -1, 'the other copy is hidden');
 });

@@ -41,7 +41,7 @@ export function skillRow(row, base, { stars = false } = {}) {
   const removed = row.states.includes('removed-upstream');
   const stale = row.states.includes('stale');
   const partly = row.states.includes('read-partly');
-  const notes = [removed && 'Removed upstream', stale && 'Check overdue', partly && 'Read partly', row.states.includes('reviewed') && 'Reviewed by a person'].filter(Boolean);
+  const notes = [removed && 'Removed upstream', stale && 'Check overdue', partly && 'Read partly', row.states.includes('reviewed') && 'Reviewed by a person', row.copy > 0 && count(row.copy, 'other location', 'other locations')].filter(Boolean);
   const tone = row.needs === 'blocked' ? ' skill--blocked' : stopped ? ' skill--held' : '';
   // The mark is a letter, not only a colour, so the status reads without colour.
   const mark = row.needs === 'blocked' ? html`<span class="mark-status" aria-hidden="true">×</span>` : stopped ? html`<span class="mark-status" aria-hidden="true">!</span>` : '';

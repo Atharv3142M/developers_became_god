@@ -253,7 +253,7 @@ export function evidenceOf(skill: CatalogSkill): number {
   ].filter(Boolean).length;
 }
 
-export function buildModel(catalog: Catalog): Model {
+export function buildModel(catalog: Catalog, copies: ReadonlyMap<string, number> = new Map()): Model {
   const sources = new Map(catalog.sources.map((source) => [source.id, source]));
   const skills = new Map(catalog.skills.map((skill) => [skill.id, skill]));
   const packs = new Map(catalog.packs.map((pack) => [pack.id, pack]));
@@ -294,7 +294,7 @@ export function buildModel(catalog: Catalog): Model {
     return [
       skill.slug, skill.name, shorten(skill.description), sourceAt.get(skill.source) as number, skill.topics.map((name) => topicAt.get(name) as number),
       skill.pack === null ? -1 : packAt.get(skill.pack) ?? -1, needs.indexOf(skill.dependency.status), skill.dependency.requires.length, skill.dependency.unresolved.length,
-      licenseKey(skill.license), hostValues(skill.hosts), states.map((state) => STATES.indexOf(state)), scanKey(skill, catalog), latest.get(skill.id) ?? 0, evidenceOf(skill), skill.revision.commit.slice(0, 7),
+      licenseKey(skill.license), hostValues(skill.hosts), states.map((state) => STATES.indexOf(state)), scanKey(skill, catalog), latest.get(skill.id) ?? 0, evidenceOf(skill), skill.revision.commit.slice(0, 7), copies.get(skill.id) ?? 0,
     ];
   });
   const rows = decode({ ...meta, chunks: [] }, index);
@@ -327,6 +327,8 @@ export interface Distinct {
   listed: number;
   distinct: number;
   groups: number;
+  /** Per skill id: the number of other copies for a main copy, -1 for a copy that is hidden. */
+  copies: Map<string, number>;
 }
 
 /**
@@ -348,6 +350,7 @@ export function readDistinct(text: string | null, catalog: Catalog): Distinct | 
   const listed = catalog.skills.length;
   const ids = new Set(catalog.skills.map((skill) => skill.id));
   const seen = new Set<string>();
+  const copyOf = new Map<string, number>();
   let copies = 0;
   for (const group of file.groups as Array<{ main?: unknown; copies?: unknown }>) {
     if (!Array.isArray(group.copies) || typeof group.main !== 'string') return null;
@@ -356,10 +359,11 @@ export function readDistinct(text: string | null, catalog: Catalog): Distinct | 
       if (typeof id !== 'string' || !ids.has(id) || seen.has(id)) return null;
       seen.add(id);
       copies += 1;
+      copyOf.set(id, id === group.main ? group.copies.length - 1 : -1);
     }
   }
   const groups = file.groups.length;
   const distinct = listed - (copies - groups);
   if (file.skills !== listed || file.distinct !== distinct) return null;
-  return { listed, distinct, groups };
+  return { listed, distinct, groups, copies: copyOf };
 }

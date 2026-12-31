@@ -5,7 +5,7 @@
 import { freshnessAt } from './freshness.js';
 import { FRESHNESS, HOSTS, licenseLabel, NEEDS, REVIEW, SCAN, COVERAGE, VERSION } from './words.js';
 
-export const INDEX_VERSION = 2;
+export const INDEX_VERSION = 3;
 export const PAGE_SIZE = 40;
 const MAX_QUERY = 200;
 const SUFFIXES = ['ing', 'ers', 'er', 'ed', 'es', 's'];
@@ -61,20 +61,22 @@ export function decode(meta, rows, now = Date.now()) {
   // A name used twice in one source (two folders, one skill each) is marked, so both rows can say where they are.
   const named = new Map();
   for (const [, name, , source] of rows) named.set(`${source}|${name}`, (named.get(`${source}|${name}`) ?? 0) + 1);
-  return rows.map(([slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, states, scan, changed, evidence, commit]) => {
+  return rows.map(([slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, states, scan, changed, evidence, commit, copy = 0]) => {
     const checked = freshnessAt(meta.sources[source][3] ?? null, now);
     const shown = checked === 'stale' ? 'stale' : checked === 'unknown' ? 'check-unknown' : null;
     const names = states.map((at) => STATES[at]).filter((state) => !BUILD_FRESHNESS.includes(state));
-    return decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, ambiguous: (named.get(`${source}|${name}`) ?? 0) > 1 }, shown ? [...names, shown] : names);
+    return decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, copy, ambiguous: (named.get(`${source}|${name}`) ?? 0) > 1 }, shown ? [...names, shown] : names);
   });
 }
 
-function decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, ambiguous }, states) {
+function decodeRow(meta, { slug, name, description, source, topics, pack, needs, requires, unresolved, license, hosts, scan, changed, evidence, commit, copy, ambiguous }, states) {
   return {
     slug,
     name,
     description,
     ambiguous,
+    /** Other locations of the same skill: a count, or -1 when this row is one of the copies. */
+    copy,
     source: { slug: meta.sources[source][0], alias: meta.sources[source][1], stars: meta.sources[source][2], checkedAt: meta.sources[source][3] ?? null },
     topics: topics.map((at) => meta.topics[at]),
     pack: pack < 0 ? null : meta.packs[pack],
@@ -196,6 +198,7 @@ export function suggest(rows, query, { skills = 6, topics = 4 } = {}) {
   const wanted = terms(query.slice(0, MAX_QUERY));
   if (wanted.length === 0) return { skills: [], topics: [] };
   const best = rows
+    .filter((row) => row.copy >= 0)
     .map((row) => ({ row, points: score(row, wanted) }))
     .filter((item) => item.points > 0)
     .sort((a, b) => b.points - a.points || byName(a.row, b.row));
@@ -218,6 +221,8 @@ export function search(rows, state, size = PAGE_SIZE) {
   const counts = FACETS.map(() => new Map());
   const matched = [];
   for (const row of hopeless ? [] : rows) {
+    // A copy of a skill that another row shows is not listed.
+    if (row.copy < 0) continue;
     const points = wanted.length === 0 ? 1 : score(row, wanted);
     if (points === 0) continue;
     // A facet's numbers ignore its own choice, so they show what else is there.

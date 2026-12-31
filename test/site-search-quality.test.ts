@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildModel, readCatalog } from '../site/model.ts';
+import { buildModel, readCatalog, readDistinct } from '../site/model.ts';
 import { parseState, search, suggest } from '../site/client/search.js';
 import { syntheticCatalog } from './fixtures/site/synthetic.ts';
 
@@ -27,7 +27,11 @@ const real = fileURLToPath(new URL('../catalog/catalog.json', import.meta.url));
 const present = existsSync(real);
 
 test('the real snapshot: the expected skill is first, typos still find it, and nonsense finds nothing', { skip: present ? false : 'no snapshot in this branch yet' }, () => {
-  const { rows } = buildModel(readCatalog(readFileSync(real, 'utf8')));
+  const catalog = readCatalog(readFileSync(real, 'utf8'));
+  const duplicates = fileURLToPath(new URL('../catalog/duplicates.json', import.meta.url));
+  const distinct = readDistinct(existsSync(duplicates) ? readFileSync(duplicates, 'utf8') : null, catalog);
+  const { rows } = buildModel(catalog, distinct?.copies);
+  if (distinct) assert.equal(rows.filter((row) => row.copy >= 0).length, distinct.distinct, 'one result per copy group');
   const top = (q: string, n = 1) => find(rows, q).items.slice(0, n).map((row) => row.name);
   assert.equal(top('tdd')[0], 'tdd');
   assert.equal(top('vercel')[0], 'vercel-deploy');
