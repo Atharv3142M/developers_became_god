@@ -205,7 +205,14 @@ test('a live owner that is blocked, with a fresh heartbeat, keeps its lock again
   const log: unknown[] = [];
   const state = async (label: string, token: string) => {
     const lockToken = (JSON.parse(await readFile(path, 'utf8')) as { token: string }).token;
-    const beat = Number(await readFile(`${path}.heartbeat`, 'utf8'));
+    // The owner rewrites the heartbeat every 100 ms, so a read can catch it empty mid-write.
+    // Read again until it holds a timestamp; an empty read must never look like an old beat.
+    let beat = Number.NaN;
+    for (let attempt = 0; attempt < 50 && !(beat > 0); attempt += 1) {
+      beat = Number(await readFile(`${path}.heartbeat`, 'utf8'));
+      if (!(beat > 0)) await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    assert.ok(beat > 0, `${label}: the heartbeat never held a timestamp`);
     return {
       label,
       at: Date.now(),
