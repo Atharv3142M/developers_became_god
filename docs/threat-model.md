@@ -33,7 +33,7 @@ Trusted: the user's own account and machine, Node.js, GitHub's API, and TLS. If 
 | Attack | Defence | Left open |
 | --- | --- | --- |
 | A skill tells the agent to do harm | Passport checks point at suspicious lines. Scripts, hooks and pre-approved tools block an install unless the project allows them. | **The main risk.** Plain instructions can be harmful, and the checks are easy to avoid. Read a skill before use. |
-| Code runs during a scan or install | Nothing from upstream is run, imported or rendered. A test checks that the scanner starts no processes. | |
+| Code runs during a scan or install | Nothing from upstream is run, imported or rendered. A test checks that only the optional SkillSpector provider can start a program. | SkillSpector runs with the user's rights, outside a sandbox. |
 | A path writes outside the skill folders | Unsafe paths, links, submodules and case clashes are refused, at the scan and again before writing. | Another program of the same user could swap a folder between check and write. |
 | A name or text looks like something else | Install paths with invisible or text-reversing characters are refused. Project commands and passports print such characters as codes. | Look-alike letters from other alphabets. JSON output keeps names as written. |
 | A tag moves to other code | The lock pins a commit and file hashes. A moved tag blocks an update. | |
