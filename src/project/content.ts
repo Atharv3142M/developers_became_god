@@ -57,6 +57,14 @@ export async function lockedBytes(file: LockFileEntry, source: LockSource, cache
   return bytes;
 }
 
+/**
+ * Equal for two paths that some supported disk treats as one: macOS and Windows
+ * ignore case, and macOS also ignores how an accent is encoded.
+ */
+export function foldPath(path: string): string {
+  return path.normalize('NFD').toUpperCase().toLowerCase().normalize('NFC');
+}
+
 /** Characters that can make a name look like another one, such as a script like an image. */
 const DECEPTIVE = /[\u0080-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\u{e0000}-\u{e0fff}]/u;
 

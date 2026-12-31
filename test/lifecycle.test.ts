@@ -6,8 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { ContentStore } from '../src/project/content.ts';
+import { readLock, validateLock } from '../src/project/lock.ts';
 import { planChange, type Change } from '../src/project/plan.ts';
 import { applyPlan } from '../src/project/transaction.ts';
+import type { ProjectLock } from '../src/project/types.ts';
 import { FixtureProvider, textBytes } from '../src/providers/fixture.ts';
 
 const REPO = 'fixture/attacks';
@@ -44,5 +46,21 @@ test('two first changes at once: one wins, the other is told that the project is
     assert.equal(codes.filter((code) => code === 'conflict').length, 3, codes.join());
     assert.equal(await readFile(join(root, '.claude/skills/a/SKILL.md'), 'utf8'), skill('a'));
     assert.ok(!(await readdir(join(root, '.dbg-skills'))).some((name) => name.startsWith('apply.lock')));
+  }
+});
+
+test('names that one disk keeps apart and another merges are refused', async () => {
+  const composed = 'caf\u00e9.md';
+  const pairs = [[composed, composed.normalize('NFD')], ['stra\u00dfe.md', 'STRASSE.md'], ['\u017fide.md', 'side.md']];
+  for (const [one, two] of pairs) {
+    const { context, add, install, root } = await setup({ 'skills/a/SKILL.md': skill('a'), [`skills/a/${one}`]: 'one', [`skills/a/${two}`]: 'two', 'skills/b/SKILL.md': skill('b'), 'skills/b/x.md': 'x', 'skills/b/y.md': 'y' });
+    assert.deepEqual((await planChange(context, add('a'))).blockers.map((item) => item.code), ['path-clash']);
+    // The same pair in a lock from someone else.
+    await install(add('b'));
+    const lock = structuredClone((await readLock(root)).lock) as ProjectLock;
+    lock.files[1].path = `b/${one}`;
+    validateLock(lock);
+    lock.files[2].path = `b/${two}`;
+    assert.throws(() => validateLock(lock), { code: 'invalid-input' });
   }
 });
