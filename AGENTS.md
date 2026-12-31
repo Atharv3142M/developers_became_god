@@ -7,7 +7,7 @@ DBG is a commit-pinned scanner for coding-agent skills. A local registry and a p
 ```sh
 npm ci              # dev dependencies: typescript and @types/node
 npm run check       # before every push: type check and the tests the change can affect (about 5-25 s)
-npm run check:full  # the Linux checks CI runs, offline (about 50 s); before merging
+npm run check:full  # Linux CI checks, offline (about 50 s). Not included: Windows, macOS, Node.js 22.18/24/26 matrix, verify-action job; CI runs those
 npm test            # every offline test
 npm run typecheck
 npm run package     # plugin ZIPs in dist/
