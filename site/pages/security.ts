@@ -30,7 +30,7 @@ ${table(['Scanner', ...Object.values(PROVIDER_STATE).map((state) => state.label)
       const own = reports.filter((item) => item.report.provider === provider).map((item) => item.report);
       return [PROVIDERS[provider], ...Object.keys(PROVIDER_STATE).map((state) => own.filter((report) => report.state === state).length), ...SEVERITIES.map((severity) => own.reduce((sum, report) => sum + report.counts[severity], 0))];
     }), 'Reports and findings by scanner')}`}
-${flagged.length > 0 ? html`<h3>Skills with something to look at</h3><p class="quiet">${flagged.length > LIST_LIMIT ? `Showing ${LIST_LIMIT} of ${flagged.length}. ` : ''}The scan results of each skill are on its page.</p>${table(['Skill', 'Source', 'State'], flagged.slice(0, LIST_LIMIT).map((skill) => [html`${skillLink(site, skill.id, skill.name)}`, sourceLink(site, sourceOf(site, skill)), SCAN[keys.get(skill.id) as ScanKey].label]), 'Skills with something to look at')}` : ''}
+${flagged.length > 0 ? html`<h3>Skills with something to look at</h3><p class="quiet">${flagged.length > LIST_LIMIT ? `Showing ${LIST_LIMIT} of ${flagged.length}. ` : ''}The scan results of each skill are on its page.</p>${table(['Skill', 'Source', 'State'], flagged.slice(0, LIST_LIMIT).map((skill) => [html`${skillLink(site, skill.id, skill.name)}`, sourceLink(site, sourceOf(site, skill)), SCAN[keys.get(skill.id) as ScanKey].label]), 'Skills with something to look at')}${flagged.length > LIST_LIMIT ? html`<p><a href="${sitePath(site.base, 'explore')}">See all ${flagged.length} in Explore</a>.</p>` : ''}` : ''}
 </section>
 <section><h2>Review, freshness and dependency risks</h2>
 ${table(['Evidence', 'Skills', 'What it means'], [
@@ -74,7 +74,7 @@ function dependencyRisks(site: Site): Markup {
   const risky = site.model.catalog.skills.filter((skill) => skill.dependency.status === 'blocked' || skill.dependency.status === 'needs-review');
   if (risky.length === 0) return html`<p class="quiet">No skill in this snapshot has an unanswered dependency question.</p>`;
   const shown = risky.slice(0, LIST_LIMIT);
-  return html`<h3 id="dependency-risks">Dependency risks</h3><p class="quiet">${shown.length < risky.length ? `Showing ${shown.length} of ${risky.length}. ` : ''}Each skill page lists its own mentions.</p>${table(['Skill', 'State', 'Open mentions', 'Blockers'], shown.map((skill) => [
+  return html`<h3 id="dependency-risks">Dependency risks</h3><p class="quiet">${shown.length < risky.length ? `Showing ${shown.length} of ${risky.length}. ` : ''}Each skill page lists its own mentions.</p>${risky.length > shown.length ? html`<p><a href="${sitePath(site.base, 'explore')}">See all ${risky.length} in Explore</a>.</p>` : ''}${table(['Skill', 'State', 'Open mentions', 'Blockers'], shown.map((skill) => [
     skillLink(site, skill.id, skill.name),
     NEEDS[skill.dependency.status].label,
     String(skill.dependency.unresolved.length),

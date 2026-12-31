@@ -71,6 +71,14 @@ ${plan === null || inspect === null ? html`<p class="note">This name has charact
 <p class="skill-links">${outside(skill.sourceUrl, 'Read the skill on GitHub')} <a href="${sitePath(base, 'compare')}?${new URLSearchParams({ a: skill.slug })}">Compare with another skill</a></p>
 </header>
 <nav class="skill-sections" aria-label="Sections of this skill"><ul>${SECTIONS.map(([id, label]) => html`<li><a href="#${id}">${label}</a></li>`)}</ul></nav>
+<section class="check-first" aria-labelledby="check-first-title">
+<h2 id="check-first-title">What to check first</h2>
+<ol class="plain">
+<li>${headline}.${stopped ? html` ${nextStep(skill, open > 0, onlyScripts, removed)}` : ''}</li>
+<li><a href="#security">Security</a>: ${scan.label}.</li>
+<li><a href="#versions">Versions</a>: ${VERSION[skill.versionState].label}.</li>
+</ol>
+</section>
 <div class="detail">
 <div class="detail-main">
 <section id="overview" aria-labelledby="overview-title">
