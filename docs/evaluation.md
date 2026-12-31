@@ -72,6 +72,8 @@ The same numbers, one ranking at a time:
 - With the larger catalog, every ranking is worse than on the 42-skill sets. The current limits fall from 62% to 48%.
 - The candidate fails the 10% limit on no-fit tasks, so it is not used. The current limits stay.
 - **The 70% goal is not met on the 597-skill catalog, with or without safe abstention.**
+- For 1.0.0, `recommend` is experimental. Its numbers in the release notes are 48% right first on this catalog, with 2 of 30 no-fit answers. Atharv or the lead may change that status.
+- The next step is a labelled tuning set on the 597 skills, kept separate from every held-out set. Misses will be sorted by cause (near-duplicate skills, missing synonyms, weak descriptions, wrong technology), and any request where several skills fit equally well will list all of them as right answers. Then one new frozen set is measured. This may land after 1.0.0.
 - This set is spent, like the others.
 
 ### How the rankings work
