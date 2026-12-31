@@ -3,7 +3,9 @@
 // and provider. Reports keep upstream excerpts, so they stay out of git: the
 // catalog build reads them with --security, and only the public form ships.
 //
-//   node scripts/scan-security-catalog.ts [--sources <file>] [--cache <folder>] [--output <folder>] [--skillspector] [--advisories <folder>]
+//   node scripts/scan-security-catalog.ts [--sources <file>] [--cache <folder>] [--output <folder>] [--skillspector] [--advisories <folder>] [--public <file>]
+//
+// --public writes the excerpt-free file that the site build reads (catalog/security.json).
 //
 // A report is reused only when its closure digest and provider version and
 // configuration match what this run would produce. Anything else is scanned again.
@@ -20,8 +22,9 @@ import { NATIVE_PROVIDER, nativeProvider } from '../src/security/native.ts';
 import { POLICY_VERSION } from '../src/security/policy.ts';
 import type { SecurityProvider } from '../src/security/provider.ts';
 import { makeSecurityReport } from '../src/security/report.ts';
-import { findSkillSpector, skillSpectorProvider, skillSpectorVersion } from '../src/security/skillspector.ts';
+import { advisoryDigest, findSkillSpector, scanTargets, skillSpectorConfig, skillSpectorProvider, skillSpectorVersion } from '../src/security/skillspector.ts';
 import type { SecurityReport } from '../src/security/types.ts';
+import { publicSecurityFile } from '../src/catalog/security.ts';
 import { parseCuratedSources, type CuratedSources } from './catalog-sources.ts';
 import { GitProvider } from './git-provider.ts';
 
@@ -33,7 +36,29 @@ interface Options {
   output: string;
   skillspector: boolean;
   advisories?: string;
+  /** The longest time one skill may take, in milliseconds, across all providers. */
+  skillTimeoutMs: number;
   log: (line: string) => void;
+}
+
+export interface Unfinished {
+  skill: string;
+  repository: string;
+  reason: 'scan did not finish';
+}
+
+/** Gives the work at most `ms`. The work is abandoned, not stopped, when the time runs out. */
+async function withLimit<T>(work: Promise<T>, ms: number): Promise<T | null> {
+  work.catch(() => undefined);
+  let timer: NodeJS.Timeout | undefined;
+  const limit = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  try {
+    return await Promise.race([work, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export interface ScanCounts {
@@ -71,6 +96,7 @@ export function matches(report: SecurityReport, identity: Identity): boolean {
     report.provider.name === identity.name &&
     report.provider.version === identity.version &&
     (identity.config === undefined || report.provider.config === identity.config) &&
+    (identity.advisories === undefined || (report.advisories.snapshot?.digest ?? null) === identity.advisories) &&
     report.policy.version === POLICY_VERSION &&
     report.subject.closureDigest !== null
   );
@@ -80,20 +106,69 @@ export interface Identity {
   name: string;
   version: string | null;
   config?: string;
+  /** The advisory snapshot digest this provider would use, or null for none. */
+  advisories?: string | null;
 }
 
-export async function scanCatalogSecurity(options: Options): Promise<ScanCounts> {
+
+interface SkillResult {
+  refused: boolean;
+  scanned: number;
+  reused: number;
+  reports: SecurityReport[];
+}
+
+/** One skill with every provider. A refused closure has no reports and is not scanned. */
+async function scanSkill(
+  git: GitProvider,
+  repository: string,
+  ref: string,
+  skill: string,
+  providers: { provider: SecurityProvider; identity: (closure: Closure) => Identity }[],
+  stored: Map<string, SecurityReport>,
+  output: string,
+): Promise<SkillResult> {
+  const result: SkillResult = { refused: false, scanned: 0, reused: 0, reports: [] };
+  const closure: Closure = await selectClosure({ provider: git, repository, ref, skill });
+  if (closure.subject.closureDigest === null) return { ...result, refused: true };
+  for (const { provider, identity: identityOf } of providers) {
+    const identity = identityOf(closure);
+    const name = `${identity.name}-${closure.subject.closureDigest}.json`;
+    const previous = stored.get(name);
+    if (previous && matches(previous, identity)) {
+      result.reused += 1;
+      result.reports.push(previous);
+      continue;
+    }
+    const report = await makeSecurityReport({ closure, provider, exceptions: [] });
+    await writeFile(join(output, fileName(report)), `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+    result.scanned += 1;
+    result.reports.push(report);
+  }
+  return result;
+}
+
+export async function scanCatalogSecurity(options: Options): Promise<{ counts: ScanCounts; reports: SecurityReport[]; unfinished: Unfinished[] }> {
   await mkdir(options.output, { recursive: true });
   const stored = await existing(options.output);
-  const providers: { provider: SecurityProvider; identity: Identity }[] = [{ provider: nativeProvider, identity: { name: NATIVE_PROVIDER.name, version: NATIVE_PROVIDER.version, config: NATIVE_PROVIDER.config } }];
+  const providers: { provider: SecurityProvider; identity: (closure: Closure) => Identity }[] = [
+    { provider: nativeProvider, identity: () => ({ name: NATIVE_PROVIDER.name, version: NATIVE_PROVIDER.version, config: NATIVE_PROVIDER.config }) },
+  ];
   if (options.skillspector) {
     const command = await findSkillSpector();
     if (command === null) throw new Error('SkillSpector was not found. Set DBG_SKILLSPECTOR to its full path, or leave out --skillspector.');
     const version = await skillSpectorVersion([command]);
     if (version === null) throw new Error(`${command} did not report a version.`);
-    providers.push({ provider: skillSpectorProvider({ command: [command], advisories: options.advisories, cache: defaultAnalysisCache() }), identity: { name: 'skillspector', version } });
+    const advisories = options.advisories === undefined ? null : await advisoryDigest(options.advisories);
+    // The settings depend on the files a scan targets, so they are worked out per skill.
+    providers.push({
+      provider: skillSpectorProvider({ command: [command], advisories: options.advisories, cache: defaultAnalysisCache() }),
+      identity: (closure) => ({ name: 'skillspector', version, advisories, config: skillSpectorConfig(scanTargets(closure)) }),
+    });
   }
   const counts: ScanCounts = { skills: 0, scanned: 0, reused: 0, refused: 0 };
+  const reports: SecurityReport[] = [];
+  const unfinished: Unfinished[] = [];
   for (const source of options.list.sources) {
     if (source.id === null) {
       options.log(`${source.repository}: no GitHub id recorded yet, skipped`);
@@ -112,27 +187,22 @@ export async function scanCatalogSecurity(options: Options): Promise<ScanCounts>
       const skills = scan.modules.filter((module) => module.status === 'indexed' && module.digest !== null);
       for (const skill of skills) {
         counts.skills += 1;
-        const closure: Closure = await selectClosure({ provider: git, repository: source.repository, ref: pin.ref, skill: skill.id });
-        if (closure.subject.closureDigest === null) {
-          counts.refused += 1;
+        options.log(`start ${skill.id}`);
+        const done = await withLimit(scanSkill(git, source.repository, pin.ref, skill.id, providers, stored, options.output), options.skillTimeoutMs);
+        if (done === null) {
+          unfinished.push({ skill: skill.id, repository: source.repository, reason: 'scan did not finish' });
+          options.log(`did not finish ${skill.id} within ${options.skillTimeoutMs} ms`);
           continue;
         }
-        for (const { provider, identity } of providers) {
-          const name = `${identity.name}-${closure.subject.closureDigest}.json`;
-          const previous = stored.get(name);
-          if (previous && matches(previous, identity)) {
-            counts.reused += 1;
-            continue;
-          }
-          const report = await makeSecurityReport({ closure, provider, exceptions: [] });
-          await writeFile(join(options.output, fileName(report)), `${JSON.stringify(report, null, 2)}\n`, 'utf8');
-          counts.scanned += 1;
-        }
+        counts.scanned += done.scanned;
+        counts.reused += done.reused;
+        if (done.refused) counts.refused += 1;
+        reports.push(...done.reports);
       }
       options.log(`${source.repository} ${scan.revision.commit.slice(0, 7)}: ${skills.length} skills`);
     }
   }
-  return counts;
+  return { counts, reports, unfinished };
 }
 
 async function main(): Promise<number> {
@@ -143,20 +213,45 @@ async function main(): Promise<number> {
       output: { type: 'string' },
       skillspector: { type: 'boolean' },
       advisories: { type: 'string' },
+      public: { type: 'string' },
+      snapshot: { type: 'string' },
+      'skill-timeout': { type: 'string' },
     },
   });
   const list = parseCuratedSources(JSON.parse(await readFile(resolve(values.sources ?? join(ROOT, 'catalog', 'sources.json')), 'utf8')));
+  const timeoutSeconds = values['skill-timeout'] === undefined ? 120 : Number(values['skill-timeout']);
+  if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0) throw new Error('--skill-timeout must be a number of seconds above zero.');
   const work = await mkdtemp(join(tmpdir(), 'dbg-security-'));
   try {
-    const counts = await scanCatalogSecurity({
+    const output = resolve(values.output ?? join(ROOT, 'dist', 'security-reports'));
+    const { counts, reports, unfinished } = await scanCatalogSecurity({
       list,
       cache: resolve(values.cache ?? join(work, 'git')),
-      output: resolve(values.output ?? join(ROOT, 'dist', 'security-reports')),
+      output,
       skillspector: values.skillspector ?? false,
       advisories: values.advisories,
+      skillTimeoutMs: timeoutSeconds * 1000,
       log: (line) => console.log(line),
     });
-    console.log(JSON.stringify(counts));
+    await writeFile(join(output, 'unfinished.json'), `${JSON.stringify({ schemaVersion: 'dbg.security-unfinished/v1', skills: unfinished }, null, 2)}\n`, 'utf8');
+    console.log(JSON.stringify({ ...counts, unfinished: unfinished.length }));
+    if (values.public) {
+      const snapshot = values.snapshot ? JSON.parse(await readFile(resolve(values.snapshot), 'utf8')) : null;
+      const key = (digest: string | null, closure: string | null) => `${digest}\0${closure}`;
+      const listed = (snapshot?.skills ?? []) as Array<{ digest: string | null; closureDigest: string | null }>;
+      const allowed = new Set(listed.map((item) => key(item.digest, item.closureDigest)));
+      const inSnapshot = snapshot === null ? reports : reports.filter((report) => allowed.has(key(report.subject.skillDigest, report.subject.closureDigest)));
+      const file = publicSecurityFile(inSnapshot);
+      const covered = new Set(file.entries.map((entry) => key(entry.digest, entry.closureDigest)));
+      const coverage = {
+        listed: snapshot === null ? null : listed.length,
+        withEvidence: snapshot === null ? null : listed.filter((item) => covered.has(key(item.digest, item.closureDigest))).length,
+        excludedFromPublic: reports.length - inSnapshot.length,
+        unfinished: unfinished.map((item) => item.skill),
+      };
+      await writeFile(resolve(values.public), `${JSON.stringify({ ...file, coverage }, null, 2)}\n`, 'utf8');
+      console.log(`Wrote the public security file: ${resolve(values.public)}`);
+    }
     return 0;
   } finally {
     await rm(work, { recursive: true, force: true });
@@ -165,7 +260,7 @@ async function main(): Promise<number> {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main().then((code) => {
-    process.exitCode = code;
+    process.exit(code);
   }, (error: unknown) => {
     console.error(error instanceof Error ? error.message : 'The security scan failed.');
     process.exitCode = 1;

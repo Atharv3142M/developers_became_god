@@ -149,10 +149,13 @@ Why it works this way is in [decision 5](adr/0005-external-skill-scanner.md).
 ```sh
 node scripts/scan-security-catalog.ts
 DBG_SKILLSPECTOR=/path/to/skillspector node scripts/scan-security-catalog.ts --skillspector --advisories /path/to/osv
-node scripts/build-catalog.ts --security dist/security-reports --output dist/catalog.json
+node scripts/scan-security-catalog.ts --public catalog/security.json
+node scripts/scan-catalog.ts
 ```
 
-A stored report is reused only when its closure digest, provider version, provider settings and policy version all match the run. Anything else is scanned again. For SkillSpector the advisory snapshot is not part of the match yet. If you change `--advisories`, delete the SkillSpector reports first.
+`catalog/security.json` (schema `dbg.catalog-security/v1`) is the file that is committed and read by the site build. It holds, for each skill digest and closure digest pair, the newest report of each provider in the public form: no excerpts. `scan-catalog.ts` attaches it to the committed `catalog.json`, and `build-catalog.ts --security-public` does the same for a demo or a local registry. The site build in GitHub Actions only reads that file, so it needs no Python and no scanner. A skill whose digests are not in the file shows not scanned.
+
+A stored report is reused only when its closure digest, provider version, provider settings and policy version all match the run. For SkillSpector it also must have used the same advisory snapshot (the digest of its `PyPI/all.zip` and `npm/all.zip` files). Anything else is scanned again.
 
 Sources without a recorded GitHub id are skipped and named in the output, because the scan needs the id that `scripts/check-sources.ts` records.
 
@@ -165,7 +168,7 @@ Scan states the catalog shows:
 | completed scan | The report is `complete`. Its decision still applies. |
 | needs review | Policy found high or medium findings, or an unknown severity result. |
 | blocked | Policy found a critical finding. A later review does not lift it in this catalog. |
-| stale evidence | `expiresAt` has passed. Reports expire 30 days after they finish. |
+| stale evidence | `expiresAt` has passed. Reports expire 30 days after they finish. The page works this out from `expiresAt` at view time. |
 | reviewed | A person recorded a review of this digest. The review is shown beside the scan, not in place of it. |
 
 `no-blocking-findings` is not an approval. A skill with no findings is still not guaranteed safe.

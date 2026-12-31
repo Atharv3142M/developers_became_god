@@ -58,7 +58,7 @@ export function securityFor(skill: Pick<CatalogSkill, 'digest' | 'closureDigest'
   return [...newest.values()].sort((a, b) => compareStrings(a.provider.name, b.provider.name)).map(publicForm);
 }
 
-function publicForm(report: SecurityReport): CatalogSecurity {
+export function publicForm(report: SecurityReport): CatalogSecurity {
   const counts = Object.fromEntries(SEVERITIES.map((name) => [name, report.findings.filter((item) => item.severity === name).length])) as Record<Severity, number>;
   const findings = [...report.findings].sort((a, b) =>
     SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || compareStrings(a.path ?? '', b.path ?? '') || (a.line ?? 0) - (b.line ?? 0) || compareStrings(a.rule, b.rule) || compareStrings(a.message, b.message));
@@ -84,4 +84,47 @@ function publicForm(report: SecurityReport): CatalogSecurity {
     analyzedAt: new Date(report.time.finishedAt).toISOString(),
     expiresAt: report.time.expiresAt === null ? null : new Date(report.time.expiresAt).toISOString(),
   };
+}
+
+export const PUBLIC_SECURITY_SCHEMA = 'dbg.catalog-security/v1';
+
+/** One skill version's public scan evidence, keyed by its digests only. */
+export interface PublicSecurityEntry {
+  digest: string;
+  closureDigest: string;
+  security: CatalogSecurity[];
+}
+
+/**
+ * The excerpt-free file that the site build reads. It keeps only the newest
+ * report of each provider for each skill digest and closure digest pair.
+ */
+export function publicSecurityFile(reports: readonly SecurityReport[]): { schemaVersion: string; entries: PublicSecurityEntry[] } {
+  const pairs = new Map<string, { digest: string; closureDigest: string }>();
+  for (const report of reports) {
+    const { skillDigest, closureDigest } = report.subject;
+    if (skillDigest !== null && closureDigest !== null) pairs.set(`${skillDigest}\0${closureDigest}`, { digest: skillDigest, closureDigest });
+  }
+  const entries = [...pairs.values()]
+    .map(({ digest, closureDigest }) => ({ digest, closureDigest, security: securityFor({ digest, closureDigest }, reports) }))
+    .filter((entry) => entry.security.length > 0)
+    .sort((a, b) => compareStrings(a.digest, b.digest) || compareStrings(a.closureDigest, b.closureDigest));
+  return { schemaVersion: PUBLIC_SECURITY_SCHEMA, entries };
+}
+
+/**
+ * Puts the public evidence on each skill whose digests match an entry, and
+ * recounts the skills with a complete scan. Entries for other versions are ignored.
+ */
+export function attachSecurity<T extends { skills: Array<Pick<CatalogSkill, 'digest' | 'closureDigest' | 'security'>>; counts: { securityComplete: number } }>(catalog: T, file: unknown): T {
+  const value = file as { schemaVersion?: unknown; entries?: unknown };
+  if (value?.schemaVersion !== PUBLIC_SECURITY_SCHEMA || !Array.isArray(value.entries)) throw new ScanError('invalid-input', `The security file is not a ${PUBLIC_SECURITY_SCHEMA} document.`);
+  const byKey = new Map<string, CatalogSecurity[]>();
+  for (const entry of value.entries as PublicSecurityEntry[]) byKey.set(`${entry.digest}\0${entry.closureDigest}`, entry.security);
+  for (const skill of catalog.skills) {
+    if (skill.digest === null || skill.closureDigest === null) continue;
+    skill.security = byKey.get(`${skill.digest}\0${skill.closureDigest}`) ?? [];
+  }
+  catalog.counts.securityComplete = catalog.skills.filter((skill) => skill.security.some((report) => report.state === 'complete')).length;
+  return catalog;
 }

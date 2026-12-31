@@ -1,6 +1,6 @@
 // Builds the public catalog snapshot (`dbg.catalog/v1`) from a registry. Offline.
 //
-//   node scripts/build-catalog.ts [--data <registry>] [--output <file>] [--security <file or folder>]... [--as-of <time>]
+//   node scripts/build-catalog.ts [--data <registry>] [--output <file>] [--security <file or folder>]... [--security-public <file>] [--as-of <time>]
 //
 // Without --data it uses the bundled demo seed. A snapshot that fails its check
 // is not written, and the last good file stays where it is. docs/catalog.md has
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { exportCatalog, type ExportOptions } from '../src/catalog/export.ts';
-import { parseSecurityReport } from '../src/catalog/security.ts';
+import { attachSecurity, parseSecurityReport } from '../src/catalog/security.ts';
 import type { Catalog } from '../src/catalog/types.ts';
 import { writeCatalog } from '../src/catalog/validate.ts';
 import { ingestSeed, SEED_MANIFEST } from '../src/registry/cli.ts';
@@ -60,12 +60,13 @@ export async function readSecurityReports(paths: string[]): Promise<SecurityRepo
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { data: { type: 'string' }, output: { type: 'string' }, security: { type: 'string', multiple: true }, 'as-of': { type: 'string' } },
+    options: { data: { type: 'string' }, output: { type: 'string' }, security: { type: 'string', multiple: true }, 'security-public': { type: 'string' }, 'as-of': { type: 'string' } },
   });
   const asOf = values['as-of'] === undefined ? Date.now() : Date.parse(values['as-of']);
   if (Number.isNaN(asOf)) throw new ScanError('invalid-input', '--as-of must be a time such as 2026-01-31T08:00:00Z.');
   const options: ExportOptions = { asOf, security: await readSecurityReports(values.security ?? []) };
-  const catalog = values.data === undefined ? await seedCatalog(options) : exportCatalog(await Registry.open(resolve(values.data)), options);
+  const built = values.data === undefined ? await seedCatalog(options) : exportCatalog(await Registry.open(resolve(values.data)), options);
+  const catalog = values['security-public'] === undefined ? built : attachSecurity(built, JSON.parse(await readFile(resolve(values['security-public']), 'utf8')));
   const output = resolve(values.output ?? join(ROOT, 'dist', 'catalog.json'));
   const json = await writeCatalog(output, catalog);
   const { counts } = catalog;

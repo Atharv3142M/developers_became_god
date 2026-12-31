@@ -27,7 +27,7 @@ The two `.zip` files are the skills-only plugin for Claude and for OpenAI hosts.
 
 - **DBG does not tell you that a skill is safe.** The static checks find some patterns and are easy to avoid. How many bad skills they catch has not been measured.
 - The bundled catalog holds 42 skills from three repositories, at fixed versions.
-- Suggestions are often silent or missing. In our own 48-task benchmark, written by an AI agent, 20 held-out tasks had a fitting skill: the first suggestion was right for 11, wrong for 1, and there was none for 8.
+- Suggestions are often silent or missing. On held-out-2 (47 tasks), the top suggestion was right for 18 (38%). On held-out-3 (60 tasks), it was right for 37 (62%) and answered 1 of 30 tasks where nothing fits. The 70% goal is not met. See [Evaluation](evaluation.md).
 - The recipe for Superpowers is a draft by an AI agent. No person has confirmed it.
 - Nobody runs a signer yet, so nothing is revoked by default.
 - There is no public catalog and no hosted MCP server.

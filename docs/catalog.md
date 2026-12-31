@@ -26,7 +26,7 @@ The snapshot is checked in full before it replaces the old file. If anything is 
 `src/catalog/types.ts` describes every field. These are easy to misread:
 
 - **`checkedAt`** is when someone last asked where the tracked branch or tag points. The demo seed records no checks, so its sources have `unknown` freshness.
-- **`freshness`** is worked out when the snapshot is built. A page that is shown later should work it out again from `checkedAt`. A source that was only read in part, or that has a newer commit which was held back, is never `fresh`.
+- **`freshness`** is worked out when the snapshot is built, and it is judged against the newest check in that same snapshot. A catalog that nobody refreshes for months still shows its sources as `fresh` relative to each other. To learn the real age, compare `checkedAt` with the current date. The curated build (`scripts/scan-catalog.ts`) makes that comparison against the clock when it plans a refresh and prints each source as `stale` after 14 days, so a stale source is visible in the job's output. A page should treat a source as stale when `checkedAt` is more than 14 days old today, whatever `freshness` says. A page that is shown later should work it out again from `checkedAt`. A source that was only read in part, or that has a newer commit which was held back, is never `fresh`.
 - **`stars`** are repository stars at `checkedAt`. They are not installs.
 - **`license: null`** means that nothing was recorded. It does not mean that there is no license.
 - **`hosts`** says `untested` until a recorded test covers the exact digest. A plugin manifest is not a test.
@@ -38,7 +38,7 @@ There is no "safe" field. A listed skill was read, not approved.
 
 ## Which skills are listed
 
-A skill is listed only when its license text is recognized word for word as one of the permissive licenses (MIT, Apache-2.0, BSD, ISC, CC0 and similar), and nothing in its files says otherwise. A skill with no license text, a changed license text, a share-alike or file-level copyleft license, or a plain declaration like "Proprietary" is left out, and the snapshot says why under the skills that depend on it. A license that is not one of these is not listed by default.
+A skill is listed only when its license text is recognized word for word as one of the permissive licenses (MIT, Apache-2.0, BSD, ISC, CC0 and similar), and nothing in its files says otherwise. A skill with no license text, a changed license text, a share-alike or file-level copyleft license, or a plain declaration like "Proprietary" is left out, and the snapshot says why under the skills that depend on it. A skill whose license evidence is `unrecognized` or `multiple` (its declared license and its license texts do not agree) is not listed either, so none is presented as clearly licensed. Those skills are left out with the reason shown. The 18 skills that were listed under this rule before are the Anthropic skills (`docx`, `pdf`, `pptx`, `xlsx` and others) whose SKILL.md says "Complete terms in LICENSE.txt", although the LICENSE.txt files hold the Apache-2.0 text, and `hf-mem`, which declares MIT in SKILL.md while its repository is Apache-2.0. Re-listing them needs a reviewed change that says why the evidence is enough.
 
 ## Curated sources
 
@@ -57,3 +57,20 @@ Topics help people browse. A topic means only that the skill's name or descripti
 ## Leaving something out
 
 `dbg-skills registry withdraw` hides a source. The next snapshot has nothing about it except a change entry with its number. The exporter can also leave out single skills. A skill that needs one of them says so.
+
+## Refreshing the curated sources
+
+`scripts/catalog-refresh.ts` decides, source by source, what one refresh may publish. It reads no network and writes no file, so it is tested offline.
+
+| Decision | When | Effect |
+| --- | --- | --- |
+| `updated` | the tracked ref moved | the new pin is used |
+| `current` | nothing moved and the last check is recent | no change |
+| `stale` | never checked, or the last check is older than 14 days by the clock | printed by the build; the snapshot is still built |
+| `kept` | `check-sources.ts` failed for this source | the last good snapshot stays for it |
+| `license-review` | the license files changed, or the source is new | nothing is published until someone reads them and accepts |
+| `withdrawn` | the source has a `withdrawn` record, or it left the list | its skills are left out and it is not read |
+
+Withdrawal is a field on the source in `catalog/sources.json`: `withdrawn: { at, kind, reason }`, where `kind` is `publisher-request` or `source-removed`. `scripts/scan-catalog.ts` skips such a source and leaves out the skills it had before. A publisher who asks to leave the catalog is handled by adding that record in a reviewed change.
+
+Not yet wired: `scripts/scan-catalog.ts` still applies its own license gate and does not print `planRefresh` outcomes. Stale marking is therefore a plan only, not yet a visible flag in `catalog.json`, which has a frozen schema.

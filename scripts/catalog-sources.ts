@@ -27,7 +27,18 @@ export interface CuratedSource {
   pins: Pin[];
   /** The one GitHub API answer that the id, the stars and the last pin come from. `run` links to the job. */
   checked: { at: string; stars: number | null; run: string | null } | null;
+  /** Set when the source must leave the catalog. Its skills are left out and it is not read. Missing means not withdrawn. */
+  withdrawn?: Withdrawal | null;
 }
+
+export interface Withdrawal {
+  at: string;
+  /** `publisher-request`: the owner asked for it to be left out. `source-removed`: it is no longer a source DBG tracks. */
+  kind: 'publisher-request' | 'source-removed';
+  reason: string;
+}
+
+export const WITHDRAWAL_KINDS = ['publisher-request', 'source-removed'] as const;
 
 export interface CuratedSources {
   schemaVersion: typeof CATALOG_SOURCES_VERSION;
@@ -79,6 +90,12 @@ export function parseCuratedSources(value: unknown): CuratedSources {
       if (checked.stars !== null && (!Number.isSafeInteger(checked.stars) || checked.stars < 0)) fail(at, 'has an invalid number of stars');
       if (checked.run !== null && !/^https:\/\/github\.com\/[\w./-]+$/.test(checked.run)) fail(at, 'has an invalid link to its check');
     }
+    const { withdrawn } = source;
+    if (withdrawn != null) {
+      if (!(WITHDRAWAL_KINDS as readonly unknown[]).includes(withdrawn.kind)) fail(at, 'has an unknown kind of withdrawal');
+      if (typeof withdrawn.reason !== 'string' || withdrawn.reason.trim() === '' || withdrawn.reason.length > 300) fail(at, 'needs a withdrawal reason of 1 to 300 characters');
+      if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(withdrawn.at) || Number.isNaN(Date.parse(withdrawn.at))) fail(at, 'has an invalid withdrawal time');
+    }
   }
   return list;
 }
@@ -103,6 +120,8 @@ export function licenseProblem(skill: SkillLicense, report: LicenseReport): stri
   for (const { spdx, value } of skill.declarations) {
     if (spdx === null ? !POINTS_TO_FILE.test(value.trim()) : !PERMISSIVE.has(spdx)) return `It declares the license "${value}".`;
   }
+  // Only a skill whose declared license and license texts agree is presented as clearly licensed.
+  if (skill.status !== 'consistent') return `Its license evidence is "${skill.status}": its declared license and its license texts do not agree, so it is not listed as clearly licensed.`;
   return null;
 }
 
@@ -114,6 +133,39 @@ export function licenseChanges(before: readonly SourceEvidence[], after: readonl
     const old = known.get(item.id);
     return !old ? [`${item.repository} (new)`] : key(old) === key(item) ? [] : [item.repository];
   });
+}
+
+// ---- Copies ----------------------------------------------------------------
+
+export const DUPLICATES_VERSION = 'dbg.catalog-duplicates/v1';
+
+export interface DuplicateGroup {
+  /** The content digest that the copies share. */
+  digest: string;
+  /** The copy that the site shows first. Every copy stays installable. */
+  main: string;
+  /** Every copy, the main one included, in sorted order. */
+  copies: string[];
+}
+
+/** Skills with identical content, so that counts can say how many distinct skills there are. */
+export function duplicateGroups(skills: ReadonlyArray<{ id: string; digest: string | null }>): DuplicateGroup[] {
+  const byDigest = new Map<string, string[]>();
+  // A skill without a digest has no content to compare, so it is never a copy.
+  for (const skill of skills) if (skill.digest !== null) byDigest.set(skill.digest, [...(byDigest.get(skill.digest) ?? []), skill.id]);
+  return [...byDigest.entries()]
+    .filter(([, ids]) => ids.length > 1)
+    .map(([digest, ids]) => {
+      const copies = [...ids].sort(compareStrings);
+      return { digest, main: copies[0] as string, copies };
+    })
+    .sort((a, b) => compareStrings(a.digest, b.digest));
+}
+
+/** The counts that the site should show: `skills` is every listed skill, `distinct` counts each content once. */
+export function duplicatesText(groups: readonly DuplicateGroup[], skills: number): string {
+  const extra = groups.reduce((sum, group) => sum + group.copies.length - 1, 0);
+  return `${JSON.stringify({ schemaVersion: DUPLICATES_VERSION, skills, distinct: skills - extra, groups }, null, 2)}\n`;
 }
 
 // ---- Notices ---------------------------------------------------------------

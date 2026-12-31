@@ -28,6 +28,20 @@ describe('report reuse in the catalog security scan', () => {
     assert.equal(matches(report({ closureDigest: null }), identity), false);
   });
 
+  it('reuses a SkillSpector report only with the same advisory snapshot', () => {
+    const skill = (snapshot: string | null) => ({ provider: { name: 'skillspector', version: '2.14.0' }, advisories: { snapshot: snapshot === null ? null : { digest: snapshot, takenAt: '2026-12-01T00:00:00.000Z' } }, subject: { closureDigest: 'sha256:abc' }, policy: { version: POLICY_VERSION } }) as unknown as SecurityReport;
+    assert.equal(matches(skill('sha256:one'), { name: 'skillspector', version: '2.14.0', advisories: 'sha256:one' }), true);
+    assert.equal(matches(skill('sha256:one'), { name: 'skillspector', version: '2.14.0', advisories: 'sha256:two' }), false);
+    assert.equal(matches(skill(null), { name: 'skillspector', version: '2.14.0', advisories: 'sha256:one' }), false);
+    assert.equal(matches(skill(null), { name: 'skillspector', version: '2.14.0', advisories: null }), true);
+  });
+
+  it('scans a SkillSpector skill again when only its settings differ', () => {
+    const stored = { provider: { name: 'skillspector', version: '2.14.0', config: 'sha256:args-a' }, advisories: { snapshot: null }, subject: { closureDigest: 'sha256:abc' }, policy: { version: POLICY_VERSION } } as unknown as SecurityReport;
+    assert.equal(matches(stored, { name: 'skillspector', version: '2.14.0', config: 'sha256:args-a', advisories: null }), true);
+    assert.equal(matches(stored, { name: 'skillspector', version: '2.14.0', config: 'sha256:args-b', advisories: null }), false);
+  });
+
   it('keeps a SkillSpector report apart from a native one', () => {
     assert.equal(matches(report({ name: 'skillspector' }), { name: 'skillspector', version: '2.14.0' }), false);
   });
