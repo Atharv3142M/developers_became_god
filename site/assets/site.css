@@ -224,6 +224,14 @@ main > .wide > h2 { margin-top: 2.5rem; }
 .skill-about { margin-top: 0; }
 .skill-blocked { border-left: 4px solid var(--bad); padding: 0.6rem 0.9rem; margin: 0 0 1rem; color: var(--text); }
 .skill-clear { color: var(--quiet); margin: 0 0 1rem; }
+.sec-summary { margin: 1.2rem 0 2rem; }
+.sec-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
+.sec-cell { display: grid; gap: 0.2rem; border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; text-decoration: none; color: var(--text); }
+.sec-cell:hover, .sec-cell:focus-visible { border-color: var(--rule); }
+.sec-cell strong { font-size: 2rem; line-height: 1.1; font-family: var(--mono); font-weight: 700; }
+.sec-cell span { color: var(--quiet); font-size: 0.92rem; }
+.sec-risk th:first-child, .sec-risk td:first-child { min-width: 12rem; }
+.sec-risk td:nth-child(3) { white-space: nowrap; }
 .detail-main .verdict h3 { margin-top: 0; }
 .detail-main .facts div, .report .facts div { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: 1rem; padding: 0.45rem 0; }
 .report { border: 1px solid var(--line); border-radius: 8px; padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
