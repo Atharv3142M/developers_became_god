@@ -10,7 +10,7 @@
 // A report is reused only when its closure digest and provider version and
 // configuration match what this run would produce. Anything else is scanned again.
 
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,15 +47,22 @@ export interface Unfinished {
   reason: 'scan did not finish';
 }
 
-/** Gives the work at most `ms`. The work is abandoned, not stopped, when the time runs out. */
-async function withLimit<T>(work: Promise<T>, ms: number): Promise<T | null> {
-  work.catch(() => undefined);
+/**
+ * Runs the work with at most `ms`. When the time runs out the work gets an abort
+ * signal, which stops any scanner process it started, and the result is null.
+ */
+async function withLimit<T>(work: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T | null> {
+  const stop = new AbortController();
+  const running = work(stop.signal);
+  running.catch(() => undefined);
   let timer: NodeJS.Timeout | undefined;
   const limit = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), ms);
   });
   try {
-    return await Promise.race([work, limit]);
+    const result = await Promise.race([running, limit]);
+    if (result === null) stop.abort();
+    return result;
   } finally {
     clearTimeout(timer);
   }
@@ -93,6 +100,7 @@ async function existing(output: string): Promise<Map<string, SecurityReport>> {
  */
 export function matches(report: SecurityReport, identity: Identity): boolean {
   return (
+    report.state === 'complete' &&
     report.provider.name === identity.name &&
     report.provider.version === identity.version &&
     (identity.config === undefined || report.provider.config === identity.config) &&
@@ -111,6 +119,13 @@ export interface Identity {
 }
 
 
+/** Writes under a temporary name first, then renames, so a reader never sees a half-written report. */
+async function writeFinal(folder: string, name: string, report: SecurityReport): Promise<void> {
+  const temporary = join(folder, `${name}.tmp`);
+  await writeFile(temporary, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  await rename(temporary, join(folder, name));
+}
+
 interface SkillResult {
   refused: boolean;
   scanned: number;
@@ -127,6 +142,7 @@ async function scanSkill(
   providers: { provider: SecurityProvider; identity: (closure: Closure) => Identity }[],
   stored: Map<string, SecurityReport>,
   output: string,
+  signal: AbortSignal,
 ): Promise<SkillResult> {
   const result: SkillResult = { refused: false, scanned: 0, reused: 0, reports: [] };
   const closure: Closure = await selectClosure({ provider: git, repository, ref, skill });
@@ -140,8 +156,10 @@ async function scanSkill(
       result.reports.push(previous);
       continue;
     }
-    const report = await makeSecurityReport({ closure, provider, exceptions: [] });
-    await writeFile(join(output, fileName(report)), `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+    const report = await makeSecurityReport({ closure, provider, exceptions: [], signal });
+    // An abandoned scan writes nothing. A report becomes a file only when it is complete.
+    if (signal.aborted) throw new Error('The scan was stopped after its time limit.');
+    if (report.state === 'complete') await writeFinal(output, fileName(report), report);
     result.scanned += 1;
     result.reports.push(report);
   }
@@ -188,7 +206,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{ counts: S
       for (const skill of skills) {
         counts.skills += 1;
         options.log(`start ${skill.id}`);
-        const done = await withLimit(scanSkill(git, source.repository, pin.ref, skill.id, providers, stored, options.output), options.skillTimeoutMs);
+        const done = await withLimit((signal) => scanSkill(git, source.repository, pin.ref, skill.id, providers, stored, options.output, signal), options.skillTimeoutMs);
         if (done === null) {
           unfinished.push({ skill: skill.id, repository: source.repository, reason: 'scan did not finish' });
           options.log(`did not finish ${skill.id} within ${options.skillTimeoutMs} ms`);
@@ -203,6 +221,34 @@ export async function scanCatalogSecurity(options: Options): Promise<{ counts: S
     }
   }
   return { counts, reports, unfinished };
+}
+
+/**
+ * Coverage by listing and by distinct skill digest, with the built-in checks and
+ * SkillSpector counted apart. A listing counts for a provider only with a complete report.
+ */
+export function coverageOf(
+  listed: Array<{ digest: string | null; closureDigest: string | null }>,
+  entries: Array<{ digest: string; closureDigest: string; security: Array<{ provider: string; state: string }> }>,
+  excludedFromPublic: number,
+  unfinished: Unfinished[],
+) {
+  const complete = new Map<string, Set<string>>();
+  for (const entry of entries) {
+    const providers = new Set(entry.security.filter((item) => item.state === 'complete').map((item) => item.provider));
+    complete.set(`${entry.digest}\0${entry.closureDigest}`, providers);
+  }
+  const count = (items: typeof listed, provider: string) => items.filter((item) => complete.get(`${item.digest}\0${item.closureDigest}`)?.has(provider)).length;
+  const distinct = [...new Map(listed.map((item) => [item.digest, item])).values()];
+  return {
+    listings: listed.length,
+    distinctSkills: distinct.length,
+    builtinComplete: { listings: count(listed, 'dbg-static'), distinctSkills: count(distinct, 'dbg-static') },
+    skillspectorComplete: { listings: count(listed, 'skillspector'), distinctSkills: count(distinct, 'skillspector') },
+    notScanned: { listings: listed.filter((item) => !complete.has(`${item.digest}\0${item.closureDigest}`)).length, distinctSkills: distinct.filter((item) => !complete.has(`${item.digest}\0${item.closureDigest}`)).length },
+    excludedFromPublic,
+    unfinished: unfinished.map((item) => item.skill),
+  };
 }
 
 async function main(): Promise<number> {
@@ -242,13 +288,7 @@ async function main(): Promise<number> {
       const allowed = new Set(listed.map((item) => key(item.digest, item.closureDigest)));
       const inSnapshot = snapshot === null ? reports : reports.filter((report) => allowed.has(key(report.subject.skillDigest, report.subject.closureDigest)));
       const file = publicSecurityFile(inSnapshot);
-      const covered = new Set(file.entries.map((entry) => key(entry.digest, entry.closureDigest)));
-      const coverage = {
-        listed: snapshot === null ? null : listed.length,
-        withEvidence: snapshot === null ? null : listed.filter((item) => covered.has(key(item.digest, item.closureDigest))).length,
-        excludedFromPublic: reports.length - inSnapshot.length,
-        unfinished: unfinished.map((item) => item.skill),
-      };
+      const coverage = coverageOf(listed, file.entries, reports.length - inSnapshot.length, unfinished);
       await writeFile(resolve(values.public), `${JSON.stringify({ ...file, coverage }, null, 2)}\n`, 'utf8');
       console.log(`Wrote the public security file: ${resolve(values.public)}`);
     }
