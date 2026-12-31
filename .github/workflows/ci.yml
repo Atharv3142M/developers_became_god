@@ -32,9 +32,11 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           core=true
-          if [ "$EVENT" = pull_request ]; then
+          # Only a pull request into website can skip the core jobs. Any other base runs everything.
+          if [ "$EVENT" = pull_request ] && [ "$BASE_REF" = website ]; then
             # --no-renames lists both the old and the new path of a move, so a core
             # file moved into site/ still counts as a core change.
             files=$(git diff --name-only --no-renames "$BASE...$HEAD")
