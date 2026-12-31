@@ -25,11 +25,11 @@ ${summary(site, keys, reports)}
 <p class="lead">A skill is text that tells an agent what to do, and sometimes scripts for it to run. No scan can prove one safe. This page shows which checks ran, what they found and what they can’t see.</p>
 <section><h2>Scan results in this snapshot</h2>
 ${reports.length === 0 ? html`<p class="note">No security scan is recorded for any of the ${count(catalog.skills.length, 'skill')} yet. Read a skill before you use it.</p>` : html`${table(['State', 'Skills', 'What it means'], states.map(([key, n]) => [html`<a href="${sitePath(base, 'explore')}?scan=${key}">${SCAN[key].label}</a>`, n, SCAN[key].why]), 'Scan states')}
-<h3>By scanner</h3>
+<details><summary>Results by scanner</summary>
 ${table(['Scanner', ...Object.values(PROVIDER_STATE).map((state) => state.label), ...SEVERITIES.map((severity) => `${severity[0].toUpperCase()}${severity.slice(1)}`)], providers.map((provider) => {
       const own = reports.filter((item) => item.report.provider === provider).map((item) => item.report);
       return [PROVIDERS[provider], ...Object.keys(PROVIDER_STATE).map((state) => own.filter((report) => report.state === state).length), ...SEVERITIES.map((severity) => own.reduce((sum, report) => sum + report.counts[severity], 0))];
-    }), 'Reports and findings by scanner')}`}
+    }), 'Reports and findings by scanner')}</details>`}
 ${flagged.length > 0 ? html`<h3>Skills with something to look at</h3><p class="quiet">${flagged.length > LIST_LIMIT ? `Showing ${LIST_LIMIT} of ${flagged.length}. ` : ''}The scan results of each skill are on its page.</p>${table(['Skill', 'Source', 'State'], flagged.slice(0, LIST_LIMIT).map((skill) => [html`${skillLink(site, skill.id, skill.name)}`, sourceLink(site, sourceOf(site, skill)), SCAN[keys.get(skill.id) as ScanKey].label]), 'Skills with something to look at')}${flagged.length > LIST_LIMIT ? html`<p><a href="${sitePath(site.base, 'security', 'flagged')}">See all ${flagged.length} on their own page</a>.</p>` : ''}` : ''}
 </section>
 <section><h2>Review, freshness and dependency risks</h2>
@@ -42,13 +42,13 @@ ${table(['Evidence', 'Skills', 'What it means'], [
 ], 'Review, freshness and removal')}
 <div class="sec-risk">${dependencyRisks(site)}</div>
 </section>
-<section><h2>The two scanners</h2>
+<section><h2>Methodology</h2><details><summary>How the two scanners work</summary>
 <h3>DBG static checks</h3>
 <p>They read each text file and point at lines worth a look, such as a command that downloads code and runs it, or characters that a page would hide. They run on your computer, and the only thing they contact is GitHub, to read the files. Someone who tries can avoid them. Run them on any public skill:</p>
 ${command('dbg-skills passport obra/superpowers --ref v7.1.0 --skill systematic-debugging', 'Copy command')}
 <h3>NVIDIA SkillSpector</h3>
 <p>An open source scanner that NVIDIA publishes. DBG can use it as a second opinion once support for it is finished. NVIDIA doesn’t endorse DBG, and a SkillSpector result is not a DBG approval.</p>
-</section>
+</details></section>
 <section><h2>What a result does not tell you</h2>
 <ul class="prose-list">
 <li>A complete scan without findings is not proof that a skill is safe.</li>
