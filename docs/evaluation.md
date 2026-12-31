@@ -12,6 +12,7 @@ There are four task sets in [`eval/retrieval/`](../eval/retrieval/). A task list
 | `tune-extra` | 76 | 26 | Choosing words and limits |
 | `test` | 24 | 4 | Held out at first. Its tasks have been read since, so it no longer counts as unseen. |
 | `held-out-2` | 66 | 19 | Held out. It decided which ranking is used. |
+| `held-out-3` | 90 | 30 | Held out, written for the 70% target. Measured once; the current ranking was kept (see below). |
 
 `npm run eval:retrieval -- --set tune` measures one set.
 
@@ -32,6 +33,31 @@ There are four task sets in [`eval/retrieval/`](../eval/retrieval/). A task list
 - **When a skill fits, it stays silent on about half of the tasks** (24 of 47). It answered 23 and put a wrong skill first in 5 of them. The former ranking answered 14 and was wrong in 5.
 - **When nothing fits, it answered 1 of 19** (5%, 95% interval 1% to 25%). The goal is at most 10%, and this set is too small to show that it is met.
 - **The catalog search finds nothing for a whole sentence**, because every word has to match. It is made for one or two keywords, such as `debugging`.
+
+### Result on held-out-3, 2026-12-31
+
+Written by an AI agent from the demo seed's skill names and descriptions. It did not read the ranking, the other evaluation sets or the tests. Its labels were checked only against the catalog, so they are not confirmed by a person.
+
+| Ranking | Tasks | Right skill first | In the first three | Recall@5 | MRR | nDCG@5 | Answered when nothing fits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| catalog search | held-out-3 | 0 of 60 | 0 of 60 | 0 | 0 | 0 | 0 of 30 |
+| BM25 | held-out-3 | 43 of 60 | 50 of 60 | 0.825 | 0.791 | 0.77 | 25 of 30 |
+| fields and topics | held-out-3 | 44 of 60 | 54 of 60 | 0.933 | 0.831 | 0.837 | 26 of 30 |
+| BM25 with limits | held-out-3 | 34 of 60 | 36 of 60 | 0.558 | 0.583 | 0.558 | 2 of 30 |
+| recommend | held-out-3 | 37 of 60 | 38 of 60 | 0.592 | 0.625 | 0.595 | 1 of 30 |
+
+The same numbers, one ranking at a time:
+
+| Ranking | Right skill first | Wrong skill first | Answered when nothing fits |
+| --- | --- | --- | --- |
+| current limits (`strength` 1.4, `lead` 1.1) | 37 of 60 (62%) | 8 | 1 of 30 |
+| candidate (`strength` 1.2, `lead` 1.0) | 39 of 60 (65%) | 13 | 3 of 30 |
+
+- The candidate was chosen on `tune` and `tune-extra` only. It gained 2 tasks here, which is inside the noise for 60 tasks, and it was wrong first 5 more times.
+- Under the rule above, the current ranking scores 27 and the candidate 20. So the current limits are kept, and `LIMITS` is unchanged.
+- **Neither ranking that stays silent when nothing fits reaches 70%.** The current limits get 62% and the candidate 65%. Without limits, `fields and topics` gets 73%, but it answers 26 of 30 tasks that nothing fits. A ranking that answers everything can't be shown to users as is, so the 70% goal is not met on a set with safe abstention. Release notes should say so.
+- `held-out-2` gave 49% for the same unlimited ranking, against 73% here. Two sets of the same size can differ by this much, so no single set should be trusted for a headline number.
+- This set has now been read, so it can't decide a later change. The next ranking change needs a new unseen set.
 
 ### How the rankings work
 
@@ -69,6 +95,7 @@ The words and limits were chosen with the two `tune` sets, so those numbers are 
 | 2026-12-31 | `test` | A first version of the new ranking was read once: 10 of 20 right first, 0 of 4 answered when nothing fits. That was no better than the former one, and it was dropped. |
 | 2026-12-31 | `test` | Two leaks. An AI agent saw part of one task and added two words because of it. They were taken out again. Later the agent that chose the final limits had read the whole file. So this set decides nothing any more. |
 | 2026-12-31 | `held-out-2` | Written by another agent, which wrote the requests before it saw the catalog and had not seen the ranking. The ranking, the limits and the rule for choosing were committed first, then the set was measured once. |
+| 2026-12-31 | `held-out-3` | Written by an AI agent from the demo seed only, then frozen by hash. Measured once for the current limits and one candidate, which was chosen on the tuning sets. The current limits were kept. |
 
 The rule was: use the new ranking if right first, minus wrong first, minus twice the answers when nothing fits, is higher, and if it answers at most 10% of the tasks that nothing fits. It scored 11 against 0.
 

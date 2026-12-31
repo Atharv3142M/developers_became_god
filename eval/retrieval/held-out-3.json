@@ -1,0 +1,769 @@
+{
+  "schemaVersion": "dbg.retrieval-tasks/v1",
+  "labelledBy": "AI agent, not confirmed by a person",
+  "tasks": [
+    {
+      "id": "held3-1",
+      "area": "debugging",
+      "split": "test",
+      "query": "my nightly job suddenly started throwing a null pointer after the last deploy and i have no clue which change caused it",
+      "relevant": [
+        "github:1158722119:skills/debugging-and-error-recovery",
+        "github:1073224795:skills/systematic-debugging"
+      ]
+    },
+    {
+      "id": "held3-2",
+      "area": "testing",
+      "split": "test",
+      "query": "i need a regression test for the bug where refunds on partial orders get rounded twice",
+      "relevant": [
+        "github:1158722119:skills/test-driven-development",
+        "github:1073224795:skills/test-driven-development"
+      ]
+    },
+    {
+      "id": "held3-3",
+      "area": "cooking",
+      "split": "test",
+      "query": "what's a good way to make a weeknight chicken curry that doesn't need more than one pan",
+      "relevant": []
+    },
+    {
+      "id": "held3-4",
+      "area": "planning",
+      "split": "test",
+      "query": "we have a spec for the new billing feature, how do i chop it into small steps that can each be shipped",
+      "relevant": [
+        "github:1158722119:skills/planning-and-task-breakdown",
+        "github:1073224795:skills/writing-plans"
+      ]
+    },
+    {
+      "id": "held3-5",
+      "area": "frontend",
+      "split": "test",
+      "query": "building a settings page in react with a few forms and toggles, want it to look polished and work well on phones",
+      "relevant": [
+        "github:1158722119:skills/frontend-ui-engineering"
+      ]
+    },
+    {
+      "id": "held3-6",
+      "area": "tax filing",
+      "split": "test",
+      "query": "i need to file my freelance taxes this year, what forms do i need for self employment income",
+      "relevant": []
+    },
+    {
+      "id": "held3-7",
+      "area": "security",
+      "split": "test",
+      "query": "users can upload avatar images and i'm worried about what a malicious file could do to the server",
+      "relevant": [
+        "github:1158722119:skills/security-and-hardening"
+      ]
+    },
+    {
+      "id": "held3-8",
+      "area": "docs",
+      "split": "test",
+      "query": "the README still describes the old config format, can you check which docs no longer match the code",
+      "relevant": [
+        "github:1158722119:skills/documentation-and-adrs"
+      ]
+    },
+    {
+      "id": "held3-9",
+      "area": "gardening",
+      "split": "test",
+      "query": "when should i prune my tomato plants so they fruit more in august",
+      "relevant": []
+    },
+    {
+      "id": "held3-10",
+      "area": "git",
+      "split": "test",
+      "query": "my working tree has a bunch of unrelated changes mixed together, help me split them into sensible commits",
+      "relevant": [
+        "github:1158722119:skills/git-workflow-and-versioning"
+      ]
+    },
+    {
+      "id": "held3-11",
+      "area": "performance",
+      "split": "test",
+      "query": "our product listing page takes eight seconds to load and i think there's an n+1 query somewhere",
+      "relevant": [
+        "github:1158722119:skills/performance-optimization"
+      ]
+    },
+    {
+      "id": "held3-12",
+      "area": "travel",
+      "split": "test",
+      "query": "plan a four day itinerary in lisbon with kid friendly stuff and not too much walking",
+      "relevant": []
+    },
+    {
+      "id": "held3-13",
+      "area": "review",
+      "split": "test",
+      "query": "can you look over this diff from my coworker before i approve the pull request",
+      "relevant": [
+        "github:1158722119:skills/code-review-and-quality"
+      ]
+    },
+    {
+      "id": "held3-14",
+      "area": "deployment",
+      "split": "test",
+      "query": "we're about to push the release to production tomorrow, what should be checked first",
+      "relevant": [
+        "github:1158722119:skills/shipping-and-launch"
+      ]
+    },
+    {
+      "id": "held3-15",
+      "area": "fitness",
+      "split": "test",
+      "query": "build me a beginner strength routine for three days a week at the gym",
+      "relevant": []
+    },
+    {
+      "id": "held3-16",
+      "area": "data migration",
+      "split": "test",
+      "query": "we need to rename a column in the orders table on a live database without taking the site down",
+      "relevant": [
+        "github:1158722119:skills/deprecation-and-migration"
+      ]
+    },
+    {
+      "id": "held3-17",
+      "area": "api design",
+      "split": "test",
+      "query": "designing the endpoints for a new public api, want the contract to stay stable for clients",
+      "relevant": [
+        "github:1158722119:skills/api-and-interface-design"
+      ]
+    },
+    {
+      "id": "held3-18",
+      "area": "tenancy law",
+      "split": "test",
+      "query": "my landlord wants to keep my deposit, what are my rights in california",
+      "relevant": []
+    },
+    {
+      "id": "held3-19",
+      "area": "accessibility",
+      "split": "test",
+      "query": "does my checkout form work with a screen reader and is the color contrast good enough",
+      "relevant": [
+        "github:1158722119:skills/accessibility-engineering"
+      ]
+    },
+    {
+      "id": "held3-20",
+      "area": "ideation",
+      "split": "test",
+      "query": "i have a rough idea for a habit tracker app, help me figure out what's actually worth building",
+      "relevant": [
+        "github:1158722119:skills/idea-refine",
+        "github:1073224795:skills/brainstorming"
+      ]
+    },
+    {
+      "id": "held3-21",
+      "area": "car repair",
+      "split": "test",
+      "query": "my car makes a grinding noise when braking, is that the pads or the rotors",
+      "relevant": []
+    },
+    {
+      "id": "held3-22",
+      "area": "requirements",
+      "split": "test",
+      "query": "the product owner wants 'faster search' but nothing concrete, we need real requirements written down",
+      "relevant": [
+        "github:1158722119:skills/spec-driven-development",
+        "github:1158722119:skills/interview-me"
+      ]
+    },
+    {
+      "id": "held3-23",
+      "area": "observability",
+      "split": "test",
+      "query": "production users are reporting slow checkouts and we have no logs to tell what happened",
+      "relevant": [
+        "github:1158722119:skills/observability-and-instrumentation"
+      ]
+    },
+    {
+      "id": "held3-24",
+      "area": "music",
+      "split": "test",
+      "query": "help me write chord progressions for a sad folk song in the key of d",
+      "relevant": []
+    },
+    {
+      "id": "held3-25",
+      "area": "dependencies",
+      "split": "test",
+      "query": "npm audit flagged a bunch of transitive packages, which of these actually matter",
+      "relevant": [
+        "github:1158722119:skills/security-and-hardening"
+      ]
+    },
+    {
+      "id": "held3-26",
+      "area": "simplification",
+      "split": "test",
+      "query": "this function works but it's six levels of nested ifs, make it readable without changing what it does",
+      "relevant": [
+        "github:1158722119:skills/code-simplification"
+      ]
+    },
+    {
+      "id": "held3-27",
+      "area": "pet care",
+      "split": "test",
+      "query": "my puppy keeps chewing furniture, what can i do during the day when i'm at work",
+      "relevant": []
+    },
+    {
+      "id": "held3-28",
+      "area": "agent context",
+      "split": "test",
+      "query": "my coding agent keeps forgetting our conventions between sessions, how do i set up the project rules file",
+      "relevant": [
+        "github:1158722119:skills/context-engineering"
+      ]
+    },
+    {
+      "id": "held3-29",
+      "area": "quality bar",
+      "split": "test",
+      "query": "the agent keeps adding eslint-disable comments and skipping tests to get green, put a stop to that",
+      "relevant": [
+        "github:1158722119:skills/constraint-driven-development"
+      ]
+    },
+    {
+      "id": "held3-30",
+      "area": "wedding planning",
+      "split": "test",
+      "query": "budget breakdown for a 120 guest wedding on a tight budget, where should we cut",
+      "relevant": []
+    },
+    {
+      "id": "held3-31",
+      "area": "browser debugging",
+      "split": "test",
+      "query": "i need to see what the console errors are on the page and what the network calls return",
+      "relevant": [
+        "github:1158722119:skills/browser-testing-with-devtools"
+      ]
+    },
+    {
+      "id": "held3-32",
+      "area": "git workspace",
+      "split": "test",
+      "query": "i want to start the new feature in a clean isolated checkout so my current branch stays untouched",
+      "relevant": [
+        "github:1073224795:skills/using-git-worktrees"
+      ]
+    },
+    {
+      "id": "held3-33",
+      "area": "poetry",
+      "split": "test",
+      "query": "write a short poem about autumn rain on a city bus",
+      "relevant": []
+    },
+    {
+      "id": "held3-34",
+      "area": "parallel work",
+      "split": "test",
+      "query": "i have four unrelated test failures in separate modules, could they be investigated at the same time",
+      "relevant": [
+        "github:1073224795:skills/dispatching-parallel-agents"
+      ]
+    },
+    {
+      "id": "held3-35",
+      "area": "subagent execution",
+      "split": "test",
+      "query": "run through this implementation plan task by task, dispatching a fresh helper for each step",
+      "relevant": [
+        "github:1073224795:skills/subagent-driven-development"
+      ]
+    },
+    {
+      "id": "held3-36",
+      "area": "home plumbing",
+      "split": "test",
+      "query": "the bathroom sink drains really slowly, is a plunger enough or do i need a snake",
+      "relevant": []
+    },
+    {
+      "id": "held3-37",
+      "area": "review received",
+      "split": "test",
+      "query": "a reviewer left twelve comments on my PR, some look wrong to me, how should i respond",
+      "relevant": [
+        "github:1073224795:skills/receiving-code-review"
+      ]
+    },
+    {
+      "id": "held3-38",
+      "area": "verification",
+      "split": "test",
+      "query": "i think the fix is done, before i tell the team what do i actually need to run to prove it",
+      "relevant": [
+        "github:1073224795:skills/verification-before-completion"
+      ]
+    },
+    {
+      "id": "held3-39",
+      "area": "language learning",
+      "split": "test",
+      "query": "best way to practice spanish conjugations with a 30 minute daily routine",
+      "relevant": []
+    },
+    {
+      "id": "held3-40",
+      "area": "skill setup",
+      "split": "test",
+      "query": "which coding agent skills should i install for a python api project, keep it minimal",
+      "relevant": [
+        "github:1493740197:plugins/developers-became-god/skills/plan-project-skills"
+      ]
+    },
+    {
+      "id": "held3-41",
+      "area": "skill authoring",
+      "split": "test",
+      "query": "i want to write a new skill for our team's deploy checklist, how should the SKILL.md be structured",
+      "relevant": [
+        "github:1073224795:skills/writing-skills"
+      ]
+    },
+    {
+      "id": "held3-42",
+      "area": "health",
+      "split": "test",
+      "query": "i've had a mild headache for three days, should i see a doctor",
+      "relevant": []
+    },
+    {
+      "id": "held3-43",
+      "area": "branch finishing",
+      "split": "test",
+      "query": "all tests pass on my feature branch, should i merge it, open a PR or throw it away",
+      "relevant": [
+        "github:1073224795:skills/finishing-a-development-branch"
+      ]
+    },
+    {
+      "id": "held3-44",
+      "area": "agent diagnosis",
+      "split": "test",
+      "query": "the superpowers session wandered off and repeated work, why did that happen",
+      "relevant": [
+        "github:1073224795:skills/diagnosing-superpowers"
+      ]
+    },
+    {
+      "id": "held3-45",
+      "area": "baking",
+      "split": "test",
+      "query": "why did my sourdough come out gummy in the middle even though it rose well",
+      "relevant": []
+    },
+    {
+      "id": "held3-46",
+      "area": "brainstorming",
+      "split": "test",
+      "query": "before we build the new onboarding flow let's brainstorm the options with me",
+      "relevant": [
+        "github:1073224795:skills/brainstorming"
+      ]
+    },
+    {
+      "id": "held3-47",
+      "area": "plan stress test",
+      "split": "test",
+      "query": "stress test my plan for a paid newsletter product, where might it fall over",
+      "relevant": [
+        "github:1158722119:skills/idea-refine",
+        "github:1158722119:skills/doubt-driven-development"
+      ]
+    },
+    {
+      "id": "held3-48",
+      "area": "personal finance",
+      "split": "test",
+      "query": "should i pay down my student loans or put extra money into an index fund",
+      "relevant": []
+    },
+    {
+      "id": "held3-49",
+      "area": "risky migration",
+      "split": "test",
+      "query": "i'm about to run a risky irreversible migration on the payments table, sanity check my reasoning",
+      "relevant": [
+        "github:1158722119:skills/doubt-driven-development",
+        "github:1158722119:skills/deprecation-and-migration"
+      ]
+    },
+    {
+      "id": "held3-50",
+      "area": "docs lookup",
+      "split": "test",
+      "query": "before writing this, check the current official docs for the library's auth api, my memory might be stale",
+      "relevant": [
+        "github:1158722119:skills/source-driven-development"
+      ]
+    },
+    {
+      "id": "held3-51",
+      "area": "moving house",
+      "split": "test",
+      "query": "we're moving across the country next month, how do we pack a fridge safely",
+      "relevant": []
+    },
+    {
+      "id": "held3-52",
+      "area": "incremental delivery",
+      "split": "test",
+      "query": "this feature touches twelve files, how do i land it in small safe pieces behind a flag",
+      "relevant": [
+        "github:1158722119:skills/incremental-implementation"
+      ]
+    },
+    {
+      "id": "held3-53",
+      "area": "requirements",
+      "split": "test",
+      "query": "my boss said 'make the reports better', i don't know what he means, can you ask me the right questions first",
+      "relevant": [
+        "github:1158722119:skills/interview-me"
+      ]
+    },
+    {
+      "id": "held3-54",
+      "area": "astronomy",
+      "split": "test",
+      "query": "what's the best time this winter to see saturn through a small telescope",
+      "relevant": []
+    },
+    {
+      "id": "held3-55",
+      "area": "performance",
+      "split": "test",
+      "query": "the app's first paint is slow on mobile, largest element takes forever",
+      "relevant": [
+        "github:1158722119:skills/performance-optimization"
+      ]
+    },
+    {
+      "id": "held3-56",
+      "area": "quality bar",
+      "split": "test",
+      "query": "set our test coverage floor and the other quality numbers we should enforce",
+      "relevant": [
+        "github:1158722119:skills/constraint-driven-development"
+      ]
+    },
+    {
+      "id": "held3-57",
+      "area": "wine pairing",
+      "split": "test",
+      "query": "pair a red wine with a mushroom risotto, something not too heavy",
+      "relevant": []
+    },
+    {
+      "id": "held3-58",
+      "area": "ci",
+      "split": "test",
+      "query": "our github actions pipeline takes 40 minutes and flaky tests block merges, help set up a better gate",
+      "relevant": [
+        "github:1158722119:skills/ci-cd-and-automation"
+      ]
+    },
+    {
+      "id": "held3-59",
+      "area": "rollout",
+      "split": "test",
+      "query": "we're launching a feature next week, what's the rollback plan if it goes wrong",
+      "relevant": [
+        "github:1158722119:skills/shipping-and-launch"
+      ]
+    },
+    {
+      "id": "held3-60",
+      "area": "knitting",
+      "split": "test",
+      "query": "my knitted scarf keeps curling at the edges, how do i block it properly",
+      "relevant": []
+    },
+    {
+      "id": "held3-61",
+      "area": "logging",
+      "split": "test",
+      "query": "add logging around the payment webhook so we can trace failures later",
+      "relevant": [
+        "github:1158722119:skills/observability-and-instrumentation"
+      ]
+    },
+    {
+      "id": "held3-62",
+      "area": "tdd",
+      "split": "test",
+      "query": "fix the off-by-one in paginate and make sure a test pins it down first",
+      "relevant": [
+        "github:1158722119:skills/test-driven-development",
+        "github:1073224795:skills/test-driven-development"
+      ]
+    },
+    {
+      "id": "held3-63",
+      "area": "immigration",
+      "split": "test",
+      "query": "how long does a uk visitor visa usually take to process and what documents are needed",
+      "relevant": []
+    },
+    {
+      "id": "held3-64",
+      "area": "frontend",
+      "split": "test",
+      "query": "make this modal and dropdown component look consistent with the rest of the design system",
+      "relevant": [
+        "github:1158722119:skills/frontend-ui-engineering"
+      ]
+    },
+    {
+      "id": "held3-65",
+      "area": "specs",
+      "split": "test",
+      "query": "the single requirement 'users can share and collaborate' is actually many features, split it into modules to spec",
+      "relevant": [
+        "github:1158722119:skills/spec-driven-development"
+      ]
+    },
+    {
+      "id": "held3-66",
+      "area": "parenting",
+      "split": "test",
+      "query": "my 8 year old is struggling with long division, what's a patient way to explain it",
+      "relevant": []
+    },
+    {
+      "id": "held3-67",
+      "area": "git messages",
+      "split": "test",
+      "query": "write a commit message for this change, it's a bugfix to the cart total",
+      "relevant": [
+        "github:1158722119:skills/git-workflow-and-versioning"
+      ]
+    },
+    {
+      "id": "held3-68",
+      "area": "deprecation",
+      "split": "test",
+      "query": "we want to retire the v1 endpoints next quarter, how do we move clients off them safely",
+      "relevant": [
+        "github:1158722119:skills/deprecation-and-migration"
+      ]
+    },
+    {
+      "id": "held3-69",
+      "area": "neighbours",
+      "split": "test",
+      "query": "draft a polite email to my neighbor about the loud dog barking at night",
+      "relevant": []
+    },
+    {
+      "id": "held3-70",
+      "area": "security",
+      "split": "test",
+      "query": "users are logged out randomly and i want to check the session cookie settings are safe",
+      "relevant": [
+        "github:1158722119:skills/security-and-hardening"
+      ]
+    },
+    {
+      "id": "held3-71",
+      "area": "privacy",
+      "split": "test",
+      "query": "we store customer emails and addresses, what do we need to do for gdpr",
+      "relevant": [
+        "github:1158722119:skills/security-and-hardening"
+      ]
+    },
+    {
+      "id": "held3-72",
+      "area": "houseplants",
+      "split": "test",
+      "query": "why are the leaves on my monstera turning yellow at the bottom",
+      "relevant": []
+    },
+    {
+      "id": "held3-73",
+      "area": "docs drift",
+      "split": "test",
+      "query": "set up a check so our architecture notes stop going stale every time someone changes the code",
+      "relevant": [
+        "github:1158722119:skills/documentation-and-adrs"
+      ]
+    },
+    {
+      "id": "held3-74",
+      "area": "skill setup",
+      "split": "test",
+      "query": "compare installing just the debugging skill versus the whole upstream plugin for our repo",
+      "relevant": [
+        "github:1493740197:plugins/developers-became-god/skills/plan-project-skills"
+      ]
+    },
+    {
+      "id": "held3-75",
+      "area": "coffee brewing",
+      "split": "test",
+      "query": "what grind size works best for a moka pot with a dark roast",
+      "relevant": []
+    },
+    {
+      "id": "held3-76",
+      "area": "review",
+      "split": "test",
+      "query": "give this pull request a proper multi-axis look before it goes into main",
+      "relevant": [
+        "github:1158722119:skills/code-review-and-quality"
+      ]
+    },
+    {
+      "id": "held3-77",
+      "area": "review received",
+      "split": "test",
+      "query": "the reviewer wants me to switch to a different library, is that actually a good idea or just their preference",
+      "relevant": [
+        "github:1073224795:skills/receiving-code-review"
+      ]
+    },
+    {
+      "id": "held3-78",
+      "area": "small business loans",
+      "split": "test",
+      "query": "what's the usual process for getting a small business loan from a credit union",
+      "relevant": []
+    },
+    {
+      "id": "held3-79",
+      "area": "parallel work",
+      "split": "test",
+      "query": "three independent bugs, i want separate workspaces for each so they don't step on each other",
+      "relevant": [
+        "github:1073224795:skills/using-git-worktrees",
+        "github:1073224795:skills/dispatching-parallel-agents"
+      ]
+    },
+    {
+      "id": "held3-80",
+      "area": "flaky tests",
+      "split": "test",
+      "query": "a test passes locally but fails in CI every other run, i need the actual root cause",
+      "relevant": [
+        "github:1158722119:skills/debugging-and-error-recovery",
+        "github:1073224795:skills/systematic-debugging"
+      ]
+    },
+    {
+      "id": "held3-81",
+      "area": "bike maintenance",
+      "split": "test",
+      "query": "my bike chain skips under load, how do i tell if the cassette or chain is worn",
+      "relevant": []
+    },
+    {
+      "id": "held3-82",
+      "area": "inline execution",
+      "split": "test",
+      "query": "carry out the steps in this plan yourself in this session, no helpers",
+      "relevant": [
+        "github:1073224795:skills/executing-plans"
+      ]
+    },
+    {
+      "id": "held3-83",
+      "area": "context",
+      "split": "test",
+      "query": "the agent's answers got worse after a long session, should i restart with a fresh context",
+      "relevant": [
+        "github:1158722119:skills/context-engineering"
+      ]
+    },
+    {
+      "id": "held3-84",
+      "area": "hiking",
+      "split": "test",
+      "query": "good trail for a first overnight backpacking trip near denver with decent water",
+      "relevant": []
+    },
+    {
+      "id": "held3-85",
+      "area": "ideation",
+      "split": "test",
+      "query": "a friend and i want to start a board game cafe, what would make the idea hold up",
+      "relevant": [
+        "github:1158722119:skills/idea-refine",
+        "github:1073224795:skills/brainstorming"
+      ]
+    },
+    {
+      "id": "held3-86",
+      "area": "performance",
+      "split": "test",
+      "query": "compare load times of our staging and prod pages with real browser profiling",
+      "relevant": [
+        "github:1158722119:skills/performance-optimization",
+        "github:1158722119:skills/browser-testing-with-devtools"
+      ]
+    },
+    {
+      "id": "held3-87",
+      "area": "skincare",
+      "split": "test",
+      "query": "does retinol and vitamin c go together in one routine or should they be split",
+      "relevant": []
+    },
+    {
+      "id": "held3-88",
+      "area": "auth review",
+      "split": "test",
+      "query": "we're changing how auth tokens are verified, this is high stakes, poke holes in it",
+      "relevant": [
+        "github:1158722119:skills/doubt-driven-development",
+        "github:1158722119:skills/security-and-hardening"
+      ]
+    },
+    {
+      "id": "held3-89",
+      "area": "rollout",
+      "split": "test",
+      "query": "how should we stage the rollout of the new pricing change, canary or blue green",
+      "relevant": [
+        "github:1158722119:skills/shipping-and-launch"
+      ]
+    },
+    {
+      "id": "held3-90",
+      "area": "cleaning",
+      "split": "test",
+      "query": "how do i get red wine out of a cream rug without making it worse",
+      "relevant": []
+    }
+  ]
+}
