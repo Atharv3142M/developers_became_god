@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { evaluate, interval, loadSets, loadTasks, measure, withDemoCatalog, type Task } from '../scripts/eval-retrieval.ts';
+import { rankByFields, stem } from '../src/routing/match.ts';
 import { rank } from '../src/routing/rank.ts';
 
 const skills = [
@@ -18,6 +19,27 @@ test('ranking explains its matches, ignores filler words and is stable', () => {
   assert.deepEqual(rank('x', []), []);
   const same = [{ id: 'b', name: 'test', description: null }, { id: 'a', name: 'test', description: null }];
   assert.deepEqual(rank('test', same).map((item) => item.id), ['a', 'b']);
+});
+
+test('the field ranking reads word endings, phrases and topics', () => {
+  for (const group of [['migrate', 'migrating', 'migration'], ['test', 'tests', 'testing', 'tested'], ['debug', 'debugging'], ['query', 'queries']]) {
+    assert.equal(new Set(group.map(stem)).size, 1, group.join());
+  }
+  const catalog = [
+    { id: 'perf', name: 'performance', description: 'Optimize latency.' },
+    { id: 'ui', name: 'frontend', description: 'Build responsive interfaces.' },
+    { id: 'none', name: 'quiet', description: null },
+  ];
+  const [first, ...rest] = rankByFields('Why is this page so slow, find the bottleneck', catalog);
+  assert.deepEqual([first.id, first.matched, rest], ['perf', ['slow', 'bottleneck'], []]);
+  // Both words of one topic are named, but the topic adds its weight once.
+  assert.equal(first.score, rankByFields('bottleneck slow slow', catalog)[0].score);
+  assert.deepEqual(rankByFields('make this readable with GraphQL', [{ id: 'api', name: 'graphql', description: null }]).map((item) => item.clear), [true]);
+  assert.deepEqual(rankByFields('use it when you want', catalog), []);
+  assert.deepEqual(rankByFields('', catalog), []);
+  assert.deepEqual(rankByFields('constructor __proto__', catalog), []);
+  const same = [{ id: 'b', name: 'test', description: null }, { id: 'a', name: 'test', description: null }];
+  assert.deepEqual(rankByFields('test', same).map((item) => item.id), ['a', 'b']);
 });
 
 test('the metrics match values worked out by hand', () => {
@@ -42,9 +64,10 @@ test('the task set is balanced, and every expected skill is in the demo catalog'
   for (const area of ['debugging', 'testing', 'typescript', 'api', 'security', 'docs']) {
     for (const split of ['tune', 'test']) assert.equal(tasks.filter((item) => item.area === area && item.split === split).length, 4, `${area} ${split}`);
   }
+  const sets = await loadSets();
   await withDemoCatalog((_query, catalog) => {
     const ids = new Set(catalog.map((item) => item.id));
-    for (const task of tasks) for (const id of task.relevant) assert.ok(ids.has(id), `${task.id}: ${id}`);
+    for (const task of Object.values(sets).flat()) for (const id of task.relevant) assert.ok(ids.has(id), `${task.id}: ${id}`);
   });
 });
 
