@@ -10,12 +10,13 @@ export const ANCESTRY_SCHEMA_VERSION = 'dbg.ancestry/v1';
 export const REVIEW_SCHEMA_VERSION = 'dbg.review/v1';
 export const SEED_SCHEMA_VERSION = 'dbg.seed/v1';
 
-/** Upstream proof that `head` descends from `base`, captured from the provider's compare API. */
+/** Upstream proof that `head` descends from `base`, captured from the provider. */
 export interface AncestryEvidence extends CommitComparison {
   schemaVersion: typeof ANCESTRY_SCHEMA_VERSION;
   /** Registry source id, e.g. `github:1073224795`. */
   source: string;
-  via: 'github-compare' | 'fixture';
+  /** `git-history`: worked out from the commit graph that git fetched from the source itself. */
+  via: 'github-compare' | 'git-history' | 'fixture';
 }
 
 /**

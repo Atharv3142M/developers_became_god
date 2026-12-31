@@ -1,0 +1,7 @@
+# Only what the image needs, so that no local file or secret can get in.
+*
+!package.json
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+!src
+!demo
