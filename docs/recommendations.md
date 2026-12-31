@@ -25,10 +25,10 @@ The exit code is 0 with or without a suggestion. Scripts should read `status`:
 ## How it decides
 
 1. **Leave out what can't be used here.** Skills that are revoked, rejected by a reviewer, gone upstream, not from a current scan, or that mention other skills nobody has reviewed. Skills with scripts, unless `dbg-skills.json` allows them. Skills with the same name as an installed one. Skills named after a technology that the project doesn't use.
-2. **Compare words.** The task is matched with skill names and descriptions, using [BM25](evaluation.md).
-3. **Answer only when it is clear.** The best skill needs two matching words, enough weight, and a score 1.2 times that of the next skill.
+2. **Compare words.** The task is matched with skill names and descriptions. Word endings are ignored, and words about the same topic count too, such as `slow` and `performance`. See [how the rankings work](evaluation.md#how-the-rankings-work).
+3. **Answer only when it is clear.** The best skill needs two matching words or one plainly technical one, such as `graphql`. It also needs enough weight, and a score 1.1 times that of the next skill. A skill in another pack with the same folder name does not count as the next one.
 
-`matched` lists the words behind each suggestion, and `rejected` gives the reason for each skill left out in step 1. If a skill that was left out matched better, a note says so.
+`matched` lists the words of the task behind each suggestion, and `rejected` gives the reason for each skill left out in step 1. If a skill that was left out matched better, a note says so.
 
 ## What it reads in the project
 
@@ -38,7 +38,8 @@ If a limit is reached or a manifest can't be read, `complete` is false, and no s
 
 ## Limits
 
-- It compares words and does not understand the task. It stays silent on many tasks that a skill would fit. See the [measured results](evaluation.md#with-a-rule-for-staying-silent).
+- It compares words and does not understand the task. On unseen tasks that a skill fits, it named the right one first in 18 of 47, a wrong one in 5, and stayed silent on the rest. See the [measured results](evaluation.md#result-on-unseen-tasks-2026-12-31).
+- The list of topics is in English and covers software work.
 - The limits in step 3 were set with one catalog of 42 skills.
 - It can't tell whether a skill helps, or whether a host will start it.
 - It doesn't see skills that other tools installed.
