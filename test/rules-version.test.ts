@@ -29,9 +29,9 @@ const LEFT_OUT = new Set(['src/security/skillspector.ts']);
 /** The code digest, with the reason it was accepted, for the current version. */
 const RECORDED_CODE = {
   version: 1,
-  digest: 'sha256:d3f51d3e1ee23a28394791bde53d1d8d645d66d150ab984cee72e713abe6767a',
+  digest: 'sha256:a65fabb67fddb03bf192588f7ebd08be8f3c38ca43f4b1d353b05435c4f57f8b',
   reason:
-    'closure.ts takes the repository scan and tree from the caller; the 58 sample reports are identical before and after',
+    'closure.ts checks a prior scan against its repository and commit; the five fixed samples are unchanged (the 58-skill sample is in the PR description)',
 };
 
 /** The sample results for each rules version. */

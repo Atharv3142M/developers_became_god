@@ -89,7 +89,7 @@ describe('a closure selected from a repository scan that is already done', () =>
     });
     const recording = remembering(git0);
     const scan = await scanRepository({ provider: recording, repository: 'dbg-fixture/local', ref: 'refs/heads/main' });
-    const prior = { scan, tree: recording.tree() };
+    const prior = { repository: 'dbg-fixture/local', commit, scan, tree: recording.tree() };
     // Every module, including the blocked one, so that a refused closure is compared too.
     const skills = scan.modules.map((module) => module.id);
     assert.equal(skills.length, 3);
@@ -112,6 +112,7 @@ describe('a closure selected from a repository scan that is already done', () =>
         ref: 'refs/heads/main',
         skill,
         prior,
+        commit,
       });
       assert.equal(shared.trees(), 0, 'with a shared scan, the repository is not scanned again');
       assert.deepEqual(reused.subject, alone.subject);

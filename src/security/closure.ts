@@ -9,11 +9,15 @@ import { gitBlobSha, sha256Hex } from '../scanner/hash.ts';
 import { remembering } from '../scanner/license.ts';
 import { unsafeModeReason, unsafePathReason } from '../scanner/paths.ts';
 import { planSelection } from '../scanner/plan.ts';
+import { ScanError } from '../scanner/errors.ts';
 import { scanRepository } from '../scanner/scan.ts';
 import type { ScanResult, TreeListing } from '../scanner/types.ts';
 
 /** A repository scan and its tree, as one caller got them, so a closure can be selected without scanning again. */
 export interface PriorScan {
+  /** The repository and the full commit the scan is of. A closure refuses a prior scan of any other. */
+  repository: string;
+  commit: string;
   scan: ScanResult;
   tree: TreeListing;
 }
@@ -60,6 +64,8 @@ export interface ClosureOptions {
    * repository is scanned here.
    */
   prior?: PriorScan;
+  /** The full commit the closure is for. Required with prior, and checked against it. */
+  commit?: string;
   repository: string;
   ref: string;
   skill: string;
@@ -69,6 +75,20 @@ export interface ClosureOptions {
 }
 
 export async function selectClosure(options: ClosureOptions): Promise<Closure> {
+  if (options.prior) {
+    const { prior } = options;
+    if (options.recipe || options.limits) {
+      throw new ScanError('invalid-input', 'A prior scan can only be used with the default recipe and limits.');
+    }
+    if (
+      options.commit === undefined ||
+      prior.repository !== options.repository ||
+      prior.commit !== options.commit ||
+      prior.scan.revision.commit !== options.commit
+    ) {
+      throw new ScanError('invalid-input', 'The prior scan is not of this repository and commit.');
+    }
+  }
   const provider = remembering(options.provider);
   const limits: ScanLimits = { ...DEFAULT_LIMITS, ...options.limits };
   const stage: StageLimits = { ...STAGE_LIMITS, ...options.stageLimits };

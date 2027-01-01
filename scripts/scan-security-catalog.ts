@@ -32,6 +32,7 @@ import {
   skillSpectorVersion,
 } from '../src/security/skillspector.ts';
 import type { SecurityReport } from '../src/security/types.ts';
+import type { ScanResult } from '../src/scanner/types.ts';
 import { identityOf, isExpired, type Identity, publicSecurityFile, sameIdentity } from '../src/catalog/security.ts';
 import { compareStrings } from '../src/scanner/hash.ts';
 import { emptyManifest, sha256Of, writeManifest } from '../src/security/manifest.ts';
@@ -159,6 +160,11 @@ interface SkillResult {
   reports: SecurityReport[];
 }
 
+/** Fixed reasons for skills that are not scanned because their repository could not be used. */
+const REPOSITORY_INCOMPLETE = 'The repository was not read completely at this commit, so this skill was not scanned.';
+const REPOSITORY_FAILED = 'The repository could not be scanned at this commit, so its skills were not scanned.';
+const REPOSITORY_NOT_LISTED = 'The source has no GitHub id yet, so its skills were not scanned.';
+
 /** One skill with every provider. A refused closure has no reports and is not scanned. */
 async function scanSkill(
   git: GitProvider,
@@ -172,10 +178,11 @@ async function scanSkill(
   current: Map<string, Map<string, Identity>>,
   now: number,
   prior: PriorScan,
+  commit: string,
 ): Promise<SkillResult> {
   const result: SkillResult = { refused: false, scanned: 0, reused: 0, reports: [] };
   // The repository is scanned once per pinned commit, in the caller. Every skill of that commit reuses the scan.
-  const closure: Closure = await selectClosure({ provider: git, repository, ref, skill, prior });
+  const closure: Closure = await selectClosure({ provider: git, repository, ref, skill, prior, commit });
   if (closure.subject.closureDigest === null) return { ...result, refused: true };
   const configuration = new Map<string, Identity>();
   current.set(`${closure.subject.skillDigest}|${closure.subject.closureDigest}`, configuration);
@@ -260,6 +267,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{
   const notScanned: Unfinished[] = [];
   for (const source of options.list.sources) {
     if (source.id === null) {
+      notScanned.push({ skill: source.repository, repository: source.repository, reason: REPOSITORY_NOT_LISTED });
       options.log(`${source.repository}: no GitHub id recorded yet, skipped`);
       continue;
     }
@@ -280,13 +288,25 @@ export async function scanCatalogSecurity(options: Options): Promise<{
         ],
         remote: options.remote,
       });
+      // A repository that cannot be read is recorded, never dropped: each of its skills gets a fixed reason.
       const listing = remembering(git);
-      const scan = await scanRepository({ provider: listing, repository: source.repository, ref: pin.ref });
-      const prior: PriorScan = { scan, tree: listing.tree() };
+      let scan: ScanResult;
+      try {
+        scan = await scanRepository({ provider: listing, repository: source.repository, ref: pin.ref });
+        if (scan.revision.commit !== pin.commit) throw new Error('the scan is of another commit than the pin');
+      } catch {
+        notScanned.push({ skill: source.repository, repository: source.repository, reason: REPOSITORY_FAILED });
+        options.log(`${source.repository}: could not be scanned, skipped`);
+        continue;
+      }
       if (scan.coverage.state !== 'complete') {
+        for (const module of scan.modules.length > 0 ? scan.modules : [{ id: source.repository }]) {
+          notScanned.push({ skill: module.id, repository: source.repository, reason: REPOSITORY_INCOMPLETE });
+        }
         options.log(`${source.repository}: not read completely, skipped`);
         continue;
       }
+      const prior: PriorScan = { repository: source.repository, commit: pin.commit, scan, tree: listing.tree() };
       const skills = scan.modules.filter((module) => module.status === 'indexed' && module.digest !== null);
       // A blocked skill has no closure to scan at this commit. It is recorded, never left out silently.
       for (const module of scan.modules.filter((item) => item.status === 'blocked')) {
@@ -314,6 +334,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{
               currentByPair,
               options.now,
               prior,
+              pin.commit,
             ),
           options.skillTimeoutMs,
         );
