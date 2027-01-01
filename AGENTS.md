@@ -34,6 +34,7 @@ npm run test:live   # network: pinned upstream check, optional
 - Work on a temporary branch named `feature/…`, `fix/…`, `chore/…`, `docs/…` or `release/…`. Do not create permanent branches for agents or project threads.
 - `main` is core CLI, registry and security code. `website` is the only website branch. Target the right one.
 - Run `npm run check` before every push. Run `npm run check:full` before asking for a merge.
+- Formatting, lint (Biome, `biome.json`) and a credential scan run on changed files only. Fix a changed file with `npx biome check --write <file>`. Do not reformat files you did not change.
 - After a pull request merges, delete its branch and remove any worktree you created for it.
 - A failing check is fixed, not retried. Never weaken a test or a required check to make it pass.
 
