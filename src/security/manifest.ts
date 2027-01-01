@@ -110,6 +110,11 @@ export function budgetUsedUp(startedAt: number, budgetMs: number | null, now: nu
 }
 
 const SHA256_VALUE = /^sha256:[0-9a-f]{64}$/;
+/**
+ * Reports saved before the colon was replaced in file names. The scan still reuses them, so the manifest must accept
+ * exactly this form and nothing else with a colon.
+ */
+const LEGACY_REPORT_NAME = /^(dbg-static|skillspector)-sha256:[0-9a-f]{64}\.json$/;
 
 /**
  * The file list of a manifest: a plain file name in the output folder and a SHA-256 for each. A missing list, a name
@@ -123,7 +128,11 @@ export function checkManifestFiles(value: unknown): Record<string, string> {
   const files = value as Record<string, unknown>;
   for (const [name, sha] of Object.entries(files)) {
     const plain =
-      name.length > 0 && !name.includes('/') && !name.includes('\\') && !name.includes('..') && !name.includes(':');
+      name.length > 0 &&
+      !name.includes('/') &&
+      !name.includes('\\') &&
+      !name.includes('..') &&
+      (!name.includes(':') || LEGACY_REPORT_NAME.test(name));
     if (!plain || typeof sha !== 'string' || !SHA256_VALUE.test(sha)) refuse();
   }
   if (Object.keys(files).length === 0) refuse();

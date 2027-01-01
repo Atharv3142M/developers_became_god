@@ -90,4 +90,24 @@ describe('the manifest file list is checked before any file is read', () => {
     assert.notEqual(code.code, 0);
     assert.match(code.stderr, /no valid list of files/);
   });
+  it('accepts only the old colon name of a report from a known provider', () => {
+    const hex = 'a'.repeat(64);
+    assert.deepEqual(
+      checkManifestFiles({ [`dbg-static-sha256:${hex}.json`]: GOOD, [`skillspector-sha256:${hex}.json`]: GOOD }),
+      {
+        [`dbg-static-sha256:${hex}.json`]: GOOD,
+        [`skillspector-sha256:${hex}.json`]: GOOD,
+      },
+    );
+    for (const name of [
+      `other-sha256:${hex}.json`,
+      `dbg-static:${hex}.json`,
+      `dbg-static-sha256:${'A'.repeat(64)}.json`,
+      `dbg-static-sha256:${hex}.partial.json`,
+      `dbg-static-sha256:${hex}.txt`,
+      'C:report.json',
+    ]) {
+      assert.throws(() => checkManifestFiles({ [name]: GOOD }), /no valid list of files/, `name ${name}`);
+    }
+  });
 });

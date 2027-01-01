@@ -29,7 +29,7 @@ const LEFT_OUT = new Set(['src/security/skillspector.ts']);
 /** The code digest, with the reason it was accepted, for the current version. */
 const RECORDED_CODE = {
   version: 1,
-  digest: 'sha256:dd3a0cacb5fd890001806ddc341fced022af805b1c6c8035abe05f029891b153',
+  digest: 'sha256:dea0c70c84a1a2aeb83d4f3685a67c95cf35b64bb5de50a94062eca060a0430f',
   reason:
     'PR 125 fixed failure codes (closure.ts, report.ts) and the manifest file-list check (manifest.ts); sample results unchanged, refused text is never saved',
 };
