@@ -7,7 +7,7 @@ export interface Word {
   label: string;
   why: string;
 }
-export type ScanKey = 'blocked' | 'needs-review' | 'complete' | 'partial' | 'failed' | 'expired' | 'none';
+export type ScanKey = 'blocked' | 'needs-review' | 'complete' | 'builtin' | 'partial' | 'failed' | 'expired' | 'none';
 export const NEEDS: Record<DependencyStatus, Word>;
 export const LICENSE: Record<LicenseStatus | 'not-recorded', Word>;
 export const SCAN: Record<ScanKey, Word>;

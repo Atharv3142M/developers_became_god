@@ -5,7 +5,7 @@ import { html, sitePath, type Markup } from '../client/html.js';
 import type { CatalogSkill } from '../../src/catalog/types.ts';
 import { count, NEEDS, PROVIDER_STATE, PROVIDERS, SCAN, SEVERITIES, type ScanKey } from '../client/words.js';
 import { distinctIn, scanKey } from '../model.ts';
-import { command, crumbs, REPO, skillLink, sourceLink, sourceOf, table, type Page, type Site } from '../ui.ts';
+import { command, crumbs, day, REPO, skillLink, sourceLink, sourceOf, table, type Page, type Site } from '../ui.ts';
 import { feed } from './catalog.ts';
 import { OVERALL, overallOf } from '../client/status.js';
 
@@ -83,6 +83,28 @@ function dependencyRisks(site: Site): Markup {
   ]), 'Skills with dependency risks')}`;
 }
 
+/** What the public security file says, checked against the page. A field it lacks is unavailable, never zero. */
+function securityFileLine(site: Site): string {
+  const { evidence, model: { catalog } } = site;
+  if (!evidence) return 'Security file: not supplied to this build.';
+  const snapshot = evidence.snapshot === null ? 'snapshot unavailable' : evidence.snapshot === site.snapshot ? 'snapshot matches' : 'snapshot differs';
+  const coverage = evidence.coverage === null ? 'coverage unavailable' : evidence.coverage.listings === catalog.counts.skills && evidence.coverage.securityComplete.listings === catalog.counts.securityComplete && evidence.coverage.builtinComplete.listings === catalog.counts.builtinComplete ? 'coverage matches the page' : 'coverage differs from the page';
+  const generated = evidence.generatedAt === null ? 'generated time unavailable' : `generated ${evidence.generatedAt.slice(0, 10)}`;
+  const scanner = evidence.scanner === null ? 'scanner versions unavailable' : `scanners ${Object.entries(evidence.scanner).map(([name, version]) => `${name} ${version}`).join(', ')}`;
+  const changes = evidence.changes === null ? 'changes since the last refresh unavailable' : 'changes since the last refresh supplied';
+  return `Security file: ${snapshot}; ${coverage}; ${generated}; ${scanner}; ${changes}.`;
+}
+
+function latestScan(reports: Array<{ report: CatalogSecurity }>): string | null {
+  const times = reports.map((item) => item.report.analyzedAt).filter((time): time is string => typeof time === 'string');
+  return times.length === 0 ? null : times.sort().at(-1) as string;
+}
+
+function versionsOf(reports: Array<{ report: CatalogSecurity }>, provider: string): string {
+  const versions = [...new Set(reports.filter((item) => item.report.provider === provider).map((item) => item.report.providerVersion ?? 'not recorded'))];
+  return versions.length === 0 ? 'none recorded' : versions.join(', ');
+}
+
 /** The main numbers, each one linking to the skills behind it. Counts come from the snapshot only. */
 function summary(site: Site, keys: Map<string, ScanKey>, reports: Array<{ skill: CatalogSkill; report: CatalogSecurity }>): Markup {
   const { model: { catalog } } = site;
@@ -99,8 +121,14 @@ ${cell('#scan-results', of(catalog.counts.builtinComplete), 'listings with compl
 ${cell(`${sitePath(site.base, 'explore')}?scan=complete`, tally('complete'), `listings with a finished scan and nothing blocking (${distinct('complete')} distinct skills)`)}
 ${cell(sitePath(site.base, 'security', 'flagged'), tally('needs-review') + tally('blocked'), `listings with findings to review or blocked (${distinct('needs-review') + distinct('blocked')} distinct skills)`)}
 ${cell(`${sitePath(site.base, 'explore')}?scan=none`, tally('none'), `listings not scanned (${distinct('none')} distinct skills)`)}
+${cell(`${sitePath(site.base, 'explore')}?scan=builtin`, tally('builtin'), `listings with only the built-in checks finished (${distinct('builtin')} distinct skills)`)}
+${cell(`${sitePath(site.base, 'explore')}?scan=partial`, tally('partial'), `listings partly scanned (${distinct('partial')} distinct skills)`)}
+${cell(`${sitePath(site.base, 'explore')}?scan=failed`, tally('failed'), `listings with no scan result (${distinct('failed')} distinct skills)`)}
+<p class="quiet">The scan cells above add up to all ${catalog.skills.length.toLocaleString('en-US')} listings. The two “of” cells are separate checks and overlap with them.</p>
 ${cell('#dependency-risks', risks, 'listings whose dependencies stop a plan')}
 </div>
+<p class="quiet">Latest scan: ${latestScan(reports) ? day(latestScan(reports)) : 'none recorded'}. Scanners: SkillSpector ${versionsOf(reports, 'skillspector')}; DBG static checks ${versionsOf(reports, 'dbg-static')}. Catalog snapshot <code>${site.snapshot.slice(0, 12)}</code>.</p>
+<p class="quiet">${securityFileLine(site)}</p>
 <p class="quiet">Findings by severity, across all reports: ${bySeverity.map(([severity, n], i) => html`${i > 0 ? ', ' : ''}${n.toLocaleString('en-US')} ${severity}`)}. A clean result is not a claim of safety.</p>
 </section>`;
 }

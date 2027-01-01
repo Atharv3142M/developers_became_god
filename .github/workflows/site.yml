@@ -50,7 +50,7 @@ jobs:
       - run: node test/browser/site.mjs screenshots
         env:
           CHROME: /usr/bin/google-chrome
-      - run: node scripts/build-site.ts --base /developers_became_god/
+      - run: node scripts/build-site.ts --base /developers_became_god/ --security catalog/security.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
