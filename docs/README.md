@@ -25,6 +25,9 @@
 | [Threat model](threat-model.md) | Attackers, defences and what is left open | Reference |
 | [Release notes](release-notes.md) | Text for 1.0.0 | Current |
 | [Where the shipped files come from](provenance.md) | Third-party material, licenses and ownership | Record |
+| [Contributing](../CONTRIBUTING.md) | How to set up, what a pull request needs and the licensing rules | Works now |
+| [Submit a skill source](submit-a-source.md) | How a public repository gets read, what DBG checks and what a listing does not mean | Works now. Automatic checks on submissions are planned. |
+| [Maintainer review](maintainer-review.md) | What a reviewer checks before a merge | Reference |
 | [Release checklist](release-checklist.md) | Checks before a tag, and the owner's decisions | Reference |
 | [Implementation milestones](implementation.md) | The order of work | Plan |
 | [Architecture](architecture.md) | The intended design of the full product | Plan |
