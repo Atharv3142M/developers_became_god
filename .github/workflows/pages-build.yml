@@ -38,7 +38,8 @@ jobs:
         run: |
           extra=""
           if [ "$INDEXABLE" = "true" ]; then extra="--indexable"; fi
-          node scripts/build-site.ts --base /developers_became_god/ --origin https://atharv3142m.github.io --out dist/site $extra
+          # The security file is required: a missing or invalid file fails this build, so the page can't ship without it.
+          node scripts/build-site.ts --base /developers_became_god/ --origin https://atharv3142m.github.io --security catalog/security.json --out dist/site $extra
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/site
