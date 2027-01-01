@@ -53,51 +53,85 @@ export function groupBySkill(reports: readonly SecurityReport[]): SecurityBySkil
 /** What the choice of a report found, beyond the report itself. */
 export interface ReportChoice {
   report: SecurityReport;
-  /** True when a newer, weaker report disagrees with this one, so the skill needs a new scan. */
+  /** True when a newer or a stale report disagrees, or the choice is out of date. A new scan is queued. */
   needsRescan: boolean;
-  /** True when the only complete report has expired. It is not treated as complete. */
+  /** True when the choice is out of date (expired, or made by another configuration). It is not published as current. */
   outOfDate: boolean;
 }
 
+/** The configuration a report was made with. Two reports with the same identity may be compared. */
+export interface Identity {
+  skillDigest: string | null;
+  closureDigest: string | null;
+  provider: string;
+  providerVersion: string | null;
+  rules: string | null;
+  config: string;
+  policy: number;
+  advisories: string | null;
+}
+
+export function identityOf(report: SecurityReport): Identity {
+  return {
+    skillDigest: report.subject.skillDigest,
+    closureDigest: report.subject.closureDigest,
+    provider: report.provider.name,
+    providerVersion: report.provider.version,
+    rules: report.provider.rules,
+    config: report.provider.config,
+    policy: report.policy.version,
+    advisories: report.advisories.snapshot?.digest ?? null,
+  };
+}
+
+const sameIdentity = (a: Identity, b: Identity) => JSON.stringify(a) === JSON.stringify(b);
 const finishedOrder = (a: SecurityReport, b: SecurityReport) => Date.parse(a.time.finishedAt) - Date.parse(b.time.finishedAt) || compareStrings(a.id, b.id);
 const isExpired = (report: SecurityReport, now: number) => report.time.expiresAt !== null && Date.parse(report.time.expiresAt) <= now;
 const findingKeys = (report: SecurityReport) => new Set(report.findings.map((item) => JSON.stringify([item.rule, item.severity, item.path, item.line])));
 
 /**
- * Chooses one report of one provider for one skill version, by identity and a fixed order.
- * 1. The newest complete report that has not expired is the choice.
- * 2. A newer partial or failed report that has a blocking decision, or a finding the choice
- *    lacks, is not dropped: the stricter one is used and a rescan is needed, because the two
- *    should have agreed.
- * 3. When no complete report is fresh, an expired complete report is kept as out of date.
- * 4. Otherwise the newest report of any state is used.
- * Ties are broken by finish time, then by id. Nothing depends on file order, except through `now`.
+ * Chooses one report of one provider for one skill version, from the reports made with the
+ * current configuration. `current` is that configuration; reports made with another one are
+ * out of date. Fixed order:
+ * 1. The newest complete report that has not expired is the best.
+ * 2. Newer partial or failed reports ask for a rescan. One with a blocking decision, or a finding
+ *    the best lacks, replaces the best, so that a newer problem is never hidden.
+ * 3. With no fresh complete report, an expired complete one is the best, and it is out of date.
+ * 4. With no complete report, the newest one is used, and it is out of date when it has expired.
+ * 5. With no report of the current configuration, the newest report of another one is out of date.
+ * Ties: finish time, then id. Nothing depends on file order, except through `now`.
  */
-export function chooseReport(candidates: readonly SecurityReport[], now: number): ReportChoice | null {
+export function chooseReport(candidates: readonly SecurityReport[], now: number, current?: Identity): ReportChoice | null {
   if (candidates.length === 0) return null;
-  const ordered = [...candidates].sort(finishedOrder);
-  const fresh = ordered.filter((item) => item.state === 'complete' && !isExpired(item, now));
-  if (fresh.length > 0) {
-    const best = fresh[fresh.length - 1];
-    const known = findingKeys(best);
-    const weaker = ordered.filter((item) => item.state !== 'complete' && finishedOrder(item, best) > 0);
-    // A newer weaker report always asks for a rescan. It replaces the choice only when it disagrees.
-    const disagrees = (item: SecurityReport) => item.policy.decision === 'blocked' || [...findingKeys(item)].some((key) => !known.has(key));
-    const stricter = weaker.filter(disagrees);
-    if (stricter.length > 0) return { report: stricter[stricter.length - 1], needsRescan: true, outOfDate: false };
-    return { report: best, needsRescan: weaker.length > 0, outOfDate: false };
+  const all = [...candidates].sort(finishedOrder);
+  const matching = current === undefined ? all : all.filter((item) => sameIdentity(identityOf(item), current));
+  if (matching.length === 0) return { report: all[all.length - 1], needsRescan: true, outOfDate: true };
+  const complete = matching.filter((item) => item.state === 'complete');
+  const fresh = complete.filter((item) => !isExpired(item, now));
+  const best = fresh.length > 0 ? fresh[fresh.length - 1] : complete[complete.length - 1] ?? null;
+  if (best === null) {
+    const newest = matching[matching.length - 1];
+    return { report: newest, needsRescan: true, outOfDate: isExpired(newest, now) };
   }
-  const complete = ordered.filter((item) => item.state === 'complete');
-  if (complete.length > 0) return { report: complete[complete.length - 1], needsRescan: true, outOfDate: true };
-  return { report: ordered[ordered.length - 1], needsRescan: true, outOfDate: false };
+  const known = findingKeys(best);
+  const newer = matching.filter((item) => item.state !== 'complete' && (best === null || finishedOrder(item, best) > 0));
+  const disagrees = (item: SecurityReport) => item.policy.decision === 'blocked' || [...findingKeys(item)].some((key) => !known.has(key));
+  const stricter = newer.filter(disagrees);
+  if (stricter.length > 0) {
+    const report = stricter[stricter.length - 1];
+    return { report, needsRescan: true, outOfDate: isExpired(report, now) };
+  }
+  if (fresh.length === 0) return { report: best, needsRescan: true, outOfDate: true };
+  return { report: best, needsRescan: newer.length > 0, outOfDate: false };
 }
 
 /**
- * The choice of each provider for a skill version. `now` is the build time, so the result
- * is the same for the same reports and the same time. An out-of-date report is not published
- * as evidence, because the public file cannot yet show one as out of date.
+ * The current choice of each provider for a skill version. `current` gives the configuration
+ * each provider is running now; without it the newest report of each provider is taken as the
+ * configuration, which is not a real check. `now` is the build time.
+ * Out-of-date choices are not published as evidence, because the public file cannot show them as out of date.
  */
-export function securityFor(skill: Pick<CatalogSkill, 'digest' | 'closureDigest'>, reports: readonly SecurityReport[], now: number): CatalogSecurity[] {
+export function securityFor(skill: Pick<CatalogSkill, 'digest' | 'closureDigest'>, reports: readonly SecurityReport[], now: number, current?: ReadonlyMap<string, Identity>): CatalogSecurity[] {
   if (skill.digest === null || skill.closureDigest === null) return [];
   const byProvider = new Map<string, SecurityReport[]>();
   for (const report of reports) {
@@ -105,8 +139,8 @@ export function securityFor(skill: Pick<CatalogSkill, 'digest' | 'closureDigest'
     byProvider.set(report.provider.name, [...(byProvider.get(report.provider.name) ?? []), report]);
   }
   const chosen: SecurityReport[] = [];
-  for (const candidates of byProvider.values()) {
-    const choice = chooseReport(candidates, now);
+  for (const [name, candidates] of byProvider) {
+    const choice = chooseReport(candidates, now, current?.get(name));
     if (choice !== null && !choice.outOfDate) chosen.push(choice.report);
   }
   return chosen.sort((a, b) => compareStrings(a.provider.name, b.provider.name)).map(publicForm);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { chooseReport, securityFor } from '../src/catalog/security.ts';
+import { chooseReport, identityOf, securityFor } from '../src/catalog/security.ts';
 import type { SecurityReport } from '../src/security/types.ts';
 
 const DIGEST = `sha256:${'d'.repeat(64)}`;
@@ -73,5 +73,40 @@ describe('report choice', () => {
 
   it('returns null for no reports', () => {
     assert.equal(chooseReport([], NOW), null);
+  });
+
+  it('treats a report from another configuration as out of date, one field at a time', () => {
+    const base = report('a', 'complete', '2027-01-02T00:00:00.000Z');
+    const current = identityOf(base);
+    const changes: Array<(r: SecurityReport) => void> = [
+      (r) => { r.provider.version = '1.0.0'; },
+      (r) => { r.provider.rules = '2'; },
+      (r) => { r.provider.config = `sha256:${'f'.repeat(64)}`; },
+      (r) => { r.policy.version = 2; },
+      (r) => { (r as unknown as { advisories: unknown }).advisories = { state: 'checked', mode: 'x', snapshot: { digest: `sha256:${'9'.repeat(64)}`, takenAt: '2027-01-01T00:00:00.000Z' } }; },
+      (r) => { r.subject.skillDigest = `sha256:${'8'.repeat(64)}`; },
+    ];
+    for (const change of changes) {
+      const other = report('b', 'complete', '2027-01-03T00:00:00.000Z');
+      change(other);
+      const choice = chooseReport([other], NOW, current);
+      assert.equal(choice?.outOfDate, true);
+      assert.equal(choice?.needsRescan, true);
+      assert.deepEqual(securityFor({ digest: DIGEST, closureDigest: CLOSURE }, [other], NOW, new Map([['dbg-static', current]])), []);
+    }
+  });
+
+  it('does not let an expired complete report hide a newer blocking partial report', () => {
+    const expired = report('old', 'complete', '2027-01-02T00:00:00.000Z', { expiresAt: '2027-01-05T00:00:00.000Z' });
+    const partial = report('new', 'partial', '2027-01-06T00:00:00.000Z', { decision: 'blocked' });
+    const choice = chooseReport([expired, partial], NOW);
+    assert.equal(choice?.report.id, 'new');
+    assert.equal(choice?.needsRescan, true);
+  });
+
+  it('publishes an expired partial report only as out of date', () => {
+    const partial = report('p', 'partial', '2027-01-02T00:00:00.000Z', { expiresAt: '2027-01-05T00:00:00.000Z' });
+    assert.equal(chooseReport([partial], NOW)?.outOfDate, true);
+    assert.deepEqual(securityFor({ digest: DIGEST, closureDigest: CLOSURE }, [partial], NOW), []);
   });
 });
