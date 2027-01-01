@@ -80,6 +80,25 @@ export function readSecurityFile(text: string): SecurityFile {
   };
 }
 
+/** A link target, name or path from a skill's own files is shown only when it is short and plain. */
+const PLAIN = /^[A-Za-z0-9._\/@-]{1,120}$/;
+
+/**
+ * Attention lines can carry text from a skill's Markdown, with no limit on its length or characters.
+ * A plain, short token is kept; anything else is replaced by a fixed sentence.
+ */
+export function sanitizeAttention(line: string): string {
+  return line
+    .replace(/Link target (\S.*?) does not exist at this commit\./g, (whole, target: string) => (PLAIN.test(target) ? whole : 'A link target does not exist at this commit.'))
+    .replace(/Link target (\S.*?) leaves the repository\./g, (whole, target: string) => (PLAIN.test(target) ? whole : 'A link target leaves the repository.'))
+    .replace(/Shared file link (\S.*?) leaves the repository\./g, (whole, target: string) => (PLAIN.test(target) ? whole : 'A shared file link leaves the repository.'))
+    .replace(/Mentions "([^"]*)" at (\S.*?) line (\d+)/g, (_whole, name: string, path: string, at: string) => {
+      const safeName = PLAIN.test(name) ? name : 'a name';
+      const safePath = PLAIN.test(path) ? path : 'a file';
+      return `Mentions "${safeName}" at ${safePath} line ${at}`;
+    });
+}
+
 export function readCatalog(text: string): Catalog {
   let value: unknown;
   try {
@@ -219,6 +238,7 @@ export function readCatalog(text: string): Catalog {
   // SkillSpector messages can quote a skill's own text, and nothing on the site shows them. They are dropped here,
   // so no page, data file, search index or catalog copy can carry them.
   for (const skill of catalog.skills) {
+    skill.attention = skill.attention.map(sanitizeAttention);
     for (const blocker of skill.dependency.blockers) Reflect.deleteProperty(blocker, 'message');
     for (const report of skill.security) for (const finding of report.findings) Reflect.deleteProperty(finding, 'message');
   }
