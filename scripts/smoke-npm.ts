@@ -10,15 +10,12 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { hostname, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { FixtureProvider, textBytes } from '../src/providers/fixture.ts';
-import { ScanError } from '../src/scanner/errors.ts';
 import { sha256Hex } from '../src/scanner/hash.ts';
 import { buildNpmPackage } from './build-npm.ts';
+import { startFakeGitHub } from './support/fake-github.ts';
 
 const TOKEN = 'smoke-token-that-must-not-leak';
 const REPO = 'fixture/pack';
@@ -54,97 +51,8 @@ if (at > 0) {
 }
 `;
 
-const skill = (name: string, body: string) =>
-  textBytes(`---\nname: ${name}\ndescription: ${name} for the package test.\nlicense: MIT\n---\n\n${body}\n`);
-const files = new Map([
-  ['skills/debug/SKILL.md', skill('debug', 'Find the cause first. Then use `verify`.\n\nRead [the guide](guide.md).')],
-  ['skills/debug/guide.md', textBytes('Version one.\n')],
-  ['skills/debug/old.md', textBytes('Only in version one.\n')],
-  ['skills/verify/SKILL.md', skill('verify', 'Run the check again.')],
-]);
-const pack = new FixtureProvider({ id: 9101, fullName: REPO });
-const v1 = pack.addCommit({ files, committedAt: '2026-12-01T00:00:00Z' });
-const changed = new Map([
-  ...files,
-  ['skills/debug/guide.md', textBytes('Version two.\n')],
-  ['skills/debug/new.md', textBytes('Only in version two.\n')],
-]);
-changed.delete('skills/debug/old.md');
-const v2 = pack.addCommit({ files: changed, committedAt: '2026-12-02T00:00:00Z', parents: [v1] });
-pack.setBranch('main', v1);
-const other = new FixtureProvider({ id: 9102, fullName: OTHER });
-other.setTag(
-  'v1',
-  other.addCommit({
-    files: new Map([['skills/verify/SKILL.md', skill('verify', 'Another skill with a taken name.')]]),
-    committedAt: '2026-12-01T00:00:00Z',
-  }),
-);
-
-type Fault = 'none' | 'tampered' | 'elsewhere' | 'rate-limited' | 'garbage';
-let fault: Fault = 'none';
-const origins = new Set<string>();
-
-async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const origin = String(request.headers['x-smoke-origin']);
-  origins.add(origin);
-  const api = origin === 'https://api.github.com';
-  assert.equal(request.headers.authorization, api ? `Bearer ${TOKEN}` : undefined, `token sent to ${origin}`);
-  const send = (value: unknown) => response.end(JSON.stringify(value));
-  if (fault === 'elsewhere') return void response.writeHead(302, { location: 'https://example.invalid/' }).end();
-  if (fault === 'rate-limited') return void response.writeHead(429, { 'retry-after': '60' }).end(TOKEN);
-  if (fault === 'garbage') return void response.end('<html>');
-
-  const parts = decodeURIComponent(new URL(request.url ?? '', 'http://localhost').pathname)
-    .split('/')
-    .slice(1);
-  if (api) parts.shift(); // "repos"
-  const [owner, name, ...rest] = parts;
-  const repo = { owner, name };
-  const provider = `${owner}/${name}` === OTHER ? other : pack;
-  if (!api) {
-    const [commit, ...path] = rest;
-    const bytes = await provider.readBlob(repo, commit, {
-      path: path.join('/'),
-      mode: '100644',
-      type: 'blob',
-      sha: '',
-      size: null,
-    });
-    return void response.end(fault === 'tampered' ? Buffer.from(bytes).fill(0x21) : bytes);
-  }
-  const info = await provider.getRepository(repo);
-  if (rest.length === 0)
-    return void send({ id: info.id, full_name: info.fullName, default_branch: 'main', private: false });
-  const [, kind, ...tail] = rest;
-  if (kind === 'ref') {
-    const ref = `refs/${tail.join('/')}`;
-    return void send({ ref, object: { type: 'commit', sha: (await provider.resolveRef(repo, ref)).commitSha } });
-  }
-  // The scanner asks for a tree by its own id, so look for the commit that has it.
-  for (const sha of kind === 'commits' ? tail : provider === pack ? [v1, v2] : ['refs/tags/v1']) {
-    const commit = await provider.resolveRef(repo, sha);
-    if (kind === 'commits')
-      return void send({
-        sha: commit.commitSha,
-        tree: { sha: commit.treeSha },
-        committer: { date: commit.committedAt },
-      });
-    if (commit.treeSha !== tail[0]) continue;
-    const tree = await provider.getTree(repo, commit);
-    return void send({ sha: tree.treeSha, tree: tree.entries, truncated: false });
-  }
-  throw new ScanError('not-found', 'No such address.');
-}
-
-let serverProblem: unknown = null;
-const server = createServer((request, response) => {
-  answer(request, response).catch((error: unknown) => {
-    if (!(error instanceof ScanError)) serverProblem ??= error;
-    response.writeHead(404).end('{}');
-  });
-});
-await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+const fake = await startFakeGitHub(TOKEN);
+const { pack, v2, state } = fake;
 
 const npm = [
   process.env.npm_execpath,
@@ -180,7 +88,7 @@ function run(
     DBG_CACHE_DIR: join(home, 'cache'),
     DBG_TRUST_FILE: join(home, 'trust.json'),
     GITHUB_TOKEN: TOKEN,
-    SMOKE_SERVER: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    SMOKE_SERVER: fake.url,
   };
   for (const name of ['PATH', 'Path', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR'])
     if (process.env[name]) env[name] = process.env[name];
@@ -270,10 +178,10 @@ const planFile = (name: string) => join(base, `${name}.json`);
 
 async function check(name: string, work: () => Promise<void>): Promise<void> {
   const start = Date.now();
-  fault = 'none';
+  state.fault = 'none';
   try {
     await work();
-    if (serverProblem) throw serverProblem;
+    if (fake.serverProblem()) throw fake.serverProblem();
   } catch (error) {
     console.error(`FAILED  ${name}`);
     throw error;
@@ -475,10 +383,10 @@ try {
     const restore = async (...args: string[]) =>
       run(two, ['restore', '--json', ...args], { env: { DBG_CACHE_DIR: cache } });
     assert.equal(JSON.parse((await restore('--offline')).err).error.code, 'not-found');
-    fault = 'tampered';
+    state.fault = 'tampered';
     assert.equal(JSON.parse((await restore()).err).error.code, 'integrity');
     assert.deepEqual(await snapshot(two), before, 'a refused restore left files behind');
-    fault = 'none';
+    state.fault = 'none';
     pack.setBranch('main', v2); // The lock names a commit, so this must not matter.
     assert.equal((await restore()).code, 0);
     assert.deepEqual(await snapshot(two), await snapshot(one));
@@ -498,7 +406,7 @@ try {
       ['rate-limited', 'rate-limited'],
       ['garbage', 'provider-error'],
     ] as const) {
-      fault = kind;
+      state.fault = kind;
       await refuse(one, code, 'check');
       await refuse(one, code, 'plan', '--update', REPO);
     }
@@ -643,10 +551,10 @@ try {
       (await readdir(home)).filter((name) => name !== 'cache'),
       [],
     );
-    assert.deepEqual([...origins].sort(), ['https://api.github.com', 'https://raw.githubusercontent.com']);
+    assert.deepEqual([...state.origins].sort(), ['https://api.github.com', 'https://raw.githubusercontent.com']);
   });
   console.log('The package works here. Whether a host loads an installed skill is a separate check.');
 } finally {
-  server.close();
+  fake.close();
   await rm(base, { recursive: true, force: true, maxRetries: 5 });
 }

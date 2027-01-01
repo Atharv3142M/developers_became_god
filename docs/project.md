@@ -173,6 +173,42 @@ A change first saves every file it needs, then writes a journal, then replaces f
 
 Behind a proxy, set `NODE_USE_ENV_PROXY=1` so that Node.js uses `HTTPS_PROXY` (Node.js 22.21 or later). If GitHub's rate limit stops you, set `GITHUB_TOKEN`.
 
+## Upgrade and roll back
+
+The npm package is not published. Install the `.tgz` file from a GitHub release, with the `SHA256SUMS` file from the same release.
+
+**What was tested:** `scripts/upgrade-check.ts` ran on Linux only. It installed the published 1.0.0-rc.1 and 1.0.0 `.tgz` files and the current build with `npm install --global ./<file>.tgz`, into a throwaway npm prefix and cache. It then ran the linked `dbg-skills` command in one project. After each step it compared every project file, including the lock and the journal. **Not tested:** Windows and macOS. The script has not run on either, so the steps below are unverified there. The hosted macOS job is the planned check, and it has not run yet.
+
+### Install or upgrade
+
+1. Download `atharv3142m-developers-became-god-<version>.tgz` and `SHA256SUMS` from the release page.
+2. Check the file. On macOS or Linux, run `shasum -a 256 -c SHA256SUMS --ignore-missing`. On Windows, run `Get-FileHash` on the `.tgz` and compare the result with its line in `SHA256SUMS`. Do not install a file whose hash differs.
+3. Install it: `npm install --global ./atharv3142m-developers-became-god-<version>.tgz`.
+4. In each project, run `dbg-skills verify`. A lock written by an older version loads unchanged.
+5. Make a new plan with the new version and apply it. A plan made by rc.1 is refused with "The plan has no security field". Make a new plan.
+
+### Roll back
+
+1. With the newer version, run `dbg-skills revert`. It undoes the last change made on this machine. Files you edited are kept.
+2. Install the older `.tgz` the same way as above.
+3. In the project, run `dbg-skills verify`, `dbg-skills list` and `dbg-skills restore`. The older version reads the lock the newer one wrote.
+4. The older version refuses a plan made by the newer one with "The project changed after this plan was made. Nothing was applied." Make a new plan with the older version.
+
+### What was checked between versions
+
+| Lock or plan | Read or applied by rc.1 | Read or applied by 1.0.0 |
+| --- | --- | --- |
+| Lock written by rc.1 | Yes | Yes, loads unchanged |
+| Lock written by 1.0.0 | Yes, after roll back | Yes |
+| Plan made by rc.1 | Refused by 1.0.0 | Not applicable |
+| Plan made by 1.0.0 | Refused when the project changed | Yes |
+
+The current build and 1.0.0 have the same version number, so the test does not separate them. Its locks and plans are not checked against 1.0.0 as a version change.
+
+### The `--offline` flag
+
+`--offline` on `apply`, `restore` and `revert` means: use only the local cache and never contact GitHub. You do not need it for normal use. The upgrade test uses it, so it never needs the network.
+
 ## Stale lock recovery
 
 A project's lock is `.dbg-skills/apply.lock`. Most stale locks clear by themselves. If the owner has died, the next `dbg-skills recover` removes the lock and reports "No change was interrupted".
