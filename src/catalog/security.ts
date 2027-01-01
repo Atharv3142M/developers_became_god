@@ -60,21 +60,203 @@ export function groupBySkill(reports: readonly SecurityReport[]): SecurityBySkil
   return groups;
 }
 
-/** The newest matching report of each provider. */
+/** What the choice of a report found, beyond the report itself. */
+export interface ReportChoice {
+  report: SecurityReport;
+  /** True when a newer or a stale report disagrees, or the choice is out of date. A new scan is queued. */
+  needsRescan: boolean;
+  /** True when the choice is out of date (expired, or made by another configuration). It is not published as current. */
+  outOfDate: boolean;
+}
+
+/** The configuration a report was made with. Two reports with the same identity may be compared. */
+export interface Identity {
+  skillDigest: string | null;
+  closureDigest: string | null;
+  provider: string;
+  providerVersion: string | null;
+  rules: string | null;
+  config: string;
+  policy: number;
+  advisories: string | null;
+}
+
+export function identityOf(report: SecurityReport): Identity {
+  return {
+    skillDigest: report.subject.skillDigest,
+    closureDigest: report.subject.closureDigest,
+    provider: report.provider.name,
+    providerVersion: report.provider.version,
+    rules: report.provider.rules,
+    config: report.provider.config,
+    policy: report.policy.version,
+    advisories: report.advisories.snapshot?.digest ?? null,
+  };
+}
+
+const IDENTITY_FIELDS = [
+  'skillDigest',
+  'closureDigest',
+  'provider',
+  'providerVersion',
+  'rules',
+  'config',
+  'policy',
+  'advisories',
+] as const;
+
+/** Compares the fields in a fixed order, so the order of keys in an object never matters. */
+export const sameIdentity = (a: Identity, b: Identity) =>
+  IDENTITY_FIELDS.every((field) => (a[field] ?? null) === (b[field] ?? null));
+const finishedOrder = (a: SecurityReport, b: SecurityReport) =>
+  Date.parse(a.time.finishedAt) - Date.parse(b.time.finishedAt) || compareStrings(a.id, b.id);
+const isExpired = (report: SecurityReport, now: number) =>
+  report.time.expiresAt !== null && Date.parse(report.time.expiresAt) <= now;
+const findingKeys = (report: SecurityReport) =>
+  new Set(report.findings.map((item) => JSON.stringify([item.rule, item.severity, item.path, item.line])));
+
+/**
+ * Chooses one report of one provider for one skill version, from the reports made with the
+ * current configuration. `current` is that configuration; reports made with another one are
+ * out of date. Fixed order:
+ * 1. The newest complete report that has not expired is the best.
+ * 2. Newer partial or failed reports ask for a rescan. One with a blocking decision, or a finding
+ *    the best lacks, replaces the best, so that a newer problem is never hidden.
+ * 3. With no fresh complete report, an expired complete one is the best, and it is out of date.
+ * 4. With no complete report, the newest one is used, and it is out of date when it has expired.
+ * 5. With no report of the current configuration, the newest report of another one is out of date.
+ * Ties: finish time, then id. Nothing depends on file order, except through `now`.
+ */
+export function chooseReport(
+  candidates: readonly SecurityReport[],
+  now: number,
+  current: Identity,
+): ReportChoice | null {
+  if (candidates.length === 0) return null;
+  const all = [...candidates].sort(finishedOrder);
+  const matching = all.filter((item) => sameIdentity(identityOf(item), current));
+  if (matching.length === 0) return { report: all[all.length - 1], needsRescan: true, outOfDate: true };
+  const complete = matching.filter((item) => item.state === 'complete');
+  const fresh = complete.filter((item) => !isExpired(item, now));
+  const best = fresh.length > 0 ? fresh[fresh.length - 1] : (complete[complete.length - 1] ?? null);
+  if (best === null) {
+    const newest = matching[matching.length - 1];
+    return { report: newest, needsRescan: true, outOfDate: isExpired(newest, now) };
+  }
+  const known = findingKeys(best);
+  const newer = matching.filter(
+    (item) => item.state !== 'complete' && (best === null || finishedOrder(item, best) > 0),
+  );
+  const disagrees = (item: SecurityReport) =>
+    item.policy.decision === 'blocked' || [...findingKeys(item)].some((key) => !known.has(key));
+  const stricter = newer.filter(disagrees);
+  if (stricter.length > 0) {
+    const report = stricter[stricter.length - 1];
+    return { report, needsRescan: true, outOfDate: isExpired(report, now) };
+  }
+  if (fresh.length === 0) return { report: best, needsRescan: true, outOfDate: true };
+  return { report: best, needsRescan: newer.length > 0, outOfDate: false };
+}
+
+/**
+ * The current choice of each provider for a skill version. `current` holds the configuration each
+ * provider runs with for this skill version, as the build computes it. A provider with reports but
+ * no current configuration is an error: nothing is published from an unknown configuration.
+ * Out-of-date choices are not published as evidence, because the public file cannot show them as out of date.
+ */
 export function securityFor(
   skill: Pick<CatalogSkill, 'digest' | 'closureDigest'>,
   reports: readonly SecurityReport[],
+  now: number,
+  current: ReadonlyMap<string, Identity>,
 ): CatalogSecurity[] {
   if (skill.digest === null || skill.closureDigest === null) return [];
-  const newest = new Map<string, SecurityReport>();
-  const matching = reports.filter(
-    (item) => item.subject.skillDigest === skill.digest && item.subject.closureDigest === skill.closureDigest,
+  const byProvider = new Map<string, SecurityReport[]>();
+  for (const report of reports) {
+    if (report.subject.skillDigest !== skill.digest || report.subject.closureDigest !== skill.closureDigest) continue;
+    byProvider.set(report.provider.name, [...(byProvider.get(report.provider.name) ?? []), report]);
+  }
+  const chosen: SecurityReport[] = [];
+  for (const [name, candidates] of byProvider) {
+    const configuration = current.get(name);
+    if (configuration === undefined)
+      throw new ScanError(
+        'invalid-input',
+        `No current configuration is known for ${name} on ${skill.digest}. Nothing is published for it.`,
+      );
+    const choice = chooseReport(candidates, now, configuration);
+    if (choice !== null && !choice.outOfDate) chosen.push(choice.report);
+  }
+  return chosen.sort((a, b) => compareStrings(a.provider.name, b.provider.name)).map(publicForm);
+}
+
+/** One skill version's current identities, as the scan writes them to identities.json. */
+export interface CurrentRecord {
+  skillDigest: string;
+  closureDigest: string;
+  identities: Identity[];
+}
+
+const isRecordString = (value: unknown): value is string => typeof value === 'string';
+const isNullableString = (value: unknown): value is string | null => value === null || typeof value === 'string';
+
+/** Reads identities.json. Any other shape is refused: a current configuration is never guessed. */
+export function parseCurrentRecords(value: unknown): CurrentRecord[] {
+  const bad = () => new ScanError('invalid-input', 'The current identities file is not in the expected format.');
+  if (!Array.isArray(value)) throw bad();
+  return value.map((record) => {
+    const r = record as Record<string, unknown>;
+    if (
+      typeof r !== 'object' ||
+      r === null ||
+      !isRecordString(r.skillDigest) ||
+      !isRecordString(r.closureDigest) ||
+      !Array.isArray(r.identities)
+    )
+      throw bad();
+    const identities = r.identities.map((item) => {
+      const i = item as Record<string, unknown>;
+      if (
+        typeof i !== 'object' ||
+        i === null ||
+        !isRecordString(i.provider) ||
+        !isNullableString(i.providerVersion) ||
+        !isNullableString(i.rules) ||
+        !isRecordString(i.config) ||
+        typeof i.policy !== 'number' ||
+        !isNullableString(i.advisories) ||
+        !isNullableString(i.skillDigest) ||
+        !isNullableString(i.closureDigest)
+      )
+        throw bad();
+      return i as unknown as Identity;
+    });
+    return { skillDigest: r.skillDigest, closureDigest: r.closureDigest, identities };
+  });
+}
+
+/** The current identity of each provider for a skill version, for the export and the public file. */
+export function currentForRecords(
+  records: readonly CurrentRecord[],
+): (pair: { digest: string | null; closureDigest: string | null }) => Map<string, Identity> | undefined {
+  const byPair = new Map<string, Map<string, Identity>>();
+  for (const record of records) {
+    const map = new Map<string, Identity>();
+    for (const identity of record.identities) map.set(identity.provider, identity);
+    byPair.set(`${record.skillDigest}|${record.closureDigest}`, map);
+  }
+  return (pair) =>
+    pair.digest === null || pair.closureDigest === null
+      ? undefined
+      : byPair.get(`${pair.digest}|${pair.closureDigest}`);
+}
+
+/** Fails when the build has no current configuration for a skill version that has reports. */
+function missingConfiguration(digest: string, closureDigest: string): Map<string, Identity> {
+  throw new ScanError(
+    'invalid-input',
+    `No current configuration is known for ${digest} with ${closureDigest}. Nothing is published for it.`,
   );
-  for (const report of [...matching].sort(
-    (a, b) => Date.parse(a.time.finishedAt) - Date.parse(b.time.finishedAt) || compareStrings(a.id, b.id),
-  ))
-    newest.set(report.provider.name, report);
-  return [...newest.values()].sort((a, b) => compareStrings(a.provider.name, b.provider.name)).map(publicForm);
 }
 
 /** The only shape a public finding message may take: DBG's own rule text, plus a line count. */
@@ -218,10 +400,11 @@ export interface PublicSecurityEntry {
  * The excerpt-free file that the site build reads. It keeps only the newest
  * report of each provider for each skill digest and closure digest pair.
  */
-export function publicSecurityFile(reports: readonly SecurityReport[]): {
-  schemaVersion: string;
-  entries: PublicSecurityEntry[];
-} {
+export function publicSecurityFile(
+  reports: readonly SecurityReport[],
+  now: number,
+  currentFor: (pair: { digest: string; closureDigest: string }) => Map<string, Identity> | undefined,
+): { schemaVersion: string; entries: PublicSecurityEntry[] } {
   const pairs = new Map<string, { digest: string; closureDigest: string }>();
   for (const report of reports) {
     const { skillDigest, closureDigest } = report.subject;
@@ -232,7 +415,12 @@ export function publicSecurityFile(reports: readonly SecurityReport[]): {
     .map(({ digest, closureDigest }) => ({
       digest,
       closureDigest,
-      security: securityFor({ digest, closureDigest }, reports),
+      security: securityFor(
+        { digest, closureDigest },
+        reports,
+        now,
+        currentFor({ digest, closureDigest }) ?? missingConfiguration(digest, closureDigest),
+      ),
     }))
     .filter((entry) => entry.security.length > 0)
     .sort((a, b) => compareStrings(a.digest, b.digest) || compareStrings(a.closureDigest, b.closureDigest));
