@@ -179,6 +179,8 @@ A project's lock is `.dbg-skills/apply.lock`. Most stale locks clear by themselv
 
 **Do not delete the lock because of the message alone.** The message "Another process is using this project" can appear while the owner is still running. Version 1.0.0 printed "If none is running, delete ..." after it. Later versions say to wait and point here. Follow the steps below first.
 
+Right after a crash, `recover` can still say "Another process is using this project" for a moment while the dead process finishes. Wait a few seconds, then run the command again. Do not delete the lock for that message.
+
 Use these steps only when a DBG command says "Another process is using this project", and the checks below show that the lock is stale.
 
 **A `.takeover` file.** If the busy message names a file ending in `.takeover`, a process stopped part-way while it replaced a stale lock. That file holds the pid and token of the process that made it. Run the steps above on that file in place of the lock: read its `pid` and `token`, run the process checks, and delete only that file when every check is clear. Then run `dbg-skills recover`.
