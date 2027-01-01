@@ -6,7 +6,7 @@
 import type { CatalogSkill } from '../src/catalog/types.ts';
 import { html, sitePath, type Markup } from './client/html.js';
 import { OVERALL, dependencyLabel } from './client/status.js';
-import { HOSTS, LICENSE, NEEDS, REVIEW, SCAN, VERSION } from './client/words.js';
+import { FINDINGS, HOSTS, LICENSE, NEEDS, REVIEW, SCAN, VERSION } from './client/words.js';
 import { isExpired, isHeld, scanKey } from './model.ts';
 import { commitLink, refName, sourceOf, type Site } from './ui.ts';
 
@@ -63,12 +63,26 @@ ${shown.length === 0 ? html`<p class="hint">No findings were reported under the 
 ${rows.length > shown.length ? html`<p class="hint">${rows.length - shown.length} more are in the scan report summary.</p>` : ''}`;
 }
 
+/** How many findings the checks that ran reported for this version. Null when no check finished. */
+function findingCount(skill: CatalogSkill): number | null {
+  const finished = skill.security.filter((report) => report.state === 'complete' || report.state === 'partial');
+  if (finished.length === 0) return null;
+  return finished.reduce((sum, report) => sum + Object.values(report.counts).reduce((a, b) => a + b, 0), 0);
+}
+
+function findingsCheck(skill: CatalogSkill): Check {
+  const count = findingCount(skill);
+  const key = count === null ? 'unknown' : count > 0 ? 'found' : 'none';
+  const tone: Tone = key === 'found' ? (skill.security.some((report) => report.decision === 'blocked') ? 'bad' : 'attention') : key === 'none' ? 'neutral' : 'unknown';
+  return { label: 'Findings', tone, word: FINDINGS[key].label, why: FINDINGS[key].why };
+}
+
 function securityCheck(site: Site, skill: CatalogSkill): Check {
   const key = scanKey(skill, site.model.catalog);
   const scan = SCAN[key];
   // A finished scan is not a pass: it gets the neutral mark, never the tick that means a check passed.
   const tone: Tone = key === 'complete' || key === 'builtin' ? 'neutral' : key === 'blocked' ? 'bad' : key === 'none' ? 'unknown' : 'attention';
-  return { label: 'Security scan', tone, word: scan.label, why: `${scan.why} A scan is not a guarantee of safety.`, detail: findingsDetail(site, skill) };
+  return { label: 'Scan completeness', tone, word: scan.label, why: `${scan.why} A scan is not a guarantee of safety.`, detail: findingsDetail(site, skill) };
 }
 
 function licenseCheck(skill: CatalogSkill): Check {
@@ -147,8 +161,8 @@ export function passport(site: Site, skill: CatalogSkill, { compact = false, onS
   const scan = scanKey(skill, site.model.catalog);
   const ready = readiness(skill, scan);
   const checks: Check[] = compact
-    ? [dependencyCheck(skill), securityCheck(site, skill)]
-    : [dependencyCheck(skill), securityCheck(site, skill), licenseCheck(skill), hostsCheck(skill), reviewCheck(skill), historyCheck(skill)];
+    ? [dependencyCheck(skill), securityCheck(site, skill), findingsCheck(skill)]
+    : [dependencyCheck(skill), securityCheck(site, skill), findingsCheck(skill), licenseCheck(skill), hostsCheck(skill), reviewCheck(skill), historyCheck(skill)];
   const license = skill.license ? LICENSE[skill.license.status].label : LICENSE['not-recorded'].label;
   // Keyed by skill, so several cards can share one page without duplicate ids.
   const id = `passport-${compact ? 'compact' : 'full'}-${skill.slug.replace(/[^a-z0-9]+/gi, '-')}`;

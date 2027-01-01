@@ -22,11 +22,18 @@ export const SCAN = {
   blocked: { label: 'Blocking findings', why: 'At least one finding is serious enough that the policy blocks the skill.' },
   'needs-review': { label: 'Findings to review', why: 'The scan has findings or gaps that a person has to look at.' },
   complete: { label: 'Scan finished, nothing blocking', why: 'SkillSpector and the built-in checks covered every file and found nothing that blocks. That does not make the skill safe.' },
-  builtin: { label: 'Built-in checks finished, nothing blocking', why: 'Only the built-in checks have finished for this version. SkillSpector has not, so this is not a full scan. That does not make the skill safe.' },
+  builtin: { label: 'Built-in checks only; SkillSpector not finished', why: 'Only the built-in checks have finished for this version. SkillSpector has not, so this is not a full scan. That does not make the skill safe.' },
   partial: { label: 'Partly scanned', why: 'The scan did not cover every file, so its result says little.' },
   failed: { label: 'Scan gave no result', why: 'The scanner failed or was not available. That is not a clean result.' },
   expired: { label: 'Scan out of date', why: 'The result had expired when the sources were last checked.' },
   none: { label: 'Not scanned', why: 'Nobody has recorded a security scan of this version. That is neither good nor bad.' },
+};
+
+/** Whether the checks that ran found anything. Shown beside the completeness of the scan, never instead of it. */
+export const FINDINGS = {
+  found: { label: 'Findings detected', why: 'The checks that ran reported at least one finding for this version. Read them on the skill page.' },
+  none: { label: 'No findings under the checks that ran', why: 'The checks that ran reported no findings. Checks that did not run, or files they did not cover, are not part of this.' },
+  unknown: { label: 'Findings not assessed', why: 'No finished check reported on this version, so nothing can be said about its findings.' },
 };
 
 export const VERSION = {
