@@ -31,7 +31,7 @@ import {
   skillSpectorVersion,
 } from '../src/security/skillspector.ts';
 import type { SecurityReport } from '../src/security/types.ts';
-import { identityOf, type Identity, publicSecurityFile, sameIdentity } from '../src/catalog/security.ts';
+import { identityOf, isExpired, type Identity, publicSecurityFile, sameIdentity } from '../src/catalog/security.ts';
 import { compareStrings } from '../src/scanner/hash.ts';
 import { emptyManifest, sha256Of, writeManifest } from '../src/security/manifest.ts';
 import { RULES_VERSION } from '../src/evidence/findings.ts';
@@ -41,6 +41,8 @@ import { GitProvider } from './git-provider.ts';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 interface Options {
+  /** The one time the whole run uses for expiry: reuse, and the public file. */
+  now: number;
   list: CuratedSources;
   cache: string;
   output: string;
@@ -105,13 +107,16 @@ async function existing(output: string): Promise<Map<string, SecurityReport>> {
 }
 
 /**
- * True when a stored report was made by the same provider version and settings
- * and the same policy. SkillSpector's settings also include the advisory snapshot,
- * which is checked through the report's own advisories field.
+ * True when a stored report can be reused: complete, made with the same settings and policy, and not expired
+ * at `now`. The same rule and the same `now` decide the public file, so a report is never reused and then
+ * judged out of date. An expired report is scanned again.
  */
-export function matches(report: SecurityReport, identity: Identity): boolean {
+export function matches(report: SecurityReport, identity: Identity, now: number): boolean {
   return (
-    report.state === 'complete' && report.subject.closureDigest !== null && sameIdentity(identityOf(report), identity)
+    report.state === 'complete' &&
+    report.subject.closureDigest !== null &&
+    sameIdentity(identityOf(report), identity) &&
+    !isExpired(report, now)
   );
 }
 
@@ -140,6 +145,7 @@ async function scanSkill(
   output: string,
   signal: AbortSignal,
   current: Map<string, Map<string, Identity>>,
+  now: number,
 ): Promise<SkillResult> {
   const result: SkillResult = { refused: false, scanned: 0, reused: 0, reports: [] };
   const closure: Closure = await selectClosure({ provider: git, repository, ref, skill });
@@ -151,7 +157,7 @@ async function scanSkill(
     configuration.set(identity.provider, identity);
     const name = `${identity.provider}-${closure.subject.closureDigest}.json`;
     const previous = stored.get(name);
-    if (previous && matches(previous, identity)) {
+    if (previous && matches(previous, identity, now)) {
       result.reused += 1;
       result.reports.push(previous);
       continue;
@@ -274,6 +280,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{
               options.output,
               signal,
               currentByPair,
+              options.now,
             ),
           options.skillTimeoutMs,
         );
@@ -393,7 +400,10 @@ async function main(): Promise<number> {
   const work = await mkdtemp(join(tmpdir(), 'dbg-security-'));
   try {
     const output = resolve(values.output ?? join(ROOT, 'dist', 'security-reports'));
+    // One time for the whole run: expiry in the reuse rule and in the public file agree.
+    const now = Date.now();
     const { counts, reports, unfinished, notScanned, currentByPair } = await scanCatalogSecurity({
+      now,
       list,
       cache: resolve(values.cache ?? join(work, 'git')),
       output,
@@ -437,7 +447,7 @@ async function main(): Promise<number> {
         snapshot === null
           ? reports
           : reports.filter((report) => allowed.has(key(report.subject.skillDigest, report.subject.closureDigest)));
-      const file = publicSecurityFile(inSnapshot, Date.now(), (pair) =>
+      const file = publicSecurityFile(inSnapshot, now, (pair) =>
         currentByPair.get(`${pair.digest}|${pair.closureDigest}`),
       );
       const coverage = coverageOf(

@@ -115,7 +115,7 @@ export const sameIdentity = (a: Identity, b: Identity) =>
   IDENTITY_FIELDS.every((field) => (a[field] ?? null) === (b[field] ?? null));
 const finishedOrder = (a: SecurityReport, b: SecurityReport) =>
   Date.parse(a.time.finishedAt) - Date.parse(b.time.finishedAt) || compareStrings(a.id, b.id);
-const isExpired = (report: SecurityReport, now: number) =>
+export const isExpired = (report: SecurityReport, now: number) =>
   report.time.expiresAt !== null && Date.parse(report.time.expiresAt) <= now;
 const findingKeys = (report: SecurityReport) =>
   new Set(report.findings.map((item) => JSON.stringify([item.rule, item.severity, item.path, item.line])));

@@ -10,6 +10,10 @@ const SKILL = `sha256:${'a'.repeat(64)}`;
 const CLOSURE = `sha256:${'b'.repeat(64)}`;
 
 /** A complete native report, with every field the identity reads. */
+const EXPIRES = '2027-02-01T00:00:00.000Z';
+const NOW = Date.parse('2027-01-15T00:00:00.000Z');
+const matchesAt = (report: SecurityReport, identity: Identity) => matches(report, identity, NOW);
+
 function report(change: (r: SecurityReport) => void = () => {}): SecurityReport {
   const r = {
     id: 'r',
@@ -24,6 +28,7 @@ function report(change: (r: SecurityReport) => void = () => {}): SecurityReport 
     subject: { skillDigest: SKILL, closureDigest: CLOSURE },
     advisories: { state: 'not-checked', mode: null, snapshot: null },
     policy: { version: POLICY_VERSION, decision: 'no-blocking-findings', reasons: [] },
+    time: { startedAt: '2027-01-01T00:00:00.000Z', finishedAt: '2027-01-01T00:00:00.000Z', expiresAt: EXPIRES },
   } as unknown as SecurityReport;
   change(r);
   return r;
@@ -34,7 +39,7 @@ const current = (r: SecurityReport): Identity => identityOf(r);
 describe('report reuse in the catalog security scan', () => {
   it('reuses a complete report only when every identity field matches', () => {
     const stored = report();
-    assert.equal(matches(stored, current(stored)), true);
+    assert.equal(matchesAt(stored, current(stored)), true);
     const changes: Array<(r: SecurityReport) => void> = [
       (r) => {
         r.provider.rules = '2';
@@ -54,7 +59,7 @@ describe('report reuse in the catalog security scan', () => {
     ];
     for (const change of changes) {
       const other = report(change);
-      assert.equal(matches(other, current(stored)), false);
+      assert.equal(matchesAt(other, current(stored)), false);
     }
   });
 
@@ -63,7 +68,7 @@ describe('report reuse in the catalog security scan', () => {
       const stored = report((r) => {
         r.state = state;
       });
-      assert.equal(matches(stored, current(stored)), false);
+      assert.equal(matchesAt(stored, current(stored)), false);
     }
   });
 
@@ -71,7 +76,7 @@ describe('report reuse in the catalog security scan', () => {
     const stored = report((r) => {
       r.subject.closureDigest = null;
     });
-    assert.equal(matches(stored, current(stored)), false);
+    assert.equal(matchesAt(stored, current(stored)), false);
   });
 
   it('reuses a SkillSpector report only with the same advisory snapshot', () => {
@@ -87,9 +92,9 @@ describe('report reuse in the catalog security scan', () => {
         };
       });
     const stored = withSnapshot('sha256:one');
-    assert.equal(matches(stored, current(stored)), true);
-    assert.equal(matches(withSnapshot(null), current(stored)), false);
-    assert.equal(matches(stored, { ...current(stored), advisories: 'sha256:two' }), false);
+    assert.equal(matchesAt(stored, current(stored)), true);
+    assert.equal(matchesAt(withSnapshot(null), current(stored)), false);
+    assert.equal(matchesAt(stored, { ...current(stored), advisories: 'sha256:two' }), false);
   });
 
   it('scans a SkillSpector skill again when only its settings differ', () => {
@@ -97,7 +102,7 @@ describe('report reuse in the catalog security scan', () => {
       r.provider.name = 'skillspector';
       r.provider.config = 'sha256:args-a';
     });
-    assert.equal(matches(stored, { ...current(stored), config: 'sha256:args-b' }), false);
+    assert.equal(matchesAt(stored, { ...current(stored), config: 'sha256:args-b' }), false);
   });
 
   it('keeps a SkillSpector report apart from a native one', () => {
@@ -105,6 +110,21 @@ describe('report reuse in the catalog security scan', () => {
     const skill = report((r) => {
       r.provider.name = 'skillspector';
     });
-    assert.equal(matches(skill, current(native)), false);
+    assert.equal(matchesAt(skill, current(native)), false);
+  });
+
+  it('reuses a report just before its expiry, and rescans it at and after the expiry', () => {
+    const stored = report();
+    const expires = Date.parse(EXPIRES);
+    assert.equal(matches(stored, current(stored), expires - 1), true);
+    assert.equal(matches(stored, current(stored), expires), false);
+    assert.equal(matches(stored, current(stored), expires + 1), false);
+  });
+
+  it('never treats a report with no expiry time as expired', () => {
+    const stored = report((r) => {
+      r.time.expiresAt = null;
+    });
+    assert.equal(matches(stored, current(stored), Date.parse('2100-01-01T00:00:00.000Z')), true);
   });
 });
