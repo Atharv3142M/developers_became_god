@@ -78,18 +78,40 @@ The same numbers, one ranking at a time:
 
 ### Baseline on the shipped 579-skill catalog, 2027-01-01
 
-`node scripts/eval-catalog-ranking.ts --set <name>` reads the listings in `catalog/catalog.json`. A content copy of the right skill counts as right. Two measures are given:
+`node scripts/eval-catalog-ranking.ts --set <name>` reads the listings in `catalog/catalog.json`. Two measures are given:
 
 - **Ranking top-1**: the first skill of the ranking is right. No silence is allowed.
 - **Decided right**: the recommendation answers, and the answer is right. Silence on a request with a fitting skill counts as a miss.
+
+A right answer is matched in one of two ways:
+
+- **Id** (the earlier measure, kept with `--matching id`): the answer's id is one of the right ids.
+- **Digest** (the default): the answer has the same `digest` as a right skill. The digest is the skill's content hash in the catalog. A listing with a different id but the same digest is a copy and counts as right. Same name alone, or a similar description, is not enough. Two listings with one name and different digests are different skills.
+
+#### The change in measurement on `held-out-4`
+
+The 48% figure was measured on the 597 listings, with id matching. Three things differ from the 579-listing figure, and each is shown separately here.
+
+| Step | Listings | Matching | Fitting requests | Decided right | Share |
+| --- | --- | --- | --- | --- | --- |
+| Earlier measure | 597 | id | 60 | 29 | 48% |
+| Same measure on the shipped catalog | 579 | id | 59 | 28 | 47% |
+| Copies counted as right | 579 | digest | 59 | 37 | 63% |
+
+- **Catalog size.** One request dropped out: `held4-89`. Its only right skill, `pdf`, is one of the 18 listings removed for license evidence. Under the earlier measure that request was answered right, so it is now a request with one fewer right answer. It is counted as nothing-fits, and the no-fit count goes from 30 to 31.
+- **Copies.** Counting a copy of the right skill as right adds 9 right answers on the same 59 requests. That is the whole of the rise from 47% to 63%.
+- **This is a change in measurement, not an improvement.** No ranking changed. The 63% is the same ranking scored with copies counted as right.
+
+Public text keeps the 48% figure with its snapshot (597 listings) and the label "experimental" until a fresh held-out set is measured.
+
+#### Other figures
 
 | Set | Role | Fitting requests | Ranking top-1 | Decided right | Decided wrong | In the first three | MRR | nDCG@5 | No-fit answered |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `tune-597` | development. Earlier experiments used it | 114 | 98 (86%) | 84 (74%) | 8 | 110 | 0.916 | 0.909 | 20 of 36 |
 | `held-out-4` | spent. Measured again here only for the baseline | 59 | 43 (73%) | 37 (63%) | 12 | 51 | 0.811 | 0.822 | 4 of 31 |
 
-- The 48% figure earlier in this document was measured on the 597 listings. It counted copies of the right skill as wrong, and it counted the 18 dropped skills as candidates. Do not quote 48% as the current figure. On the shipped catalog, `held-out-4` gives 63% decided right.
-- Six `tune-597` and one `held-out-4` request had their right skills only among the 18 dropped. They now count as requests with nothing to fit.
+- Six `tune-597` requests had their right skills only among the 18 removed listings. They now count as nothing-fits, which is why that set has 36 no-fit requests.
 - The 70% target is not met on the spent set, which is the one that counts. `tune-597` is not a held-out set, so its 74% is not a result.
 - The labels were written by an AI agent and have not been checked by a person. The 20 least-agreed labels are in `docs/tuning-597-hard-labels.md`.
 - A new tuning step needs a fresh held-out set. `held-out-4` is spent, and so is `tune-597` for any experiment that was guided by it.

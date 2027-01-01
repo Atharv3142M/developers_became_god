@@ -43,8 +43,16 @@ export interface Report {
 }
 
 /** Right answers by content digest, so a copy of the right skill counts. */
-export function measure(name: string, tasks: readonly Task[], catalog: readonly CatalogSkill[]): Report {
-  const digestOf = new Map(catalog.map((skill) => [skill.id, skill.digest]));
+export type Matching = 'digest' | 'id';
+
+/** `digest` counts any skill with the same content as the right one. `id` counts only the same id, as the earlier measure did. */
+export function measure(
+  name: string,
+  tasks: readonly Task[],
+  catalog: readonly CatalogSkill[],
+  matching: Matching = 'digest',
+): Report {
+  const digestOf = new Map(catalog.map((skill) => [skill.id, matching === 'digest' ? skill.digest : skill.id]));
   const known = new Set(catalog.map((skill) => skill.id));
   const report: Report = {
     set: name,
@@ -68,9 +76,9 @@ export function measure(name: string, tasks: readonly Task[], catalog: readonly 
     // A content copy is the same answer, so only its first place in the list counts.
     const seen = new Set<string | undefined>();
     const ranked = rankByFields(task.query, catalog as never).filter((item) => {
-      const digest = digestOf.get(item.id);
-      if (seen.has(digest)) return false;
-      seen.add(digest);
+      const key = digestOf.get(item.id);
+      if (matching === 'digest' && seen.has(key)) return false;
+      seen.add(key);
       return true;
     });
     const answer = decide(ranked, catalog.length, LIMITS).primary;
@@ -111,7 +119,10 @@ async function readSet(name: string): Promise<Task[]> {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { values } = parseArgs({ options: { set: { type: 'string' }, json: { type: 'boolean' } } });
+  const { values } = parseArgs({
+    options: { set: { type: 'string' }, json: { type: 'boolean' }, matching: { type: 'string' } },
+  });
+  const matching: Matching = values.matching === 'id' ? 'id' : 'digest';
   const catalog = (
     JSON.parse(await readFile(new URL('../catalog/catalog.json', import.meta.url), 'utf8')) as {
       skills: CatalogSkill[];
@@ -119,7 +130,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   ).skills;
   const names = values.set ? [values.set] : ['tune-597'];
   const reports = [];
-  for (const name of names) reports.push(measure(name, await readSet(name), catalog));
+  for (const name of names) reports.push(measure(name, await readSet(name), catalog, matching));
   console.log(
     values.json
       ? JSON.stringify(reports, null, 2)
