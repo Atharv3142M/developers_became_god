@@ -230,7 +230,7 @@ The recorded result is a fail under the rule as it was written. The rule was not
 - `references/planning.md` inside the plugin was read.
 - Other tool calls were denied because of `dontAsk`, and no file was written except the output file.
 
-What differed between A1 and A2 is the prompt: the slash command did not produce a `Skill` event, and the plain request did. Why is not proven. The Claude Code documentation read in this round says that when a skill is invoked, its rendered `SKILL.md` enters the conversation. The page was only partly readable, so this is not verified.
+What differed between A1 and A2 is the prompt: the slash command did not produce a `Skill` event, and the plain request did. Why is not proven.
 
 **Step C, Claude Code.** All six checks passed: discovery, explicit invocation, implicit activation, resource loading, output correctness and uninstall. The answers were `LANTERN-7C41 MARROW-58E2 12` and `LANTERN-7C41 OSPREY-A96F 27`. Each prompt was capped at $0.25.
 
@@ -238,11 +238,11 @@ What differed between A1 and A2 is the prompt: the slash command did not produce
 
 - Discovery, explicit invocation and uninstall passed.
 - Implicit activation failed. The answer said that "local file access is restricted" and held none of the expected words.
-- Resource loading failed. The explicit answer was `LANTERN-7C41 UNKNOWN`. `SKILL.md` was read, but `references/lamps.md` was not.
+- Resource loading failed. The explicit answer was `LANTERN-7C41 UNKNOWN`. The answer held the word from `SKILL.md`, but not the one from the linked file.
 - Output correctness failed. The answer was the same as the explicit one, so the check failed for the same reason.
 - The harness exited with code 3, which means one or more checks failed.
 
-**Codex state check.** The SHA-256 of `config.toml` was the same before and after. The `plugins\cache` listing changed: files named `.codex-remote-plugin-install.json` appeared in the run window. The cause was not found. Under the rule in this section, a change is a fail for the Codex call.
+**Codex state check.** The SHA-256 of `config.toml` was the same before and after. The `plugins\cache` listing changed: files named `.codex-remote-plugin-install.json` changed, and their timestamps fall inside the run window. The cause was not found. Under the rule in this section, a change is a fail for the Codex call.
 
 **Codex sandbox read check.** A separate check with `codex sandbox`, using the read-only profile and no model, read a harmless file in a scratch folder and exited with 0. `config.toml` did not change. So on this PC the read-only sandbox, on its own, allowed the read.
 
