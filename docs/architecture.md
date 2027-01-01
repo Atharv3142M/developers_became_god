@@ -133,3 +133,9 @@ First three GitHub issues should cover **source model and commit-pinned scanner*
 Measure three stages separately. For discovery, use hand-checked source recall, fresh-release latency and search nDCG/Recall@10 at a fixed catalog snapshot. For routing, include a no-skill class, wrong-stack negatives and sibling collisions. Compare against native discovery and a directory/manual search baseline. For outcomes, compare no skill, manually chosen relevant skill and Auto on identical fixtures. Record loaded permission scope, pass rate, context size, latency and unsupported behaviors. Use host events when available and mark activation unknown otherwise. [SkillRet](https://arxiv.org/abs/2605.05726) · [SkillsBench](https://arxiv.org/abs/2602.12670)
 
 **Launch demonstration.** Start with a clean checkout and show the registry catching an upstream pack change. Install a pinned, appropriate module on a real project. Show why it was selected, prove the host loaded it, and replay the same lock in a second agent. Finish with a regression test passing and a visible undo. Publish the repo, fixture, catalog snapshot and instructions together. That demo is the first credibility milestone. Catalog breadth grows behind it.
+
+## Where the interfaces are documented
+
+- The read API, `/v1/…`, is described in [Local registry](registry.md#read-api) and in the [OpenAPI file](openapi.json).
+- The MCP server, which gives the same data to a coding agent, is in [MCP server](mcp.md).
+- Every published data format, and which ones can still change, is in [File formats](formats.md).
