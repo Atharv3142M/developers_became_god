@@ -29,9 +29,9 @@ const LEFT_OUT = new Set(['src/security/skillspector.ts']);
 /** The code digest, with the reason it was accepted, for the current version. */
 const RECORDED_CODE = {
   version: 1,
-  digest: 'sha256:a65fabb67fddb03bf192588f7ebd08be8f3c38ca43f4b1d353b05435c4f57f8b',
+  digest: 'sha256:7f9a499c8610b3846fb490546bb04b010aceadb049c42f54ca8c32b74bb0e6bf',
   reason:
-    'closure.ts checks a prior scan against its repository and commit; the five fixed samples are unchanged (the 58-skill sample is in the PR description)',
+    'comment only: src/scanner/types.ts explains SCANNER_VERSION and that it is not the product version; the fixed samples are unchanged',
 };
 
 /** The sample results for each rules version. */

@@ -4,6 +4,8 @@
 export const SCAN_SCHEMA_VERSION = 'dbg.scan/v1';
 export const RECIPE_SCHEMA_VERSION = 'dbg.recipe/v1';
 export const SCANNER_NAME = 'dbg-skills-scanner';
+// The scanner's own version. It is written into scan output (dbg.scan/v1) and into plans and locks.
+// Change it only when the scan output changes. It is not the product version: see src/version.ts.
 export const SCANNER_VERSION = '1.0.0';
 
 // ---------------------------------------------------------------------------
