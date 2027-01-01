@@ -78,9 +78,9 @@ The test-only marketplace is a folder with the unzipped ZIP in `plugins/develope
 
 It is a test setup, not part of the shipped ZIP. Use a fresh `CODEX_HOME` outside `/tmp`, because Codex cannot create its command aliases under `/tmp`.
 
-### Signed-in steps (none run yet)
+### Signed-in steps (run once on Windows, see results below)
 
-These steps use Atharv's own sign-ins on his PC. Atharv approved up to 8 short prompts in total, with Claude Code capped at $1 for all of them, and retries counted. This plan sends **5 prompts**: 1 for Claude Code plugin activation (step A) and 4 for the harness (step C, 2 per host). Step B (Codex plugin) is **not run** in this round, for the reason given below. These steps are not evidence until they have been run and the results recorded.
+These steps use Atharv's own sign-ins on the owner's PC. Atharv approved up to 8 short prompts in total, with Claude Code capped at $1 for all of them, and retries counted. This plan sends **5 prompts**: 1 for Claude Code plugin activation (step A) and 4 for the harness (step C, 2 per host). Step B (Codex plugin) is **not run** in this round, for the reason given below. These steps are not evidence until they have been run and the results recorded.
 
 **Spending.** Every Claude Code process has an explicit cap, so the caps add up:
 
@@ -186,6 +186,73 @@ A missing `config.toml` is recorded as `absent`, and so is a missing `plugins\ca
 - **Not tested:** a check that did not run, with its reason.
 
 Run `--check` on the saved files afterwards. Changing the fixture would change its digest and make the CI evidence stale, so the fixture is left as it is.
+
+## Signed-in runs on Windows, 1 January 2027
+
+These are the first signed-in runs of the plugin steps and the harness. The owner ran them, on their own Windows PC, with their own sign-ins. The round used 6 of the 8 prompts approved for it, and it is closed: no more runs are planned. Raw outputs and evidence files are kept on the PC and are not in the repository, because they include local paths.
+
+**Setup**
+
+- Windows 10.0.26200 x64, Windows PowerShell 5.1. The steps above say PowerShell 7, so this is a deviation. The commands worked in 5.1, but they were not checked in 7.
+- Node.js v24.22.1.
+- Claude Code 2.1.358. Its model is recorded in the evidence file, not here.
+- Codex 0.149.1. The steps above were written for 0.180.0, so this is a deviation. All five help lines the preflight checks were present in 0.149.1.
+- Zip hashes matched the approved values before any run.
+- Each Claude Code process had a cap of $0.25. Step A cost $0.1476 and $0.1474 in its two runs. The cost of step C was not recorded.
+
+**Results**
+
+| Run | Prompts | Result |
+| --- | --- | --- |
+| A1, Claude Code plugin, slash command | 1 | **Fail** under the written rule (see below) |
+| A2, Claude Code plugin, plain request | 1 | **Pass** under the same written rule (see below) |
+| C, harness, Claude Code | 2 | **Pass** on all six checks |
+| C, harness, Codex 0.149.1 | 2 | **Fail** on three checks (see below) |
+| Codex state check in step C | | **Fail**: the `plugins\cache` listing changed during the run |
+| Codex sandbox read check (no model, no prompt) | 0 | **Pass**: a harmless file was read under the read-only profile |
+| B, Codex plugin | 0 | Not run |
+
+This is one pass in two runs for step A. It is not a reliable rate.
+
+**Step A1 (slash command).** The prompt began with `/developers-became-god:plan-project-skills`. The written rule required a `Skill` tool event showing that the plugin skill started, and the event stream had none. What it did show:
+
+- The first event (init) lists the plugin `developers-became-god` and the skill `developers-became-god:plan-project-skills`, both among the skills and the slash commands.
+- The model made one `Read` of `references/planning.md`, inside the unzipped plugin folder in the scratch folder.
+- Two tool calls were denied because the run used `dontAsk` mode, and one `Read` of the scratch folder itself returned an error.
+- No file was written except the output file.
+
+The recorded result is a fail under the rule as it was written. The rule was not changed afterwards.
+
+**Step A2 (plain request).** The prompt asked in plain words, without the slash command: to use the `plan-project-skills` skill for Remotion composition work, to plan only, and not to write or install anything. Everything else was the same as A1. The run passed under the same written rule:
+
+- The init event lists the same plugin and skill.
+- The model made a `Skill` tool call for `developers-became-god:plan-project-skills`, and the plugin skill started.
+- `references/planning.md` inside the plugin was read.
+- Other tool calls were denied because of `dontAsk`, and no file was written except the output file.
+
+What differed between A1 and A2 is the prompt: the slash command did not produce a `Skill` event, and the plain request did. Why is not proven.
+
+**Step C, Claude Code.** All six checks passed: discovery, explicit invocation, implicit activation, resource loading, output correctness and uninstall. The answers were `LANTERN-7C41 MARROW-58E2 12` and `LANTERN-7C41 OSPREY-A96F 27`. Each prompt was capped at $0.25.
+
+**Step C, Codex 0.149.1.**
+
+- Discovery, explicit invocation and uninstall passed.
+- Implicit activation failed. The answer said that "local file access is restricted" and held none of the expected words.
+- Resource loading failed. The explicit answer was `LANTERN-7C41 UNKNOWN`. The answer held the word from `SKILL.md`, but not the one from the linked file.
+- Output correctness failed. The answer was the same as the explicit one, so the check failed for the same reason.
+- The harness exited with code 3, which means one or more checks failed.
+
+**Codex state check.** The SHA-256 of `config.toml` was the same before and after. The `plugins\cache` listing changed: files named `.codex-remote-plugin-install.json` changed, and their timestamps fall inside the run window. The cause was not found. Under the rule in this section, a change is a fail for the Codex call.
+
+**Codex sandbox read check.** A separate check with `codex sandbox`, using the read-only profile and no model, read a harmless file in a scratch folder and exited with 0. `config.toml` did not change. So on this PC the read-only sandbox, on its own, allowed the read.
+
+**What these results do not show**
+
+- The cause of the three Codex model-run failures is unknown. The read-only sandbox passed a direct read on this PC, which makes it a less likely cause, but it does not rule it out for a model run. The older version 0.149.1 and the skill format are other candidates, and neither was tested. The same fixture passed in Claude Code. The Codex changelog and skill documentation could not be read in this round.
+- No Codex run on Windows with 0.180.0, and no Codex run on any other system in this round.
+- No plugin skill has been shown to start in Codex. Step B was not run.
+- Claude Code 2.1.358 passed on Windows with this one test skill. It says nothing about other skills, other versions or other systems.
+- None of these results is a `dbg.host-evidence/v1` record in `host-evidence`. The catalog still shows every host as `untested`.
 
 ## Is old evidence still good?
 
