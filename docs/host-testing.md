@@ -103,7 +103,15 @@ foreach ($tool in 'pwsh', 'node', 'claude', 'codex') {
 node --version      # 22.18 or later
 claude --version    # 2.1.358
 codex --version     # 0.180.0
+
+# The help text below is what the Codex steps depend on. The run stops if any of it is missing.
+$codexHelp = codex exec --help | Out-String
+foreach ($needle in '--ignore-user-config', 'auth still uses `CODEX_HOME`', '--ephemeral', '--sandbox', '--skip-git-repo-check') {
+  if (-not $codexHelp.Contains($needle)) { throw "codex exec --help lacks: $needle" }
+}
 ```
+
+On Codex 0.180.0, `codex exec --help` says, for `--ignore-user-config`: "Do not load `$CODEX_HOME/config.toml`; auth still uses `CODEX_HOME`". So skipping `config.toml` does not skip the sign-in, and the sign-in is read from `CODEX_HOME`. Step C depends on that. The same help lists `--trust` as "Save trust for this project and future chats", so the steps must never pass it.
 
 **Preflight, before any step.** Each published ZIP must match its approved hash, or the run stops:
 
@@ -146,11 +154,32 @@ If it is run, Codex's own writes are: `config.toml`, `plugins\cache\<marketplace
 
 **Step C, harness, 4 prompts (2 per host).** Uses the `--invoke` commands in [With your account](#with-your-account). The Claude Code run is capped with `--budget-usd 0.25`, which the harness passes to each prompt. The Codex run has no cap. The skill is `dbg-host-check`. Its answer comes from `SKILL.md` (`LANTERN-7C41`) and from `references/lamps.md` (`MARROW-58E2` for lamp 4, `OSPREY-A96F` for lamp 9). These made-up words exist only in the fixture, so they are valid proof. The skill asks for no commands and no file changes. The harness does not check that, so check the host's tool events yourself. Claude Code may use only its `Skill` and `Read` tools, with `dontAsk`. Codex runs in a read-only sandbox, with `--ephemeral` and `--ignore-user-config`.
 
+**Trusted folders.** No step adds one. The Codex probe's arguments are `exec --json --ephemeral --ignore-user-config --skip-git-repo-check --sandbox read-only`, with no `--trust`. For Claude Code, `claude --help` says "The workspace trust dialog is skipped when Claude is run in non-interactive mode (via -p ...)", and steps A and C use `-p`. This comes from the help text and the probe arguments. It was not observed in a run. A trust entry Codex writes would show up as a change to `config.toml`, which the Codex check above counts as a fail.
+
 ```powershell
 cd $repo
 node scripts/host-conformance.ts --host claude-code --invoke --budget-usd 0.25 --output claude-code.json
+
+# Codex state, recorded before and after the Codex call. Only the file hash of config.toml and the names under plugins\cache are read. The credential file is never opened.
+$codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+function Get-CodexState([string]$dir) {
+  $cfg = Join-Path $dir 'config.toml'
+  $cfgHash = if (Test-Path -LiteralPath $cfg -PathType Leaf) { (Get-FileHash -Algorithm SHA256 -LiteralPath $cfg).Hash } else { 'absent' }
+  $cache = Join-Path $dir 'plugins\cache'
+  $cacheNames = if (Test-Path -LiteralPath $cache) {
+    (Get-ChildItem -LiteralPath $cache -Recurse -Force | Sort-Object FullName | ForEach-Object { $_.FullName.Substring($cache.Length) }) -join "`n"
+  } else { 'absent' }
+  [pscustomobject]@{ ConfigToml = $cfgHash; PluginsCache = $cacheNames }
+}
+$before = Get-CodexState $codexHome
 node scripts/host-conformance.ts --host codex --invoke --output codex.json
+$after = Get-CodexState $codexHome
+if ($after.ConfigToml -ne $before.ConfigToml -or $after.PluginsCache -ne $before.PluginsCache) {
+  'FAIL: Codex state changed. config.toml before/after: {0} / {1}' -f $before.ConfigToml, $after.ConfigToml
+} else { 'Codex state unchanged' }
 ```
+
+A missing `config.toml` is recorded as `absent`, and so is a missing `plugins\cache`. Absent before and absent after is unchanged. Any other difference, including a file that appears, disappears, or changes hash, is a fail for the Codex call, whatever the answers say.
 
 - **Pass:** each of the four prompt checks passes by the definition in the table above. A command run or file write in the host's events is a fail for this step, even when the answer is right.
 - **Fail:** any prompt check fails by its definition, or a command or file write is seen.
