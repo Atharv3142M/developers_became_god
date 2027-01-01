@@ -76,6 +76,24 @@ The same numbers, one ranking at a time:
 - The next step is a labelled tuning set on the 597 skills, kept separate from every held-out set. Misses will be sorted by cause (near-duplicate skills, missing synonyms, weak descriptions, wrong technology), and any request where several skills fit equally well will list all of them as right answers. Then one new frozen set is measured. This may land after 1.0.0.
 - This set is spent, like the others.
 
+### Baseline on the shipped 579-skill catalog, 2027-01-01
+
+`node scripts/eval-catalog-ranking.ts --set <name>` reads the listings in `catalog/catalog.json`. A content copy of the right skill counts as right. Two measures are given:
+
+- **Ranking top-1**: the first skill of the ranking is right. No silence is allowed.
+- **Decided right**: the recommendation answers, and the answer is right. Silence on a request with a fitting skill counts as a miss.
+
+| Set | Role | Fitting requests | Ranking top-1 | Decided right | Decided wrong | In the first three | MRR | nDCG@5 | No-fit answered |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `tune-597` | development. Earlier experiments used it | 114 | 98 (86%) | 84 (74%) | 8 | 110 | 0.916 | 0.909 | 20 of 36 |
+| `held-out-4` | spent. Measured again here only for the baseline | 59 | 43 (73%) | 37 (63%) | 12 | 51 | 0.811 | 0.822 | 4 of 31 |
+
+- The 48% figure earlier in this document was measured on the 597 listings. It counted copies of the right skill as wrong, and it counted the 18 dropped skills as candidates. Do not quote 48% as the current figure. On the shipped catalog, `held-out-4` gives 63% decided right.
+- Six `tune-597` and one `held-out-4` request had their right skills only among the 18 dropped. They now count as requests with nothing to fit.
+- The 70% target is not met on the spent set, which is the one that counts. `tune-597` is not a held-out set, so its 74% is not a result.
+- The labels were written by an AI agent and have not been checked by a person. The 20 least-agreed labels are in `docs/tuning-597-hard-labels.md`.
+- A new tuning step needs a fresh held-out set. `held-out-4` is spent, and so is `tune-597` for any experiment that was guided by it.
+
 ### How the rankings work
 
 - **BM25** ([`rank.ts`](../src/routing/rank.ts)) scores words in a skill's name and description. It needs no model.
