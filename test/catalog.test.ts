@@ -324,14 +324,14 @@ test('a security report counts only for the same digest and closure', async () =
   const other = `sha256:${'1'.repeat(64)}`;
   const shown = (...security: SecurityReport[]) => exportCatalog(registry, { security });
 
-  assert.equal(shown(report(alpha)).counts.securityComplete, 1);
-  assert.equal(shown(report(alpha, { subject: { ...report(alpha).subject, skillDigest: other } })).counts.securityComplete, 0);
-  assert.equal(shown(report(alpha, { subject: { ...report(alpha).subject, closureDigest: other } })).counts.securityComplete, 0);
-  assert.equal(shown(report(alpha, { subject: { ...report(alpha).subject, closureDigest: null } })).counts.securityComplete, 0);
+  assert.equal(shown(report(alpha)).counts.builtinComplete, 1);
+  assert.equal(shown(report(alpha, { subject: { ...report(alpha).subject, skillDigest: other } })).counts.builtinComplete, 0);
+  assert.equal(shown(report(alpha, { subject: { ...report(alpha).subject, closureDigest: other } })).counts.builtinComplete, 0);
+  assert.equal(shown(report(alpha, { subject: { ...report(alpha).subject, closureDigest: null } })).counts.builtinComplete, 0);
 
   const failed = report(alpha, { state: 'failed', reasons: [{ code: 'x', message: 'It stopped.' }], policy: { version: 1, decision: 'needs-review', reasons: [] }, time: { startedAt: CHECKED, finishedAt: '2026-12-30T07:00:00Z', expiresAt: null } });
   const latest = shown(failed, report(alpha));
-  assert.equal(latest.counts.securityComplete, 0, 'a later failure replaces an earlier complete report');
+  assert.equal(latest.counts.builtinComplete, 0, 'a later failure replaces an earlier complete report');
   assert.equal(bySlug(latest, alpha.slug).security[0].state, 'failed');
 });
 

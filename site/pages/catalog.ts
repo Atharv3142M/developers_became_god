@@ -91,7 +91,7 @@ ${demos.length > 0 ? passportDemos(site, demos) : ''}
 <div><dt>Distinct skills</dt><dd>${distinct ? distinct.distinct.toLocaleString('en-US') : 'Not recorded'}</dd></div>
 <div><dt>Packs</dt><dd>${counts.packs.toLocaleString('en-US')}</dd></div>
 <div><dt>Repositories read</dt><dd>${counts.sources.toLocaleString('en-US')}</dd></div>
-<div><dt>Security scans completed</dt><dd>${distinctIn(model, catalog.skills.filter((skill) => scanKey(skill, catalog) === 'complete')).length.toLocaleString('en-US')} of ${distinctIn(model, catalog.skills).length.toLocaleString('en-US')}</dd></div>
+<div><dt>SkillSpector scans complete</dt><dd>${counts.securityComplete.toLocaleString('en-US')} of ${counts.skills.toLocaleString('en-US')} listings</dd></div><div><dt>Built-in checks complete</dt><dd>${counts.builtinComplete.toLocaleString('en-US')} of ${counts.skills.toLocaleString('en-US')} listings</dd></div>
 </dl>
 <p class="hint">${distinct ? html`${distinct.listed.toLocaleString('en-US')} listings hold ${distinct.distinct.toLocaleString('en-US')} distinct skills. ` : ''}<a href="${sitePath(base, 'security')}">What the scan counts mean</a></p>
 </section>
@@ -106,12 +106,17 @@ ${demos.length > 0 ? passportDemos(site, demos) : ''}
 </div>
 <div>
 <h2>Agents, as tested</h2>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Agent test results, scrollable"><table class="agents-table">
-<caption>DBG 1.0.0-rc.1, with DBG's own test skill, on Linux, Windows and macOS. Not re-run on 1.0.0 yet.</caption>
-<thead><tr><th scope="col">Agent</th><th scope="col">Discovery</th><th scope="col">Uninstall</th><th scope="col">Skill used when asked</th></tr></thead>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Recorded host tests, scrollable"><table class="agents-table">
+<caption>Recorded host tests, with DBG's test skill. Discovery and uninstall only. No skill was run in a host.</caption>
+<thead><tr><th scope="col">Agent</th><th scope="col">System</th><th scope="col">Discovery</th><th scope="col">Uninstall</th><th scope="col">Skill run when asked</th></tr></thead>
 <tbody>
-<tr><th scope="row">Claude Code 2.1.358</th><td>Passed</td><td>Passed</td><td>Not tested</td></tr>
-<tr><th scope="row">Codex 0.180.0</th><td>Passed</td><td>Passed</td><td>Not tested</td></tr>
+<tr><th scope="row" rowspan="3">Claude Code 2.1.358</th><td>Linux, x64</td><td>Passed</td><td>Passed</td><td>Not tested</td></tr>
+<tr><td>Windows, x64</td><td>Passed</td><td>Passed</td><td>Not tested</td></tr>
+<tr><td>macOS, arm64</td><td>Passed</td><td>Passed</td><td>Not tested</td></tr>
+<tr><th scope="row" rowspan="3">Codex 0.180.0</th><td>Linux, x64</td><td>Passed</td><td>Passed</td><td>Not tested</td></tr>
+<tr><td>Windows, x64</td><td>Passed</td><td>Passed</td><td>Not tested</td></tr>
+<tr><td>macOS, arm64</td><td>Passed</td><td>Passed</td><td>Not tested</td></tr>
+<tr><th scope="row">Codex 0.149.1</th><td>Windows, x64</td><td>Passed</td><td>Passed</td><td>Not tested</td></tr>
 </tbody>
 </table></div>
 <p class="hint">Known limits are on the <a href="${sitePath(base, 'docs/versions')}">Versions page</a>.</p>

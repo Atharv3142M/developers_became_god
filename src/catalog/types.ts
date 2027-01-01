@@ -26,6 +26,7 @@ export interface Catalog {
     completeScans: number;
     /** Skills with a security report in state `complete` for the shown digest. */
     securityComplete: number;
+    builtinComplete: number;
     /** Skills with a recorded human review of the shown digest. */
     reviewed: number;
   };

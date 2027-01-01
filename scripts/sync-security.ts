@@ -18,10 +18,6 @@ import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { scanKey } from '../site/model.ts';
-
-type CatalogSkillLike = Parameters<typeof scanKey>[0];
-
 export const SECURITY_FILE_SCHEMA = 'dbg.catalog-security/v1';
 
 export interface SyncResult {
@@ -70,8 +66,12 @@ export function applySecurityFile(catalogText: string, fileText: string): SyncRe
   }
 
   const counts = catalog.counts as Record<string, number> | undefined;
-  // The same rule as the site's pages, so every count agrees with the page that shows it.
-  if (counts) counts.securityComplete = catalog.skills.filter((skill: unknown) => scanKey(skill as CatalogSkillLike, catalog) === 'complete').length;
+  // The same rules as the catalog's own counts: SkillSpector and the built-in checks are counted apart.
+  const complete = (provider: string) => catalog.skills.filter((skill: { security: Array<{ provider: string; state: string }> }) => skill.security.some((report) => report.provider === provider && report.state === 'complete')).length;
+  if (counts) {
+    counts.securityComplete = complete('skillspector');
+    counts.builtinComplete = complete('dbg-static');
+  }
   return { catalogText: `${JSON.stringify(catalog, null, 2)}\n`, applied, notScanned: skills.size - applied };
 }
 

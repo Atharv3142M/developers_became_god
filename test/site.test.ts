@@ -454,7 +454,7 @@ test('a row shows its scan state only once a skill has a complete scan', () => {
   assert.match(scanRowMarkup(unscanned, { scanned: true }), /<dt>Scan<\/dt>[\s\S]*Not scanned/);
   // A complete scan is named as nothing blocking, never as safe.
   const shown = scanRowMarkup(complete, { scanned: true });
-  assert.match(shown, /Nothing blocking found/);
+  assert.match(shown, /Scan finished, nothing blocking/);
   assert.doesNotMatch(shown, />safe</i);
 });
 

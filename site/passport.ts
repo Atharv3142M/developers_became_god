@@ -53,7 +53,8 @@ function dependencyCheck(skill: CatalogSkill): Check {
 function securityCheck(site: Site, skill: CatalogSkill): Check {
   const key = scanKey(skill, site.model.catalog);
   const scan = SCAN[key];
-  const tone: Tone = key === 'complete' ? 'good' : key === 'blocked' ? 'bad' : key === 'none' ? 'unknown' : 'attention';
+  // A finished scan is not a pass: it gets the neutral mark, never the tick that means a check passed.
+  const tone: Tone = key === 'complete' ? 'neutral' : key === 'blocked' ? 'bad' : key === 'none' ? 'unknown' : 'attention';
   const report = skill.security[0];
   const expired = report && isExpired(report.expiresAt, site.model.catalog) ? ' Expired.' : '';
   const detail = report
