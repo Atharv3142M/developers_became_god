@@ -21,7 +21,7 @@ export const LICENSE = {
 export const SCAN = {
   blocked: { label: 'Blocking findings', why: 'At least one finding is serious enough that the policy blocks the skill.' },
   'needs-review': { label: 'Findings to review', why: 'The scan has findings or gaps that a person has to look at.' },
-  complete: { label: 'Nothing blocking found', why: 'A scan covered every file and found nothing that blocks. That does not make the skill safe.' },
+  complete: { label: 'Scan finished, nothing blocking', why: 'A scan covered every file and found nothing that blocks. That does not make the skill safe.' },
   partial: { label: 'Partly scanned', why: 'The scan did not cover every file, so its result says little.' },
   failed: { label: 'Scan gave no result', why: 'The scanner failed or was not available. That is not a clean result.' },
   expired: { label: 'Scan out of date', why: 'The result had expired when the sources were last checked.' },
