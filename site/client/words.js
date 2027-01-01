@@ -4,7 +4,7 @@
 export const NEEDS = {
   standalone: { label: 'None needed', why: 'No other skill is required, and no unexplained mention of one was found.' },
   'needs-siblings': { label: 'Needs other skills', why: 'It has to be installed together with other skills from the same commit.' },
-  'needs-review': { label: 'Mentions another skill', why: 'It names another skill, and nobody has checked whether it is needed. The plan stays on hold until someone decides.' },
+  'needs-review': { label: 'Dependency review pending', why: 'It names another skill, and nobody has checked whether it is needed. Dependency review is pending, so the plan stays on hold until someone decides.' },
   blocked: { label: 'Blocked', why: 'DBG refuses to plan this skill by itself. Its page lists the reasons.' },
 };
 

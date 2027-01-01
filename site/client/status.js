@@ -23,7 +23,7 @@ export const OVERALL = {
 export const DEPENDENCY = {
   standalone: { label: 'None needed' },
   'needs-siblings': { label: 'Needs other skills' },
-  'needs-review': { label: 'Mentions another skill' },
+  'needs-review': { label: 'Dependency review pending' },
   blocked: { label: 'Blocked' },
 };
 
