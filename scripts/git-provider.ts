@@ -224,7 +224,21 @@ class ByteQueue {
   }
 }
 
-type Session = { child: ChildProcessByStdio<Writable, Readable, null>; queue: ByteQueue };
+type Session = { child: ChildProcessByStdio<Writable, Readable, null>; queue: ByteQueue; closed: boolean };
+
+/**
+ * Lets the child and its pipes keep Node running only while a read waits for them, so a batch that is never closed
+ * does not hold the process open. Node does not expose a pipe's reference, so its handle is used.
+ */
+function holdOpen(session: Session, hold: boolean): void {
+  const streams: unknown[] = [session.child, session.child.stdin, session.child.stdout];
+  for (const stream of streams) {
+    const handle = (stream as { _handle?: { ref?: () => void; unref?: () => void } | null } | null)?._handle;
+    const target = handle ?? (stream as { ref?: () => void; unref?: () => void } | null);
+    if (hold) target?.ref?.();
+    else target?.unref?.();
+  }
+}
 
 /** Reads blobs from one repository folder through one `git cat-file --batch` process, not one process per file. */
 export class CatFileBatch {
@@ -252,18 +266,23 @@ export class CatFileBatch {
     await this.chain;
     const session = this.session;
     this.session = null;
-    if (!session) return;
-    // A process that already exited will not emit 'exit' again, so waiting for it would never end.
-    if (session.child.exitCode !== null || session.child.signalCode !== null) return;
+    if (!session || session.closed) return;
+    // Returns only after the process has exited and its pipes are closed. Windows does not let a folder that git
+    // reads be deleted while the process runs, so the caller deletes its folder after this.
+    holdOpen(session, true);
     await new Promise<void>((resolve) => {
-      session.child.once('exit', () => resolve());
+      const kill = setTimeout(() => session.child.kill(), 5_000);
+      session.child.once('close', () => {
+        clearTimeout(kill);
+        resolve();
+      });
       session.child.stdin.end();
-      setTimeout(() => session.child.kill(), 5_000).unref();
     });
   }
 
   private async readOne(sha: string, limit: number, what: string, timeoutMs: number): Promise<Uint8Array> {
     const session = this.start();
+    holdOpen(session, true);
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
@@ -280,6 +299,7 @@ export class CatFileBatch {
       throw error;
     } finally {
       clearTimeout(timer);
+      if (this.session === session) holdOpen(session, false);
     }
   }
 
@@ -321,7 +341,10 @@ export class CatFileBatch {
       ),
     );
     child.on('exit', () => queue.fail(new ScanError('provider-error', 'git stopped while reading a file.')));
-    const session: Session = { child, queue };
+    const session: Session = { child, queue, closed: false };
+    child.once('close', () => {
+      session.closed = true;
+    });
     this.session = session;
     return session;
   }
