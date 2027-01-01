@@ -16,7 +16,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { scanRepository } from '../src/scanner/scan.ts';
-import { fixedReason, selectClosure, type Closure } from '../src/security/closure.ts';
+import { fixedReason, selectClosure, type Closure, type PriorScan } from '../src/security/closure.ts';
+import { remembering } from '../src/scanner/license.ts';
 import { defaultAnalysisCache } from '../src/security/cache.ts';
 import { NATIVE_PROVIDER, nativeProvider } from '../src/security/native.ts';
 import { POLICY_VERSION } from '../src/security/policy.ts';
@@ -31,8 +32,10 @@ import {
   skillSpectorVersion,
 } from '../src/security/skillspector.ts';
 import type { SecurityReport } from '../src/security/types.ts';
-import { identityOf, type Identity, publicSecurityFile, sameIdentity } from '../src/catalog/security.ts';
+import type { ScanResult } from '../src/scanner/types.ts';
+import { identityOf, isExpired, type Identity, publicSecurityFile, sameIdentity } from '../src/catalog/security.ts';
 import { compareStrings } from '../src/scanner/hash.ts';
+import { emptyManifest, sha256Of, writeManifest } from '../src/security/manifest.ts';
 import { RULES_VERSION } from '../src/evidence/findings.ts';
 import { parseCuratedSources, type CuratedSources } from './catalog-sources.ts';
 import { GitProvider, type GitProviderOptions } from './git-provider.ts';
@@ -40,6 +43,8 @@ import { GitProvider, type GitProviderOptions } from './git-provider.ts';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 interface Options {
+  /** The one time the whole run uses for expiry: reuse, and the public file. */
+  now: number;
   list: CuratedSources;
   cache: string;
   output: string;
@@ -128,13 +133,16 @@ async function existing(output: string): Promise<Map<string, SecurityReport>> {
 }
 
 /**
- * True when a stored report was made by the same provider version and settings
- * and the same policy. SkillSpector's settings also include the advisory snapshot,
- * which is checked through the report's own advisories field.
+ * True when a stored report can be reused: complete, made with the same settings and policy, and not expired
+ * at `now`. The same rule and the same `now` decide the public file, so a report is never reused and then
+ * judged out of date. An expired report is scanned again.
  */
-export function matches(report: SecurityReport, identity: Identity): boolean {
+export function matches(report: SecurityReport, identity: Identity, now: number): boolean {
   return (
-    report.state === 'complete' && report.subject.closureDigest !== null && sameIdentity(identityOf(report), identity)
+    report.state === 'complete' &&
+    report.subject.closureDigest !== null &&
+    sameIdentity(identityOf(report), identity) &&
+    !isExpired(report, now)
   );
 }
 
@@ -152,6 +160,11 @@ interface SkillResult {
   reports: SecurityReport[];
 }
 
+/** Fixed reasons for skills that are not scanned because their repository could not be used. */
+const REPOSITORY_INCOMPLETE = 'The repository was not read completely at this commit, so this skill was not scanned.';
+const REPOSITORY_FAILED = 'The repository could not be scanned at this commit, so its skills were not scanned.';
+const REPOSITORY_NOT_LISTED = 'The source has no GitHub id yet, so its skills were not scanned.';
+
 /** One skill with every provider. A refused closure has no reports and is not scanned. */
 async function scanSkill(
   git: GitProvider,
@@ -163,9 +176,13 @@ async function scanSkill(
   output: string,
   signal: AbortSignal,
   current: Map<string, Map<string, Identity>>,
+  now: number,
+  prior: PriorScan,
+  commit: string,
 ): Promise<SkillResult> {
   const result: SkillResult = { refused: false, scanned: 0, reused: 0, reports: [] };
-  const closure: Closure = await selectClosure({ provider: git, repository, ref, skill });
+  // The repository is scanned once per pinned commit, in the caller. Every skill of that commit reuses the scan.
+  const closure: Closure = await selectClosure({ provider: git, repository, ref, skill, prior, commit });
   if (closure.subject.closureDigest === null) return { ...result, refused: true };
   const configuration = new Map<string, Identity>();
   current.set(`${closure.subject.skillDigest}|${closure.subject.closureDigest}`, configuration);
@@ -175,7 +192,7 @@ async function scanSkill(
     const name = `${reportStem(identity.provider, closure.subject.closureDigest)}.json`;
     const previous =
       stored.get(name) ?? stored.get(legacyReportName(identity.provider, closure.subject.closureDigest ?? ''));
-    if (previous && matches(previous, identity)) {
+    if (previous && matches(previous, identity, now)) {
       result.reused += 1;
       result.reports.push(previous);
       continue;
@@ -205,7 +222,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{
       provider: nativeProvider,
       identity: (closure) => ({
         provider: NATIVE_PROVIDER.name,
-        providerVersion: NATIVE_PROVIDER.version,
+        providerVersion: null,
         rules: String(RULES_VERSION),
         config: NATIVE_PROVIDER.config,
         policy: POLICY_VERSION,
@@ -250,6 +267,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{
   const notScanned: Unfinished[] = [];
   for (const source of options.list.sources) {
     if (source.id === null) {
+      notScanned.push({ skill: source.repository, repository: source.repository, reason: REPOSITORY_NOT_LISTED });
       options.log(`${source.repository}: no GitHub id recorded yet, skipped`);
       continue;
     }
@@ -270,11 +288,25 @@ export async function scanCatalogSecurity(options: Options): Promise<{
         ],
         remote: options.remote,
       });
-      const scan = await scanRepository({ provider: git, repository: source.repository, ref: pin.ref });
+      // A repository that cannot be read is recorded, never dropped: each of its skills gets a fixed reason.
+      const listing = remembering(git);
+      let scan: ScanResult;
+      try {
+        scan = await scanRepository({ provider: listing, repository: source.repository, ref: pin.ref });
+        if (scan.revision.commit !== pin.commit) throw new Error('the scan is of another commit than the pin');
+      } catch {
+        notScanned.push({ skill: source.repository, repository: source.repository, reason: REPOSITORY_FAILED });
+        options.log(`${source.repository}: could not be scanned, skipped`);
+        continue;
+      }
       if (scan.coverage.state !== 'complete') {
+        for (const module of scan.modules.length > 0 ? scan.modules : [{ id: source.repository }]) {
+          notScanned.push({ skill: module.id, repository: source.repository, reason: REPOSITORY_INCOMPLETE });
+        }
         options.log(`${source.repository}: not read completely, skipped`);
         continue;
       }
+      const prior: PriorScan = { repository: source.repository, commit: pin.commit, scan, tree: listing.tree() };
       const skills = scan.modules.filter((module) => module.status === 'indexed' && module.digest !== null);
       // A blocked skill has no closure to scan at this commit. It is recorded, never left out silently.
       for (const module of scan.modules.filter((item) => item.status === 'blocked')) {
@@ -300,6 +332,9 @@ export async function scanCatalogSecurity(options: Options): Promise<{
               options.output,
               signal,
               currentByPair,
+              options.now,
+              prior,
+              pin.commit,
             ),
           options.skillTimeoutMs,
         );
@@ -419,7 +454,10 @@ async function main(): Promise<number> {
   const work = await mkdtemp(join(tmpdir(), 'dbg-security-'));
   try {
     const output = resolve(values.output ?? join(ROOT, 'dist', 'security-reports'));
+    // One time for the whole run: expiry in the reuse rule and in the public file agree.
+    const now = Date.now();
     const { counts, reports, unfinished, notScanned, currentByPair } = await scanCatalogSecurity({
+      now,
       list,
       cache: resolve(values.cache ?? join(work, 'git')),
       output,
@@ -441,6 +479,18 @@ async function main(): Promise<number> {
       })
       .sort((a, b) => compareStrings(`${a.skillDigest}|${a.closureDigest}`, `${b.skillDigest}|${b.closureDigest}`));
     await writeFile(join(output, 'identities.json'), `${JSON.stringify(identities, null, 2)}\n`, 'utf8');
+    // The manifest records the SHA-256 of every file in the folder, so the build can refuse a changed or mixed-up file.
+    const files: Record<string, string> = {};
+    for (const name of (await readdir(output))
+      .filter((item) => item.endsWith('.json') && item !== 'manifest.json')
+      .sort(compareStrings)) {
+      files[name] = sha256Of(await readFile(join(output, name)));
+    }
+    await writeManifest(join(output, 'manifest.json'), {
+      ...emptyManifest(null),
+      identities: { file: 'identities.json', sha256: files['identities.json'] },
+      files,
+    });
     console.log(JSON.stringify({ ...counts, unfinished: unfinished.length }));
     if (values.public) {
       const snapshot = values.snapshot ? JSON.parse(await readFile(resolve(values.snapshot), 'utf8')) : null;
@@ -451,7 +501,7 @@ async function main(): Promise<number> {
         snapshot === null
           ? reports
           : reports.filter((report) => allowed.has(key(report.subject.skillDigest, report.subject.closureDigest)));
-      const file = publicSecurityFile(inSnapshot, Date.now(), (pair) =>
+      const file = publicSecurityFile(inSnapshot, now, (pair) =>
         currentByPair.get(`${pair.digest}|${pair.closureDigest}`),
       );
       const coverage = coverageOf(

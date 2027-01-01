@@ -3,6 +3,7 @@
 
 import { RULES } from '../evidence/findings.ts';
 import { ScanError } from '../scanner/errors.ts';
+import { NATIVE_PROVIDER } from '../security/native.ts';
 import { PUBLIC_SECURITY_SCHEMA_V2, validatePublicFileV2 } from './security-v2.ts';
 import { compareStrings } from '../scanner/hash.ts';
 import { SECURITY_SCHEMA_VERSION, SEVERITIES, type SecurityReport, type Severity } from '../security/types.ts';
@@ -81,12 +82,17 @@ export interface Identity {
   advisories: string | null;
 }
 
+/**
+ * The identity of a report. The built-in checks are identified by their rules version, not by the
+ * package version, so a release does not make their reports out of date. RULES_VERSION changes
+ * when a rule changes (tests/rules-version.test.ts fails otherwise).
+ */
 export function identityOf(report: SecurityReport): Identity {
   return {
     skillDigest: report.subject.skillDigest,
     closureDigest: report.subject.closureDigest,
     provider: report.provider.name,
-    providerVersion: report.provider.version,
+    providerVersion: report.provider.name === NATIVE_PROVIDER.name ? null : report.provider.version,
     rules: report.provider.rules,
     config: report.provider.config,
     policy: report.policy.version,
@@ -110,7 +116,7 @@ export const sameIdentity = (a: Identity, b: Identity) =>
   IDENTITY_FIELDS.every((field) => (a[field] ?? null) === (b[field] ?? null));
 const finishedOrder = (a: SecurityReport, b: SecurityReport) =>
   Date.parse(a.time.finishedAt) - Date.parse(b.time.finishedAt) || compareStrings(a.id, b.id);
-const isExpired = (report: SecurityReport, now: number) =>
+export const isExpired = (report: SecurityReport, now: number) =>
   report.time.expiresAt !== null && Date.parse(report.time.expiresAt) <= now;
 const findingKeys = (report: SecurityReport) =>
   new Set(report.findings.map((item) => JSON.stringify([item.rule, item.severity, item.path, item.line])));

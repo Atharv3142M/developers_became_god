@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { identityOf } from '../src/catalog/security.ts';
+import { MANIFEST_SCHEMA, sha256Of } from '../src/security/manifest.ts';
 import type { SecurityReport } from '../src/security/types.ts';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -78,19 +79,50 @@ async function setup(identityOverride?: (identity: ReturnType<typeof identityOf>
   ];
   const identities = join(folder, 'identities.json');
   await writeFile(identities, JSON.stringify(record));
-  return { folder, reports, identities, output: join(folder, 'catalog.json') };
+  // The scan writes a manifest that lists every report and the identities file. The build checks them against it.
+  const manifest = join(folder, 'manifest.json');
+  const reportFile = join(reports, 'dbg-static-closure.json');
+  await writeFile(
+    manifest,
+    JSON.stringify({
+      schemaVersion: MANIFEST_SCHEMA,
+      snapshot: null,
+      jobs: {},
+      identities: { file: 'identities.json', sha256: sha256Of(await readFile(identities)) },
+      files: { 'dbg-static-closure.json': sha256Of(await readFile(reportFile)) },
+    }),
+  );
+  return { folder, reports, identities, manifest, output: join(folder, 'catalog.json') };
 }
 
 describe('build refuses security reports that are all out of date', () => {
   it('publishes when a report matches the current identity', async () => {
-    const { reports, identities, output } = await setup();
-    const result = await runBuild(['--security', reports, '--identities', identities, '--output', output]);
+    const { reports, identities, manifest, output } = await setup();
+    const result = await runBuild([
+      '--security',
+      reports,
+      '--identities',
+      identities,
+      '--manifest',
+      manifest,
+      '--output',
+      output,
+    ]);
     assert.equal(result.code, 0, result.stderr);
   });
 
   it('refuses when every report is out of date, unless the owner allows it', async () => {
-    const { reports, identities, output } = await setup(() => ({ config: `sha256:${'f'.repeat(64)}` }));
-    const refused = await runBuild(['--security', reports, '--identities', identities, '--output', output]);
+    const { reports, identities, manifest, output } = await setup(() => ({ config: `sha256:${'f'.repeat(64)}` }));
+    const refused = await runBuild([
+      '--security',
+      reports,
+      '--identities',
+      identities,
+      '--manifest',
+      manifest,
+      '--output',
+      output,
+    ]);
     assert.notEqual(refused.code, 0);
     assert.match(refused.stderr, /out of date/);
 
@@ -99,6 +131,8 @@ describe('build refuses security reports that are all out of date', () => {
       reports,
       '--identities',
       identities,
+      '--manifest',
+      manifest,
       '--output',
       output,
       '--allow-all-outdated',
