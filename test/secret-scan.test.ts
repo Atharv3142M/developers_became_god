@@ -43,12 +43,30 @@ test('a token at the end of a file larger than one million bytes is still found'
   }
 });
 
-test('a binary file is reported as not scanned, so the step cannot pass on it', () => {
-  const { root, cleanup } = fixture({ 'logo.png': Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2]) });
+test('a token inside a binary file is a finding', () => {
+  const bytes = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2]),
+    Buffer.from(fakeToken, 'latin1'),
+    Buffer.from([0, 255]),
+  ]);
+  const { root, cleanup } = fixture({ 'logo.png': bytes });
   try {
     const report = scanFiles(root, ['logo.png']);
+    assert.equal(report.binaryScanned, 1);
     assert.equal(report.scanned, 0);
-    assert.deepEqual(report.notScanned, ['logo.png (binary)']);
+    assert.deepEqual(report.notScanned, []);
+    assert.deepEqual(report.findings, ['logo.png: looks like a GitHub token']);
+  } finally {
+    cleanup();
+  }
+});
+
+test('a clean binary file is scanned and passes', () => {
+  const { root, cleanup } = fixture({ 'logo.png': Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 255]) });
+  try {
+    const report = scanFiles(root, ['logo.png']);
+    assert.equal(report.binaryScanned, 1);
+    assert.deepEqual(report.notScanned, []);
     assert.deepEqual(report.findings, []);
   } finally {
     cleanup();
@@ -59,7 +77,7 @@ test('a deleted file has nothing to scan and is not reported as unscanned', () =
   const { root, cleanup } = fixture({});
   try {
     const report = scanFiles(root, ['gone.ts']);
-    assert.deepEqual(report, { scanned: 0, notScanned: [], findings: [] });
+    assert.deepEqual(report, { scanned: 0, binaryScanned: 0, notScanned: [], findings: [] });
   } finally {
     cleanup();
   }

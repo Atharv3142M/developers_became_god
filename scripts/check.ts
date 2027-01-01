@@ -153,12 +153,17 @@ function scanForSecrets(changed: string[] | null): void {
   const report = scanFiles(root, changed);
   for (const finding of report.findings) console.log(finding);
   for (const file of report.notScanned) console.log(`not scanned: ${file}`);
+  if (report.binaryScanned > 0) {
+    console.log(
+      `${report.binaryScanned} binary file(s) scanned as raw bytes. Compressed content inside them cannot be seen, so this does not prove they are clean.`,
+    );
+  }
   const ok = report.findings.length === 0 && report.notScanned.length === 0;
   record(
     name,
     ok,
     (Date.now() - started) / 1000,
-    `${report.findings.length} finding(s), ${report.notScanned.length} file(s) not scanned, ${report.scanned} scanned`,
+    `${report.findings.length} finding(s), ${report.notScanned.length} file(s) not scanned, ${report.scanned} text and ${report.binaryScanned} binary scanned`,
   );
 }
 
