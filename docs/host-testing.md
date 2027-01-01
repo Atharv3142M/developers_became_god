@@ -47,6 +47,31 @@ Claude Code may only use its `Skill` and `Read` tools in this test, and stops at
 
 If the command is not found, pass its path with `--bin`.
 
+## The shipped plugin
+
+The plugin in `plugins/developers-became-god/` has one skill, `plan-project-skills`. It can be checked without an account:
+
+```sh
+claude plugin validate plugins/developers-became-god
+claude --plugin-dir ./plugins/developers-became-god plugin details developers-became-god
+```
+
+On 1 January 2027, in a cloud sandbox with no account, the first command passed and the second listed one skill, `plan-project-skills`, with no hooks, agents or MCP servers. Nothing was run through a host model.
+
+The signed-in steps for the owner's own PC are below. None of them has been run yet, so none of them is evidence.
+
+**Claude Code, plugin activation (1 prompt, owner's Claude Code sign-in):**
+
+1. In an empty scratch folder, start `claude --plugin-dir <repo>/plugins/developers-became-god` and check that `/developers-became-god:plan-project-skills` appears in the skill list.
+2. Send one prompt that names the skill and asks for a plan only: `/developers-became-god:plan-project-skills Plan only. Do not write any file.`
+3. Record in a note: the host version, whether the skill ran, whether the answer used its reference file, and the first lines of the answer. Keep the note out of `host-evidence`.
+
+**Codex (no plugin loader in this test):** Codex reads the project installer's `.agents/skills` copy, not the Claude plugin. Install the skill with `dbg-skills restore --offline` in a scratch project, then send one prompt with `$plan-project-skills` and the same plan-only wording. That is 1 prompt on the owner's Codex sign-in.
+
+**Harness (4 prompts in total, 2 per host):** the `--invoke` commands in [With your account](#with-your-account). Claude Code uses 2 prompts and has a 1 US dollar cap. Codex uses 2 prompts in its read-only sandbox.
+
+Total: 5 short prompts on the owner's sign-ins, all on the owner's PC. Check the counts against the allowance already given before running anything.
+
 ## Is old evidence still good?
 
 ```sh
