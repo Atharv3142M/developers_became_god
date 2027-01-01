@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { after, describe, it } from 'node:test';
 import { publicSecurityFile } from '../src/catalog/security.ts';
+import { emptyManifest, sha256Of, writeManifest } from '../src/security/manifest.ts';
 import type { SecurityReport } from '../src/security/types.ts';
 import { scanCatalogSecurity } from '../scripts/scan-security-catalog.ts';
 import { parseCuratedSources } from '../scripts/catalog-sources.ts';
+
+const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 const scratch: string[] = [];
 after(async () => {
@@ -69,6 +73,7 @@ describe('scan then publish, on a local repository', () => {
       ],
     });
     const result = await scanCatalogSecurity({
+      now: Date.parse('2027-01-02T00:00:00Z'),
       list,
       cache,
       output: out,
@@ -171,5 +176,79 @@ describe('scan then publish, on a local repository', () => {
     const again = await scanCatalogSecurity(options);
     assert.equal(again.counts.reused, 2, 'reports saved under the old names are reused');
     assert.equal(again.counts.scanned, 1, 'only the partial report is scanned again');
+  });
+
+  it('the build accepts the scan manifest when the reports keep the old names', {
+    skip: process.platform === 'win32' && 'files whose names contain a colon cannot exist on Windows',
+  }, async () => {
+    const { folder, commit } = await fixtureRepository();
+    const out = await mkdtemp(join(tmpdir(), 'dbg-legacy-build-'));
+    const cache = await mkdtemp(join(tmpdir(), 'dbg-legacy-build-cache-'));
+    scratch.push(out, cache);
+    const options = {
+      list: parseCuratedSources({
+        schemaVersion: 'dbg.catalog-sources/v1',
+        sources: [
+          {
+            repository: 'dbg-fixture/local',
+            id: 1,
+            defaultBranch: 'main',
+            track: 'branch:main',
+            pins: [{ ref: 'refs/heads/main', commit }],
+            checked: null,
+          },
+        ],
+      }),
+      now: Date.parse('2027-01-02T00:00:00Z'),
+      cache,
+      output: out,
+      skillspector: false,
+      skillTimeoutMs: 120_000,
+      remote: () => folder,
+      log: () => {},
+    };
+    await scanCatalogSecurity(options);
+    const names = (await readdir(out)).filter(
+      (name) =>
+        name.endsWith('.json') && !name.includes('.partial.') && name !== 'manifest.json' && name !== 'identities.json',
+    );
+    for (const name of names) await rename(join(out, name), join(out, name.replace('-sha256-', '-sha256:')));
+    // The second run reuses the renamed reports and writes a manifest that lists them under the old names.
+    const again = await scanCatalogSecurity(options);
+    // The command line writes these two files after a scan. This writes them the same way, from the same results.
+    const identities = [...again.currentByPair.entries()].map(([key, map]) => {
+      const [skillDigest, closureDigest] = key.split('|');
+      return { skillDigest, closureDigest, identities: [...map.values()] };
+    });
+    await writeFile(join(out, 'identities.json'), `${JSON.stringify(identities, null, 2)}\n`, 'utf8');
+    const files: Record<string, string> = {};
+    for (const name of (await readdir(out))
+      .filter((item) => item.endsWith('.json') && item !== 'manifest.json')
+      .sort()) {
+      files[name] = sha256Of(await readFile(join(out, name)));
+    }
+    await writeManifest(join(out, 'manifest.json'), {
+      ...emptyManifest(null),
+      identities: { file: 'identities.json', sha256: files['identities.json'] },
+      files,
+    });
+    const result = await new Promise<{ code: number; stderr: string }>((done) => {
+      execFile(
+        process.execPath,
+        [
+          join(ROOT, 'scripts/build-catalog.ts'),
+          '--security',
+          out,
+          '--identities',
+          join(out, 'identities.json'),
+          '--manifest',
+          join(out, 'manifest.json'),
+          '--output',
+          join(out, 'catalog.json'),
+        ],
+        (error, _stdout, stderr) => done({ code: error?.code ? Number(error.code) : 0, stderr }),
+      );
+    });
+    assert.equal(result.code, 0, result.stderr);
   });
 });
