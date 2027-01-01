@@ -80,68 +80,79 @@ It is a test setup, not part of the shipped ZIP. Use a fresh `CODEX_HOME` outsid
 
 ### Signed-in steps (none run yet)
 
-These steps use Atharv's own sign-ins on his PC. Atharv approved them on 1 January 2027, up to 8 short prompts in total, with Claude Code capped at $1. Retries count toward that limit. The plan uses **6 prompts**: 1 for Claude Code plugin activation, 1 for Codex plugin activation, and 2 for each host in the harness. If a step needs a third try, stop and report it. These steps are not evidence until they have been run and the results recorded.
+These steps use Atharv's own sign-ins on his PC. Atharv approved up to 8 short prompts in total, with Claude Code capped at $1 for all of them, and retries counted. This plan sends **5 prompts**: 1 for Claude Code plugin activation (step A) and 4 for the harness (step C, 2 per host). Step B (Codex plugin) is **not run** in this round, for the reason given below. These steps are not evidence until they have been run and the results recorded.
 
-**Preflight, before any step.** Check the published plugin files. Each hash must match the approved value for the 1.0.0 release, and a mismatch stops the run:
+**Spending.** Every Claude Code process has an explicit cap, so the caps add up:
 
-```sh
-sha256sum dist/developers-became-god-claude-1.0.0.zip dist/developers-became-god-openai-1.0.0.zip
-# expected: 9beb516e3be572b56013d42548948c0d72fc733533d75bcb58de33eed541b785  (Claude Code ZIP)
-#           809c642c70f060cd70e2c1d3b8337438fadffea5175e334671f1d03b4a89bd33  (Codex ZIP)
+| Run | Prompts | Cap per prompt | Cap total |
+| --- | --- | --- | --- |
+| A, Claude Code plugin | 1 | 0.25 | 0.25 |
+| C, harness, Claude Code | 2 | 0.25 (`--budget-usd 0.25`) | 0.50 |
+| Planned total | 3 | | 0.75 |
+| Left for retries | | | 0.25 |
+
+A retry of any Claude Code prompt must fit in the $0.25 left, and each prompt is capped alone. A run that reaches its cap is recorded as not tested, with the reason. Codex has no dollar cap, so its prompts are counted only. Step B would add 1 Codex prompt, and it is not run here.
+
+**One shell: PowerShell 7 (`pwsh`), on Atharv's Windows PC.** Every command below is PowerShell. The repository folder is in `$repo`. The check below runs first, and it stops before any prompt is sent if a tool is missing or has the wrong version:
+
+```powershell
+$repo = 'C:\Users\Admin\Documents\GitHub\developers_became_god'
+foreach ($tool in 'pwsh', 'node', 'claude', 'codex') {
+  if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "missing: $tool" }
+}
+node --version      # 22.18 or later
+claude --version    # 2.1.358
+codex --version     # 0.180.0
 ```
 
-Each step runs in its own empty scratch folder outside the repository. Keep a note of the host versions.
+**Preflight, before any step.** Each published ZIP must match its approved hash, or the run stops:
 
-**What the plugin steps can and cannot prove.** The shipped plugin's reference file has no exact text that a model could not guess. Its links are public, and the answer can repeat them from training. So the answer text is never used as proof. A pass depends only on the host's own tool events. The host must start the plugin skill, and the event stream must show that `references/planning.md` was read.
-
-**Step A, Claude Code plugin, 1 prompt.** Uses Atharv's Claude Code sign-in and loads the published ZIP for this session only. Nothing is installed, and no setting is changed.
-
-```sh
-cd <scratch-A>
-claude --plugin-dir <repo>/dist/developers-became-god-claude-1.0.0.zip \
-  -p "/developers-became-god:plan-project-skills Remotion composition work. Plan only. Do not write or install anything." \
-  --tools Skill,Read --allowedTools Skill,Read --permission-mode dontAsk \
-  --max-budget-usd 1 --no-session-persistence \
-  --output-format stream-json --verbose > stepA.jsonl
+```powershell
+Get-FileHash -Algorithm SHA256 "$repo\dist\developers-became-god-claude-1.0.0.zip", "$repo\dist\developers-became-god-openai-1.0.0.zip"
+# expected: 9beb516e3be572b56013d42548948c0d72fc733533d75bcb58de33eed541b785  developers-became-god-claude-1.0.0.zip
+#           809c642c70f060cd70e2c1d3b8337438fadffea5175e334671f1d03b4a89bd33  developers-became-god-openai-1.0.0.zip
 ```
 
-`--max-budget-usd 1` stops the run when the $1 cap is reached. A run stopped this way is not tested, and must be reported with its reason.
+Each step unzips the hash-checked file into a new, empty scratch folder under `$env:TEMP` and loads that folder, not the repository copy. Record the host versions in the note.
 
-- **Pass:** `stepA.jsonl` has a `Skill` tool use for `developers-became-god:plan-project-skills`, and a `Read` tool use whose `file_path` ends in `skills/plan-project-skills/references/planning.md` with a successful result. The scratch folder has no new files.
-- **Fail:** the skill is not started, or the reference is not read, or a file is written, or the run ends with an error that is not the budget cap.
-- **Not tested:** Atharv is not signed in, the budget cap stops the run, the host returns an error before the skill starts, or the prompt is refused.
+**What the plugin steps can and cannot prove.** The shipped plugin's reference file has no exact text that a model could not guess. Its links are public, and the answer can repeat them from training. So the answer text is never used as proof. A pass depends only on the host's own tool events: the host must start the plugin skill, and its events must show that `references/planning.md` was read.
 
-**Step B, Codex plugin, 1 prompt.** Uses Atharv's normal Codex sign-in. A fresh `CODEX_HOME` has no sign-in, so this step does not use one. It uses the default `~/.codex`.
+**Step A, Claude Code plugin, 1 prompt, cap $0.25.** Uses Atharv's Claude Code sign-in. It loads the unzipped plugin for this session only: nothing is installed, and no setting is changed.
 
-The credential file is never opened, copied or printed. Only the file hash of `config.toml` is taken, and the step checks names and status, not contents.
-
-What the step adds to `~/.codex`:
-- a marketplace entry named `dbg-test-wrapper` in `config.toml`;
-- the plugin cache under `~/.codex/plugins/cache/dbg-test-wrapper/`.
-
-Before the step, record `codex plugin marketplace list`, `codex plugin list`, and `sha256sum ~/.codex/config.toml`.
-
-```sh
-cd <scratch-B>
-# the test-only marketplace from the section above, with the unzipped ZIP in plugins/developers-became-god/
-codex plugin marketplace add <scratch-B>
-codex plugin add developers-became-god@dbg-test-wrapper
-codex plugin list                 # must show: installed, enabled
-codex exec --json --ephemeral --sandbox read-only \
-  "Use the developers-became-god plugin skill plan-project-skills. Remotion composition work. Plan only. Do not write any file." > stepB.jsonl
-codex plugin remove developers-became-god@dbg-test-wrapper
-codex plugin marketplace remove dbg-test-wrapper
+```powershell
+$scratch = Join-Path $env:TEMP ("dbg-stepA-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $scratch | Out-Null
+Expand-Archive -LiteralPath "$repo\dist\developers-became-god-claude-1.0.0.zip" -DestinationPath "$scratch\plugin"
+Push-Location $scratch
+claude --plugin-dir "$scratch\plugin" `
+  -p "/developers-became-god:plan-project-skills Remotion composition work. Plan only. Do not write or install anything." `
+  --tools Skill,Read --allowedTools Skill,Read --permission-mode dontAsk `
+  --max-budget-usd 0.25 --no-session-persistence `
+  --output-format stream-json --verbose | Out-File -Encoding utf8 "$scratch\stepA.jsonl"
+Pop-Location
 ```
 
-Then delete `<scratch-B>` with `rm -rf "${SCRATCH_B:?}"`, check that `codex plugin marketplace list` and `codex plugin list` match the before record, and compare the hash of `config.toml`. If the hash differs, the setup is not back to how it was. Report that, and do not edit the file by hand.
+`--max-budget-usd 0.25` stops this process when it reaches the cap.
 
-- **Pass:** the install and list succeed. `stepB.jsonl` shows the plugin skill started, and a read event names `references/planning.md`. No write event appears, and the cleanup steps succeed.
-- **Fail:** the plugin does not install or list, no read event appears, a write event appears, or a command fails.
-- **Not tested:** Atharv is not signed in, the host returns an error, or the prompt is refused.
+- **Pass:** `stepA.jsonl` has a `Skill` tool use for `developers-became-god:plan-project-skills`, and a `Read` tool use whose `file_path` ends in `skills/plan-project-skills/references/planning.md` with a successful result. The scratch folder has no new files besides `stepA.jsonl`.
+- **Fail:** the skill is not started, the reference is not read, a file is written, or the run ends with an error that is not the budget cap.
+- **Not tested:** Atharv is not signed in, the cap stops the run, the host fails before the skill starts, or the prompt is refused.
 
-**Step C, harness, 4 prompts (2 per host).** Uses the `--invoke` commands in [With your account](#with-your-account). The skill is `dbg-host-check`. Its answer comes from `SKILL.md` (`LANTERN-7C41`) and from `references/lamps.md` (`MARROW-58E2` for lamp 4, `OSPREY-A96F` for lamp 9). These made-up words exist only in the fixture, so they are valid proof. The skill asks for no commands and no file changes. The harness does not check that, so check the host's tool events yourself. Claude Code may use only its `Skill` and `Read` tools in this test and stops at $1. Codex runs in a read-only sandbox, with `--ephemeral`.
+**Cleanup for step A.** Run `Remove-Item -LiteralPath $scratch -Recurse -Force`, after checking that `$scratch` starts with `$env:TEMP`.
 
-- **Pass:** each of the four prompt checks passes by the definition in the table above. A command run or file write seen in the host's events is a fail for this step, even when the answer is right.
+**Step B, Codex plugin: not run in this round.** Codex 0.180.0 needs a marketplace to install a plugin, and registering one changes Codex's own `config.toml`. Observed in a sandbox Codex home with no sign-in: a marketplace add created `config.toml` with a `[marketplaces.dbg-test-wrapper]` entry and a plugin cache under `plugins\cache\`. After the plugin and the marketplace were removed, `config.toml` was still there, empty, and the cache and temporary folders were left behind. So the file's hash cannot match its state before the run, and the rule "a different hash after cleanup is a failed step" would fail this step every time. The step runs only if Atharv accepts that Codex changes `config.toml`, and then he decides how that change is judged. Until then, a Codex plugin result is **not tested**.
+
+If it is run, Codex's own writes are: `config.toml`, `plugins\cache\<marketplace>\`, and the temporary folders. `codex exec --ephemeral` avoids session files, and `--sandbox read-only` limits the prompt. A flag that skips the user's config is not used, because it may also hide the plugin; that was not tested.
+
+**Step C, harness, 4 prompts (2 per host).** Uses the `--invoke` commands in [With your account](#with-your-account). The Claude Code run is capped with `--budget-usd 0.25`, which the harness passes to each prompt. The Codex run has no cap. The skill is `dbg-host-check`. Its answer comes from `SKILL.md` (`LANTERN-7C41`) and from `references/lamps.md` (`MARROW-58E2` for lamp 4, `OSPREY-A96F` for lamp 9). These made-up words exist only in the fixture, so they are valid proof. The skill asks for no commands and no file changes. The harness does not check that, so check the host's tool events yourself. Claude Code may use only its `Skill` and `Read` tools, with `dontAsk`. Codex runs in a read-only sandbox, with `--ephemeral` and `--ignore-user-config`.
+
+```powershell
+cd $repo
+node scripts/host-conformance.ts --host claude-code --invoke --budget-usd 0.25 --output claude-code.json
+node scripts/host-conformance.ts --host codex --invoke --output codex.json
+```
+
+- **Pass:** each of the four prompt checks passes by the definition in the table above. A command run or file write in the host's events is a fail for this step, even when the answer is right.
 - **Fail:** any prompt check fails by its definition, or a command or file write is seen.
 - **Not tested:** a check that did not run, with its reason.
 
