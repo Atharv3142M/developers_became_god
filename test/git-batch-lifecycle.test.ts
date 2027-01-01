@@ -3,7 +3,6 @@ import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { after, describe, it } from 'node:test';
 import { CatFileBatch } from '../scripts/git-provider.ts';
 
@@ -68,7 +67,7 @@ describe('a batch that is never closed', () => {
     const folder = await mkdtemp(join(tmpdir(), 'dbg-batch-open-'));
     scratch.push(folder);
     const { script } = await responder(folder);
-    const module = fileURLToPath(new URL('../scripts/git-provider.ts', import.meta.url));
+    const module = new URL('../scripts/git-provider.ts', import.meta.url).href;
     const user = join(folder, 'user.mts');
     await writeFile(
       user,
@@ -84,5 +83,46 @@ describe('a batch that is never closed', () => {
         error ? fail(error) : done(),
       );
     });
+  });
+});
+
+describe('closing a batch whose process exited while another process kept its output open', () => {
+  it('returns once the process has exited, and does not wait for the pipe', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'dbg-batch-holder-'));
+    scratch.push(folder);
+    const script = join(folder, 'holder.mjs');
+    const pidFile = join(folder, 'holder-pid');
+    await writeFile(
+      script,
+      [
+        `import { spawn } from 'node:child_process';`,
+        `import { writeFileSync } from 'node:fs';`,
+        // A process that inherits this one's stdout and outlives it.
+        `const holder = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: ['ignore', 'inherit', 'ignore'] });`,
+        `writeFileSync(${JSON.stringify(pidFile)}, String(holder.pid));`,
+        `process.stdin.setEncoding('utf8');`,
+        `let buffer = '';`,
+        `process.stdin.on('data', (chunk) => {`,
+        `  buffer += chunk;`,
+        `  if (!buffer.includes('\\n')) return;`,
+        `  process.stdout.write('${SHA} blob 4\\ntiny\\n');`,
+        `});`,
+        // It exits only when its input is closed, as git does, so close() is the thing that ends it.
+        `process.stdin.on('end', () => process.exit(0));`,
+      ].join('\n'),
+    );
+    const batch = new CatFileBatch(folder, { command: process.execPath, args: [script] });
+    let holderPid = 0;
+    try {
+      assert.equal(Buffer.from(await batch.read(SHA, 100, 'a file', 10_000)).toString(), 'tiny');
+      holderPid = Number(await readFile(pidFile, 'utf8'));
+      assert.ok(holderPid > 0);
+      const started = Date.now();
+      await batch.close();
+      assert.ok(Date.now() - started < 3_000, 'close returns on the exit, not at its limit');
+      assert.equal(alive(holderPid), true, 'the other process still holds the output, so close did not wait for it');
+    } finally {
+      if (holderPid > 0 && alive(holderPid)) process.kill(holderPid);
+    }
   });
 });
