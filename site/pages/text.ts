@@ -74,11 +74,12 @@ export function textPages(site: Site, notices: string): Page[] {
 </ul>
 <h2>Before you start</h2>
 <p>Nothing here needs an account. Installing skills changes files in your project only after you apply a plan you have read.</p>
-<p>The format can still change before version 1.0.0. The <a href="${sitePath(base, 'roadmap')}">roadmap</a> says what works today.</p>`),
+<p>A change to the format gets a new version number. The <a href="${sitePath(base, 'roadmap')}">roadmap</a> says what works today.</p>`),
     docs(site, 'docs/get-started', 'Get started', 'Install dbg-skills from source, plan a skill, apply the plan and undo it.', html`
 <p class="lead">You need Git and Node.js 22.18 or later. There is no npm package yet, so the command comes from a clone. The steps below take one skill from the catalog and install it into a project you choose.</p>
 <h2>1. Get the command</h2>
-${command(`git clone ${REPO}\ncd developers_became_god\nnpm install --global .`, 'Copy commands')}
+<p>Download <code>atharv3142m-developers-became-god-1.0.0.tgz</code> and <code>SHA256SUMS</code> from the <a href="${REPO}/releases/tag/v1.0.0" rel="noreferrer">v1.0.0 release</a>, and check the file. Then:</p>
+${command('npm install --global ./atharv3142m-developers-became-god-1.0.0.tgz', 'Copy commands')}
 <h2>2. Prepare your project</h2>
 <p>Run this in the root of your project. It writes one settings file, <code>dbg-skills.json</code>.</p>
 ${command('dbg-skills init')}
@@ -103,7 +104,7 @@ ${table(['Code', 'Meaning'], [['0', 'Done'], ['1', 'Failed'], ['2', 'Wrong usage
 <p>These are for the project commands. Set <code>GITHUB_TOKEN</code> to raise GitHub’s request limit.</p>`),
     docs(site, 'docs/api', 'Read API', 'The local read API of the DBG registry, and the public snapshot behind this website.', html`
 <h2>The snapshot</h2>
-<p>This website is built from one file, <a href="${base}catalog.json"><code>catalog.json</code></a>, in the format <code>dbg.catalog/v1</code>. It holds metadata only: no skill texts. The format can still change before version 1.0.0.</p>
+<p>This website is built from one file, <a href="${base}catalog.json"><code>catalog.json</code></a>, in the format <code>dbg.catalog/v1</code>. It holds metadata only: no skill texts. A change to the format gets a new version number.</p>
 <h2>The local API</h2>
 <p>There is no public API. A registry on your computer answers these addresses while this command runs:</p>
 ${command('dbg-skills registry demo')}
@@ -157,7 +158,9 @@ ${table(['Field', 'Meaning'], [
 <p>A change is already running, or a lock was left behind. Look at the lock file that the message names. Do not delete it while a <code>dbg-skills</code> process is still running.</p>
 <p>When nothing is running, <code>recover</code> cleans up after an interrupted change:</p>
 ${command('dbg-skills recover')}
-<p>On Windows, a lock can look live after a crash, because the system can give the dead process’s number to a new one. That is a known problem, and a fix is being prepared. Until it is in a release, check the process list before you remove anything by hand.</p>
+<p>On Windows, a lock could look live after a crash, because the system can give the dead process’s number to a new one. The fix for this is in 1.0.0.</p>
+<p>On macOS the same case is rare. If a crashed process’s number has been reused, the lock has to be removed by hand. The full steps are in the <a href="${REPO}/releases/tag/v1.0.0" rel="noreferrer">v1.0.0 release notes</a>, under “Stale lock recovery”. Read them before you change anything.</p>
+<p>Keep the lock in place when any check is unclear. Do not delete it because of the message alone. An empty process search is not proof that no DBG process is running. Command lines that Windows cannot show, and processes started by the npm shortcut, are not fully covered by those checks, so treat them as a stop. The steps were tested on Linux and on one Windows PC. They were not run on macOS.</p>
 <h2>“The project does not match its lock”</h2>
 <p>Before the first apply there is no lock, so this is expected. Otherwise, a file was edited, added or removed by hand. <code>verify</code> lists what differs and changes nothing:</p>
 ${command('dbg-skills verify')}
@@ -194,7 +197,7 @@ ${command('dbg-skills doctor')}
 <h2>Report a wrong entry</h2>
 <p>Use the link on the skill’s page. It fills in the commit and the hash. For anything else, see <a href="${sitePath(base, 'contact')}">Contact</a>.</p>`),
     docs(site, 'docs/migration', 'Migration', 'What changes between versions of dbg-skills, and what you must do after an upgrade.', html`
-<p class="lead">Only one version has been published so far, and it is a preview. There is no earlier stable release to migrate from, so most of this page is about the unreleased changes after it.</p>
+<p class="lead">1.0.0 is the first stable release. Before it, 1.0.0-rc.1 was a preview, and there is no earlier stable release to migrate from. Notes for later releases will be added here.</p>
 <h2>Plans made before the security field</h2>
 <p>A plan now has a <code>security</code> field. A plan made by an older version must be made again before you apply it:</p>
 ${command('dbg-skills plan <owner/name> --ref <ref> --skill <name> --output plan.json\ndbg-skills apply plan.json')}
@@ -204,16 +207,38 @@ ${command('dbg-skills plan <owner/name> --ref <ref> --skill <name> --output plan
 ${command('dbg-skills verify')}
 <p>If <code>verify</code> reports a difference you don’t expect, run <code>dbg-skills revert</code> to undo the last change, then read <a href="${sitePath(base, 'docs/troubleshooting')}">Troubleshooting</a>.</p>`),
     docs(site, 'docs/versions', 'Versions', 'What each version of dbg-skills has, and how to install that exact one.', html`
-<p class="lead">The current release is a preview on GitHub. It is not on npm or in a plugin directory.</p>
-<h2>1.0.0-rc.1</h2>
+<p class="lead">The current release is 1.0.0, a stable release on GitHub. It is not on npm, in a plugin directory or in a marketplace.</p>
+<h2>1.0.0</h2>
+<p>The release notes, with the full test evidence, are on <a href="${REPO}/releases/tag/v1.0.0" rel="noreferrer">the v1.0.0 release page</a>. The files are:</p>
+<ul><li><code>atharv3142m-developers-became-god-1.0.0.tgz</code>, the package. Install this one.</li><li><code>developers-became-god-claude-1.0.0.zip</code>, a skills-only plugin package for Claude hosts.</li><li><code>developers-became-god-openai-1.0.0.zip</code>, a skills-only plugin package for OpenAI hosts.</li></ul>
+<h2>Install this version</h2>
+<p>Requires Node.js 22.18 or later. Download the <code>.tgz</code> and <code>SHA256SUMS</code> from the release page, and check the file before you install it.</p>
+${command('sha256sum --ignore-missing -c SHA256SUMS\nnpm install --global ./atharv3142m-developers-became-god-1.0.0.tgz', 'Copy commands')}
+<p>On macOS, use <code>shasum -a 256 &lt;file&gt;</code>. On Windows PowerShell, use <code>Get-FileHash &lt;file&gt; -Algorithm SHA256</code>. Compare the result with the value below.</p>
+<h2>Checksums (SHA-256)</h2>
+<ul><li><code>atharv3142m-developers-became-god-1.0.0.tgz</code>: <code>ca9a60cc547299713e21182d4971fb333e19bae1aaa12bbe6533b8d9558acf66</code></li><li><code>developers-became-god-claude-1.0.0.zip</code>: <code>9beb516e3be572b56013d42548948c0d72fc733533d75bcb58de33eed541b785</code></li><li><code>developers-became-god-openai-1.0.0.zip</code>: <code>809c642c70f060cd70e2c1d3b8337438fadffea5175e334671f1d03b4a89bd33</code></li></ul>
+<h2>Known limits</h2>
+<ul>
+<li><strong>Recommendations are experimental.</strong> On a held-out test set, the top suggestion was right for 29 of 60 requests that had a fitting skill (48%). It gave a suggestion for 2 of 30 requests that had no fitting skill. The 70% goal is not met.</li>
+<li><strong>No complete security scan is published.</strong> A missing scan is shown as missing, never as a pass. DBG does not tell you that a skill is safe. See <a href="${sitePath(base, 'security')}">Security</a>.</li>
+<li><strong>SkillSpector has no catalog results.</strong> No skill in the catalog has a published SkillSpector result: 0 of 450 distinct skills. It is optional and runs on Linux only.</li>
+<li><strong>Upgrades on macOS were not tested.</strong> Upgrades and rollbacks were tested on Linux and Windows.</li>
+<li><strong>A rare stale lock on macOS.</strong> If a crashed process's number has been reused, the lock has to be removed by hand. Those steps were not run on macOS. See <a href="${sitePath(base, 'docs/troubleshooting')}">Troubleshooting</a>.</li>
+<li><strong>Real-host skill execution was not tested.</strong> No skill was run from the final plugin files in a host. Host tests covered discovery and uninstall only, in Claude Code 2.1.358 and Codex 0.149.1 on Windows.</li>
+<li><strong>The busy message may suggest deleting a lock whose owner is still alive.</strong> Follow the recovery steps before you delete anything. Changing the message is planned after 1.0.0.</li>
+<li><strong>The Windows build of the <code>.tgz</code> differs from the official file in one file mode.</strong> Use the official file and check it against <code>SHA256SUMS</code>.</li>
+<li><strong>The Superpowers recipe is a draft written by an AI agent.</strong> No person has confirmed it.</li>
+<li><strong>Scope.</strong> Only public repositories on github.com work. There is no npm package, no hosted MCP server, no marketplace listing and no signer.</li>
+</ul>
+<h2>Upgrade from 1.0.0-rc.1</h2>
+<p>Install the 1.0.0 <code>.tgz</code>, run <code>dbg-skills verify</code>, and make new plans. A plan made by 1.0.0-rc.1 is refused by 1.0.0, so it must be made again. To roll back, run <code>dbg-skills revert</code> with 1.0.0, then install the rc.1 <code>.tgz</code> from the <a href="${REPO}/releases/tag/v1.0.0-rc.1" rel="noreferrer">v1.0.0-rc.1 release</a>.</p>
+<h2>Preview: 1.0.0-rc.1</h2>
 <p>The first preview. It installs skills for Claude Code and Codex, and runs a catalog and a read-only MCP server on your computer. Details are in ${doc('CHANGELOG.md', 'the changelog')}.</p>
 <h2>Unreleased, on main</h2>
 <ul><li><code>plan</code>, <code>apply</code>, <code>impact</code>, <code>doctor</code> and the Passport read saved security reports.</li><li><code>explain</code> shows which other skills of a pack a skill needs.</li><li><code>security</code> analyzes one skill and everything it needs, with SkillSpector as an optional scanner.</li><li><code>recover</code> removes a half-written lock file.</li></ul>
-<h2>Install the exact version you read</h2>
-${command(`git clone ${REPO}\ncd developers_became_god\ngit checkout <tag or commit>\nnpm install --global .`, 'Copy commands')}
-<p>Replace <code>&lt;tag or commit&gt;</code> with a tag or commit that exists in the repository. A clone of <code>main</code> has the unreleased changes.</p>`),
+<p>A clone of <code>main</code> has these changes. A clone of <code>v1.0.0</code> does not.</p>`),
     plain('roadmap', 'Roadmap', 'What works in DBG today and what is planned next.', html`
-<h2>Works today</h2><ul><li>Scan a public repository at one commit, with its dependencies and license evidence.</li><li>Plan, apply, restore and undo an install for Claude Code and Codex.</li><li>Run a catalog and a read-only MCP server on your own computer.</li><li>This website, as a preview.</li></ul>
+<h2>Works today</h2><ul><li>Scan a public repository at one commit, with its dependencies and license evidence.</li><li>Plan, apply, restore and undo an install for Claude Code and Codex.</li><li>Run a catalog and a read-only MCP server on your own computer.</li><li>This website.</li></ul>
 <h2>In progress</h2><ul><li>NVIDIA SkillSpector as an optional second scanner.</li><li>More sources, each looked at before it is added.</li><li>Recorded tests of installs in real agents.</li><li>Better recommendations, measured on tasks that were set aside for testing.</li></ul>
 <h2>Not decided</h2><ul><li>Publishing the npm package.</li><li>A public API or MCP server.</li><li>A signer for approvals and revocations.</li></ul>
 <p>Progress is tracked in ${doc('docs/development-status.md', 'the development status')}. There are no dates, because none are promised.</p>`),
