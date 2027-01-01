@@ -5,7 +5,7 @@
 // describe. Nothing is executed from the upstream repository.
 
 import assert from 'node:assert/strict';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { hostname, tmpdir } from 'node:os';
@@ -64,6 +64,69 @@ async function gonePid(): Promise<number> {
 
 const writeLock = (body: object) => writeFile(lock, `${JSON.stringify(body)}\n`);
 
+/** Runs a command from docs/project.md exactly as written, through the shell. */
+function shell(command: string): { status: number | null; stdout: string; stderr: string } {
+  const result = spawnSync('sh', ['-c', command], { encoding: 'utf8' });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+/**
+ * The process checks of step 4 on Linux and macOS, with the commands as the docs write them.
+ * A process that is gone gives exit 1, no output and no error text. A live process gives its
+ * command line. A DBG command shows up in the search. An error must never read as "gone".
+ */
+async function processChecks(): Promise<void> {
+  say('\nD. The process checks from docs/project.md, run as written.');
+  const dbgPattern = /dbg-skills|developers-became-god|src\/cli\.(js|ts)/;
+  const probe = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 120000)', 'dbg-skills'], { stdio: 'ignore' });
+  const other = liveOther();
+  try {
+    assert.ok(probe.pid && other.pid);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const gone = await gonePid();
+    const goneCheck = shell(`ps -ww -p ${gone} -o pid=,command=`);
+    assert.equal(goneCheck.status, 1, 'a gone process gives exit 1');
+    assert.equal(goneCheck.stdout.trim(), '', 'a gone process gives no output');
+    assert.equal(goneCheck.stderr.trim(), '', 'a gone process gives no error text');
+    say('  gone process: exit 1, no output, no error text');
+
+    const aliveCheck = shell(`ps -ww -p ${other.pid} -o pid=,command=`);
+    assert.equal(aliveCheck.status, 0, 'a live process gives exit 0');
+    assert.match(aliveCheck.stdout, new RegExp(`^\\s*${other.pid}\\s+\\S`, 'm'), 'a live process shows its command');
+    assert.doesNotMatch(aliveCheck.stdout, dbgPattern, 'a live process that is not DBG does not match');
+    say('  live process that is not DBG: exit 0, its command line, no match');
+
+    const errorCheck = shell('ps -ww -p notapid -o pid=,command=');
+    assert.notEqual(errorCheck.status, 0, 'an error is not exit 0');
+    assert.notEqual(errorCheck.stderr.trim(), '', 'an error shows error text, so it is never read as gone');
+    say('  error: nonzero exit with error text, so it stops');
+
+    const search = shell(
+      String.raw`ps -eww -o pid=,command= | awk 'NF < 2 || /dbg-skills|developers-became-god|src\/cli\.(js|ts)/'`,
+    );
+    assert.equal(search.status, 0, 'the search runs');
+    assert.match(
+      search.stdout,
+      new RegExp(`^\\s*${probe.pid}\\s`, 'm'),
+      'a running DBG command is found by the search',
+    );
+    assert.doesNotMatch(
+      search.stdout,
+      new RegExp(`^\\s*${other.pid}\\s`, 'm'),
+      'a process that is not DBG is not found',
+    );
+    say('  search: the running DBG command is listed, the process that is not DBG is not');
+  } finally {
+    for (const child of [probe, other]) {
+      await new Promise<void>((resolve) => {
+        child.once('exit', () => resolve());
+        child.kill();
+      });
+    }
+  }
+}
+
 try {
   await mkdir(project);
   await run(['init'], 0);
@@ -109,7 +172,9 @@ try {
   await run(['verify'], 0);
   await run(['doctor'], 0);
 
-  say('\nAll three lock states gave the results the docs describe.');
+  if (process.platform !== 'win32') await processChecks();
+
+  say('\nThe lock states and the process checks gave the results the docs describe.');
 } finally {
   await rm(base, { recursive: true, force: true });
 }
