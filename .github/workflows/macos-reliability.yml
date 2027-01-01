@@ -30,3 +30,35 @@ jobs:
         run: node --version && npm ci --ignore-scripts
       - name: Run the stale-lock steps on a real applied project
         run: node scripts/stale-lock-check.ts
+  upgrade-rollback:
+    name: upgrade and rollback (macos-latest, node 22.18.0)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.18.0'
+      - name: Install without running package scripts
+        run: node --version && npm ci --ignore-scripts
+      - name: Download the published 1.0.0-rc.1 and 1.0.0 tarballs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p downloads/rc1 downloads/v1
+          gh release download v1.0.0-rc.1 --repo "$GITHUB_REPOSITORY" --pattern 'atharv3142m-developers-became-god-1.0.0-rc.1.tgz' --pattern SHA256SUMS --dir downloads/rc1
+          gh release download v1.0.0 --repo "$GITHUB_REPOSITORY" --pattern 'atharv3142m-developers-became-god-1.0.0.tgz' --pattern SHA256SUMS --dir downloads/v1
+      - name: Check the downloads against each release's SHA256SUMS
+        run: |
+          (cd downloads/rc1 && shasum -a 256 -c SHA256SUMS --ignore-missing)
+          (cd downloads/v1 && shasum -a 256 -c SHA256SUMS --ignore-missing)
+      - name: Build the current package
+        run: npm run package:npm && mkdir -p downloads/current && (cd dist/npm && npm pack --pack-destination "$GITHUB_WORKSPACE/downloads/current")
+      - name: Run the upgrade and rollback steps
+        run: |
+          node scripts/upgrade-check.ts \
+            --rc1 "$(ls downloads/rc1/*.tgz)" \
+            --v1 "$(ls downloads/v1/*.tgz)" \
+            --current "$(ls downloads/current/*.tgz)"
