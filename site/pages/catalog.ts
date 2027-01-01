@@ -99,7 +99,7 @@ ${demos.length > 0 ? passportDemos(site, demos) : ''}
 <div>
 <h2>Install from the command line</h2>
 <ol class="steps">
-<li><p><strong>Get DBG.</strong> Nothing changes until you apply a plan.</p>${command(`git clone ${REPO}\ncd developers_became_god\ngit checkout v1.0.0\nnpm install --global .`, 'Copy step 1')}</li>
+<li><p><strong>Get DBG.</strong> Nothing changes until you apply a plan.</p>${command('npm install --global ./atharv3142m-developers-became-god-1.0.0.tgz', 'Copy step 1')}<p class="hint">Download the <code>.tgz</code> from the <a href="${REPO}/releases/tag/v1.0.0" rel="noreferrer">v1.0.0 release</a> and check it against <code>SHA256SUMS</code> first.</p></li>
 <li><p><strong>Plan.</strong> The plan lists every change and is saved to a file.</p>${command(`dbg-skills init${plan ? `\n${plan}` : ''}`, 'Copy step 2')}</li>
 <li><p><strong>Apply.</strong> Only the saved plan is applied. <a href="${sitePath(base, 'docs')}">Read the quickstart</a>.</p>${command('dbg-skills apply plan.json', 'Copy step 3')}</li>
 </ol>

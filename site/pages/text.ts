@@ -78,7 +78,8 @@ export function textPages(site: Site, notices: string): Page[] {
     docs(site, 'docs/get-started', 'Get started', 'Install dbg-skills from source, plan a skill, apply the plan and undo it.', html`
 <p class="lead">You need Git and Node.js 22.18 or later. There is no npm package yet, so the command comes from a clone. The steps below take one skill from the catalog and install it into a project you choose.</p>
 <h2>1. Get the command</h2>
-${command(`git clone ${REPO}\ncd developers_became_god\ngit checkout v1.0.0\nnpm install --global .`, 'Copy commands')}
+<p>Download <code>atharv3142m-developers-became-god-1.0.0.tgz</code> and <code>SHA256SUMS</code> from the <a href="${REPO}/releases/tag/v1.0.0" rel="noreferrer">v1.0.0 release</a>, and check the file. Then:</p>
+${command('npm install --global ./atharv3142m-developers-became-god-1.0.0.tgz', 'Copy commands')}
 <h2>2. Prepare your project</h2>
 <p>Run this in the root of your project. It writes one settings file, <code>dbg-skills.json</code>.</p>
 ${command('dbg-skills init')}
@@ -157,8 +158,9 @@ ${table(['Field', 'Meaning'], [
 <p>A change is already running, or a lock was left behind. Look at the lock file that the message names. Do not delete it while a <code>dbg-skills</code> process is still running.</p>
 <p>When nothing is running, <code>recover</code> cleans up after an interrupted change:</p>
 ${command('dbg-skills recover')}
-<p>On Windows, a lock could look live after a crash, because the system can give the dead process’s number to a new one. The fix for this is in 1.0.0. On macOS, the same case is rare and is not fixed yet: if a crashed process’s number has been reused, the lock has to be removed by hand. Check that no <code>dbg-skills</code> process is still running before you do.</p>
-<p>The steps for that removal will be added to this page, starting with a check that no DBG process is running.</p>
+<p>On Windows, a lock could look live after a crash, because the system can give the dead process’s number to a new one. The fix for this is in 1.0.0.</p>
+<p>On macOS the same case is rare. If a crashed process’s number has been reused, the lock has to be removed by hand. The full steps are in the <a href="${REPO}/releases/tag/v1.0.0" rel="noreferrer">v1.0.0 release notes</a>, under “Stale lock recovery”. Read them before you change anything.</p>
+<p>Keep the lock in place when any check is unclear. Do not delete it because of the message alone. An empty process search is not proof that no DBG process is running. Command lines that Windows cannot show, and processes started by the npm shortcut, are not fully covered by those checks, so treat them as a stop. The steps were tested on Linux and on one Windows PC. They were not run on macOS.</p>
 <h2>“The project does not match its lock”</h2>
 <p>Before the first apply there is no lock, so this is expected. Otherwise, a file was edited, added or removed by hand. <code>verify</code> lists what differs and changes nothing:</p>
 ${command('dbg-skills verify')}
@@ -205,14 +207,31 @@ ${command('dbg-skills plan <owner/name> --ref <ref> --skill <name> --output plan
 ${command('dbg-skills verify')}
 <p>If <code>verify</code> reports a difference you don’t expect, run <code>dbg-skills revert</code> to undo the last change, then read <a href="${sitePath(base, 'docs/troubleshooting')}">Troubleshooting</a>.</p>`),
     docs(site, 'docs/versions', 'Versions', 'What each version of dbg-skills has, and how to install that exact one.', html`
-<p class="lead">The current release is 1.0.0, a stable release on GitHub. It is not on npm or in a plugin directory.</p>
+<p class="lead">The current release is 1.0.0, a stable release on GitHub. It is not on npm, in a plugin directory or in a marketplace.</p>
 <h2>1.0.0</h2>
-<p>The release notes and the files are on <a href="${REPO}/releases/tag/v1.0.0" rel="noreferrer">the v1.0.0 release page</a>. The files are:</p>
-<ul><li><code>developers-became-god-claude-1.0.0.zip</code>, the plugin for Claude Code.</li><li><code>developers-became-god-openai-1.0.0.zip</code>, the plugin for Codex.</li><li><code>atharv3142m-developers-became-god-1.0.0.tgz</code>, the package archive. It is not published to npm.</li></ul>
-<h3>Known limits</h3>
-<ul><li>Recommendations are experimental. Their top-1 accuracy is about 48% on tasks they were not tuned on. 70% is a goal, not a result.</li><li>Upgrades on macOS were not fully tested.</li><li>A stale lock on macOS is rare. Before you remove one by hand, check that no install is running. See <a href="${sitePath(base, 'docs/troubleshooting')}">Troubleshooting</a>.</li><li>The plugin files have not yet been run by a real host to use a skill.</li><li>No skill in the catalog has a published SkillSpector result yet: 0 of 450 distinct skills. See <a href="${sitePath(base, 'security')}">Security</a>.</li></ul>
+<p>The release notes, with the full test evidence, are on <a href="${REPO}/releases/tag/v1.0.0" rel="noreferrer">the v1.0.0 release page</a>. The files are:</p>
+<ul><li><code>atharv3142m-developers-became-god-1.0.0.tgz</code>, the package. Install this one.</li><li><code>developers-became-god-claude-1.0.0.zip</code>, a skills-only plugin package for Claude hosts.</li><li><code>developers-became-god-openai-1.0.0.zip</code>, a skills-only plugin package for OpenAI hosts.</li></ul>
 <h2>Install this version</h2>
-${command(`git clone ${REPO}\ncd developers_became_god\ngit checkout v1.0.0\nnpm install --global .`, 'Copy commands')}
+<p>Requires Node.js 22.18 or later. Download the <code>.tgz</code> and <code>SHA256SUMS</code> from the release page, and check the file before you install it.</p>
+${command('sha256sum --ignore-missing -c SHA256SUMS\nnpm install --global ./atharv3142m-developers-became-god-1.0.0.tgz', 'Copy commands')}
+<p>On macOS, use <code>shasum -a 256 &lt;file&gt;</code>. On Windows PowerShell, use <code>Get-FileHash &lt;file&gt; -Algorithm SHA256</code>. Compare the result with the value below.</p>
+<h2>Checksums (SHA-256)</h2>
+<ul><li><code>atharv3142m-developers-became-god-1.0.0.tgz</code>: <code>ca9a60cc547299713e21182d4971fb333e19bae1aaa12bbe6533b8d9558acf66</code></li><li><code>developers-became-god-claude-1.0.0.zip</code>: <code>9beb516e3be572b56013d42548948c0d72fc733533d75bcb58de33eed541b785</code></li><li><code>developers-became-god-openai-1.0.0.zip</code>: <code>809c642c70f060cd70e2c1d3b8337438fadffea5175e334671f1d03b4a89bd33</code></li></ul>
+<h2>Known limits</h2>
+<ul>
+<li><strong>Recommendations are experimental.</strong> On a held-out test set, the top suggestion was right for 29 of 60 requests that had a fitting skill (48%). It gave a suggestion for 2 of 30 requests that had no fitting skill. The 70% goal is not met.</li>
+<li><strong>No complete security scan is published.</strong> A missing scan is shown as missing, never as a pass. DBG does not tell you that a skill is safe. See <a href="${sitePath(base, 'security')}">Security</a>.</li>
+<li><strong>SkillSpector has no catalog results.</strong> No skill in the catalog has a published SkillSpector result: 0 of 450 distinct skills. It is optional and runs on Linux only.</li>
+<li><strong>Upgrades on macOS were not tested.</strong> Upgrades and rollbacks were tested on Linux and Windows.</li>
+<li><strong>A rare stale lock on macOS.</strong> If a crashed process's number has been reused, the lock has to be removed by hand. Those steps were not run on macOS. See <a href="${sitePath(base, 'docs/troubleshooting')}">Troubleshooting</a>.</li>
+<li><strong>Real-host skill execution was not tested.</strong> No skill was run from the final plugin files in a host. Host tests covered discovery and uninstall only, in Claude Code 2.1.358 and Codex 0.149.1 on Windows.</li>
+<li><strong>The busy message may suggest deleting a lock whose owner is still alive.</strong> Follow the recovery steps before you delete anything. Changing the message is planned after 1.0.0.</li>
+<li><strong>The Windows build of the <code>.tgz</code> differs from the official file in one file mode.</strong> Use the official file and check it against <code>SHA256SUMS</code>.</li>
+<li><strong>The Superpowers recipe is a draft written by an AI agent.</strong> No person has confirmed it.</li>
+<li><strong>Scope.</strong> Only public repositories on github.com work. There is no npm package, no hosted MCP server, no marketplace listing and no signer.</li>
+</ul>
+<h2>Upgrade from 1.0.0-rc.1</h2>
+<p>Install the 1.0.0 <code>.tgz</code>, run <code>dbg-skills verify</code>, and make new plans. A plan made by 1.0.0-rc.1 is refused by 1.0.0, so it must be made again. To roll back, run <code>dbg-skills revert</code> with 1.0.0, then install the rc.1 <code>.tgz</code> from the <a href="${REPO}/releases/tag/v1.0.0-rc.1" rel="noreferrer">v1.0.0-rc.1 release</a>.</p>
 <h2>Preview: 1.0.0-rc.1</h2>
 <p>The first preview. It installs skills for Claude Code and Codex, and runs a catalog and a read-only MCP server on your computer. Details are in ${doc('CHANGELOG.md', 'the changelog')}.</p>
 <h2>Unreleased, on main</h2>
