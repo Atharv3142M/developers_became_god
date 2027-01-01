@@ -35,6 +35,7 @@ Every `dbg.*` format the code writes is listed here, so that a change to the lis
 | `dbg.catalog-duplicates/v1` | The catalog build (`scripts/catalog-sources.ts`) | Maintainers reading the duplicate report | Can still change |
 | `dbg.catalog-security/v2` | The planned public security file (`src/catalog/security-v2.ts`) | The catalog website's security pages, after it accepts v2 | Planned. Described in [Security scanning](security-scanning.md#public-file-v2-planned). |
 | `dbg.catalog-security/v1` | The catalog security step (`src/catalog/security.ts`) | The catalog website's security pages | Can still change. A new version is planned, so its fields are not described here. |
+| `dbg.catalog-maintenance/v1` | The daily catalog plan (`scripts/catalog-maintenance.ts`) | The catalog maintenance workflow, which decides whether to push the branch | Can still change |
 | `dbg.change/v1` | The registry's change feed (`src/registry`) | The read API's `/v1/changes` path | Can still change |
 | `dbg.review/v1` | The registry's review records (`src/registry`) | The registry, and the reports built from it | Can still change |
 | `dbg.seed/v1` | The demo data (`src/registry`) | `npm run demo` only | Internal |
