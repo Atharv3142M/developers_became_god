@@ -135,3 +135,28 @@ jobs:
           test "$CLEAN" = success
           test "$EDITED" = failure
           node -e 'const p = JSON.parse(require("fs").readFileSync(process.env.PROOF, "utf8")); if (p.schemaVersion !== "dbg.proof/v1" || p.result !== "fail") process.exit(1)'
+
+  # The check to require on main. It runs on every pull request, and it passes
+  # only when every core job above succeeded. A failed, cancelled or skipped core
+  # job fails it too.
+  ci-gate:
+    name: ci-gate
+    if: ${{ always() }}
+    needs: [test, test-macos, release-check, audit, verify-action]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every core job succeeded
+        env:
+          TEST: ${{ needs.test.result }}
+          MACOS: ${{ needs['test-macos'].result }}
+          RELEASE: ${{ needs.release-check.result }}
+          AUDIT: ${{ needs.audit.result }}
+          VERIFY: ${{ needs['verify-action'].result }}
+        run: |
+          for name in TEST MACOS RELEASE AUDIT VERIFY; do
+            value=$(printenv "$name")
+            if [ "$value" != success ]; then echo "$name: $value (expected success)"; exit 1; fi
+          done
+          echo "Every core job succeeded."
