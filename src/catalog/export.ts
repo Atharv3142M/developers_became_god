@@ -1,6 +1,7 @@
 // Builds the public catalog snapshot from a registry. Everything comes from the
 // read model that the local catalog and the API use. Nothing is fetched here.
 
+import { publicSentence, publicTarget } from './public-text.ts';
 import { CatalogQuery } from '../registry/query.ts';
 import type { Observation, Registry } from '../registry/store.ts';
 import type { ChangeEvent } from '../registry/types.ts';
@@ -114,11 +115,11 @@ export function exportCatalog(registry: Registry, options: ExportOptions = {}): 
         status: detail.dependency.status,
         requires: detail.dependency.requiredSiblings.filter((item) => listedIds.has(item.id)).map((item) => ({ skill: clip(item.id, LIMITS.id), name: clip(item.name, LIMITS.name), reason: clip(item.reason, LIMITS.text) })),
         unresolved: detail.dependency.unresolved.map((item) => ({
-          target: clip(item.target, LIMITS.text),
-          explanation: clip(item.explanation, LIMITS.text),
+          target: publicTarget(item.target),
+          explanation: publicSentence(clip(item.explanation, LIMITS.text)),
           at: item.evidence[0] ? { path: clip(item.evidence[0].path, LIMITS.path), line: item.evidence[0].line } : null,
         })),
-        blockers: detail.dependency.blockers.map((item) => ({ code: item.code, message: clip(item.message, LIMITS.text) })),
+        blockers: detail.dependency.blockers.map((item) => ({ code: item.code, message: publicSentence(clip(item.message, LIMITS.text)) })),
         conflicts: sorted(scan.dependencies
           .filter((edge) => edge.relation === 'conflicts' && edge.basis === 'recipe' && edge.to !== null && (edge.from === hit.id || edge.to === hit.id))
           .map((edge) => (edge.from === hit.id ? edge.to as string : edge.from))
@@ -214,7 +215,7 @@ function attentionFor(detail: Detail, revision: CatalogRevision, known: { reject
   for (const name of known.unlisted) reasons.add(`It needs the skill "${name}", which this catalog leaves out.`);
   for (const item of detail.dependency.blockers) reasons.add(item.message);
   for (const item of detail.dependency.unresolved) reasons.add(item.explanation);
-  const list = [...new Set([...reasons].map((item) => clip(item, LIMITS.text)))];
+  const list = [...new Set([...reasons].map((item) => publicSentence(clip(item, LIMITS.text))))];
   return list.length <= LIMITS.attention ? list : [...list.slice(0, LIMITS.attention - 1), `There are ${list.length - LIMITS.attention + 1} more open points.`];
 }
 
