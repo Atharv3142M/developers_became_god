@@ -14316,43 +14316,43 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "clickhouse-js-node-rowbinary: Link target ../../CHANGELOG.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "clickhouse-js-node-rowbinary: Link target .claude/skills/skill-bench/SKILL.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "clickhouse-js-node-rowbinary: Link target evals/evals.json does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "clickhouse-js-node-rowbinary: Link target .claude/skills/skill-bench/SKILL.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "clickhouse-js-node-rowbinary: Link target .claude/skills/skill-bench/results/orders/ does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "clickhouse-js-node-rowbinary: Link target evals/evals.json does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "clickhouse-js-node-rowbinary: Link target .claude/skills/skill-bench/SKILL.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "clickhouse-js-node-rowbinary: Link target evals/evals.json does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "clickhouse-js-node-rowbinary: Link target .claude/skills/skill-bench/SKILL.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "clickhouse-js-node-rowbinary: Link target evals/evals.json does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -14564,10 +14564,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "clickhouse-js-node-rowbinary: Link target ../../CHANGELOG.md does not exist at this commit.",
-        "clickhouse-js-node-rowbinary: Link target .claude/skills/skill-bench/SKILL.md does not exist at this commit.",
-        "clickhouse-js-node-rowbinary: Link target evals/evals.json does not exist at this commit.",
-        "clickhouse-js-node-rowbinary: Link target .claude/skills/skill-bench/results/orders/ does not exist at this commit.",
+        "A point about this skill is not shown here. See the scan report for details.",
         "Mentions \"clickhouse-js-node-coding\" at skills/clickhouse-js-node-rowbinary/SKILL.md line 59. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required.",
         "Mentions \"clickhouse-js-node-troubleshooting\" at skills/clickhouse-js-node-rowbinary/SKILL.md line 104. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required."
       ],
@@ -38123,7 +38120,7 @@
         "unresolved": [
           {
             "target": "api-review",
-            "explanation": "Mentions \"api-review\" at .agents/agents/reidbaker-agent/skills/code-review/SKILL.md line 62. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required.",
+            "explanation": "A point about this skill is not shown here. See the scan report for details.",
             "at": {
               "path": ".agents/agents/reidbaker-agent/skills/code-review/SKILL.md",
               "line": 62
@@ -38131,7 +38128,7 @@
           },
           {
             "target": "code-documentation",
-            "explanation": "Mentions \"code-documentation\" at .agents/agents/reidbaker-agent/skills/code-review/SKILL.md line 63. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required.",
+            "explanation": "A point about this skill is not shown here. See the scan report for details.",
             "at": {
               "path": ".agents/agents/reidbaker-agent/skills/code-review/SKILL.md",
               "line": 63
@@ -38139,7 +38136,7 @@
           },
           {
             "target": "natural-writing",
-            "explanation": "Mentions \"natural-writing\" at .agents/agents/reidbaker-agent/skills/code-review/SKILL.md line 17. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required.",
+            "explanation": "A point about this skill is not shown here. See the scan report for details.",
             "at": {
               "path": ".agents/agents/reidbaker-agent/skills/code-review/SKILL.md",
               "line": 17
@@ -38247,9 +38244,7 @@
       ],
       "review": null,
       "attention": [
-        "Mentions \"api-review\" at .agents/agents/reidbaker-agent/skills/code-review/SKILL.md line 62. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required.",
-        "Mentions \"code-documentation\" at .agents/agents/reidbaker-agent/skills/code-review/SKILL.md line 63. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required.",
-        "Mentions \"natural-writing\" at .agents/agents/reidbaker-agent/skills/code-review/SKILL.md line 17. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -52906,15 +52901,15 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "k6-docs: Link target references/k6-team-members.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "k6-docs: Link target url does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "k6-docs: Link target ../k6-team-members.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -52961,9 +52956,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "k6-docs: Link target references/k6-team-members.md does not exist at this commit.",
-        "k6-docs: Link target url does not exist at this commit.",
-        "k6-docs: Link target ../k6-team-members.md does not exist at this commit."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -54185,15 +54178,15 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "loki: Link target references/configuration.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "loki: Link target references/logql.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "loki: Link target references/send-data.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -54230,9 +54223,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "loki: Link target references/configuration.md does not exist at this commit.",
-        "loki: Link target references/logql.md does not exist at this commit.",
-        "loki: Link target references/send-data.md does not exist at this commit."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -57541,15 +57532,15 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "skill-authoring: Link target references/sso.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "skill-authoring: Link target references/x.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "skill-authoring: Link target references/x.md#other-x-types does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -57586,9 +57577,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "skill-authoring: Link target references/sso.md does not exist at this commit.",
-        "skill-authoring: Link target references/x.md does not exist at this commit.",
-        "skill-authoring: Link target references/x.md#other-x-types does not exist at this commit.",
+        "A point about this skill is not shown here. See the scan report for details.",
         "Mentions \"cue-kind-definition\" at skills/grafana-core/skill-authoring/references/rubric.md line 64. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required.",
         "Mentions \"private-connectivity\" at skills/grafana-core/skill-authoring/references/rubric.md line 64. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required.",
         "Mentions \"alerting-irm\" at skills/grafana-core/skill-authoring/references/rubric.md line 60. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required.",
@@ -61141,11 +61130,11 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "huggingface-trackio: Link target docs/source/api_mcp_server.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "huggingface-trackio: Link target docs/source/cli_commands.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -61182,8 +61171,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "huggingface-trackio: Link target docs/source/api_mcp_server.md does not exist at this commit.",
-        "huggingface-trackio: Link target docs/source/cli_commands.md does not exist at this commit."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -61320,63 +61308,63 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "huggingface-vision-trainer: Link target ../model_doc/vit does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "huggingface-vision-trainer: Link target ../training#train-with-pytorch-trainer does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/main_classes/data_collator#transformers.DefaultDataCollator leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/main_classes/pipelines#transformers.pipeline leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/main_classes/trainer#transformers.Trainer leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/main_classes/trainer#transformers.Trainer.push_to_hub leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/main_classes/trainer#transformers.Trainer.train leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/main_classes/trainer#transformers.TrainingArguments leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/model_doc/auto#transformers.AutoModelForImageClassification leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.1.0/en/main_classes/trainer#transformers.Trainer leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.1.0/en/main_classes/trainer#transformers.Trainer.push_to_hub leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.1.0/en/main_classes/trainer#transformers.Trainer.train leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.1.0/en/main_classes/trainer#transformers.TrainingArguments leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.1.0/en/model_doc/auto#transformers.AutoImageProcessor leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "huggingface-vision-trainer: Link target /docs/transformers/v5.1.0/en/model_doc/auto#transformers.AutoModelForObjectDetection leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -61419,21 +61407,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "huggingface-vision-trainer: Link target ../model_doc/vit does not exist at this commit.",
-        "huggingface-vision-trainer: Link target ../training#train-with-pytorch-trainer does not exist at this commit.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/main_classes/data_collator#transformers.DefaultDataCollator leaves the repository.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/main_classes/pipelines#transformers.pipeline leaves the repository.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/main_classes/trainer#transformers.Trainer leaves the repository.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/main_classes/trainer#transformers.Trainer.push_to_hub leaves the repository.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/main_classes/trainer#transformers.Trainer.train leaves the repository.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/main_classes/trainer#transformers.TrainingArguments leaves the repository.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.2.0/en/model_doc/auto#transformers.AutoModelForImageClassification leaves the repository.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.1.0/en/main_classes/trainer#transformers.Trainer leaves the repository.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.1.0/en/main_classes/trainer#transformers.Trainer.push_to_hub leaves the repository.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.1.0/en/main_classes/trainer#transformers.Trainer.train leaves the repository.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.1.0/en/main_classes/trainer#transformers.TrainingArguments leaves the repository.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.1.0/en/model_doc/auto#transformers.AutoImageProcessor leaves the repository.",
-        "huggingface-vision-trainer: Link target /docs/transformers/v5.1.0/en/model_doc/auto#transformers.AutoModelForObjectDetection leaves the repository.",
+        "A point about this skill is not shown here. See the scan report for details.",
         "Mentions \"trl-training\" at skills/huggingface-vision-trainer/SKILL.md line 25. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required."
       ],
       "versions": [
@@ -67923,7 +67897,7 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "setup-ts-deep-modules: Link target ./src/packages/README.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -67962,7 +67936,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "setup-ts-deep-modules: Link target ./src/packages/README.md does not exist at this commit.",
+        "A point about this skill is not shown here. See the scan report for details.",
         "Mentions \"codebase-design\" at skills/in-progress/setup-ts-deep-modules/SKILL.md line 11. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required."
       ],
       "versions": [
@@ -70279,7 +70253,7 @@
         "unresolved": [
           {
             "target": "playwright-cli",
-            "explanation": "Mentions \"playwright-cli\" at .claude/skills/dev/SKILL.md line 3. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required.",
+            "explanation": "A point about this skill is not shown here. See the scan report for details.",
             "at": {
               "path": ".claude/skills/dev/SKILL.md",
               "line": 3
@@ -70384,7 +70358,7 @@
       ],
       "review": null,
       "attention": [
-        "Mentions \"playwright-cli\" at .claude/skills/dev/SKILL.md line 3. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -70502,7 +70476,7 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "playwright-cli: Link target ./settings-after.png does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -70539,7 +70513,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "playwright-cli: Link target ./settings-after.png does not exist at this commit."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -71830,27 +71804,27 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-slow-query-logs.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-slow-query-logs.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -71890,8 +71864,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit.",
-        "mongodb-schema-design: Link target references/source-slow-query-logs.md does not exist at this commit."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -73624,27 +73597,27 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-slow-query-logs.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-slow-query-logs.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -73684,8 +73657,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit.",
-        "mongodb-schema-design: Link target references/source-slow-query-logs.md does not exist at this commit."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -75656,27 +75628,27 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-slow-query-logs.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "mongodb-schema-design: Link target references/source-slow-query-logs.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -75715,8 +75687,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "mongodb-schema-design: Link target references/source-query-stats.md does not exist at this commit.",
-        "mongodb-schema-design: Link target references/source-slow-query-logs.md does not exist at this commit."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -88498,11 +88469,11 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "obsidian-markdown: Link target Note%20Name.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "obsidian-markdown: Link target url does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -88540,8 +88511,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "obsidian-markdown: Link target Note%20Name.md does not exist at this commit.",
-        "obsidian-markdown: Link target url does not exist at this commit.",
+        "A point about this skill is not shown here. See the scan report for details.",
         "Mentions \"obsidian-cli\" at plugins/obsidian/skills/obsidian-markdown/SKILL.md line 23. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required."
       ],
       "versions": [
@@ -91117,15 +91087,15 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "cloudflare-deploy: Link target ../websockets/README.md does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "cloudflare-deploy: Link target ../access/ does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "cloudflare-deploy: Link target ../warp/ does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -91162,9 +91132,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "cloudflare-deploy: Link target ../websockets/README.md does not exist at this commit.",
-        "cloudflare-deploy: Link target ../access/ does not exist at this commit.",
-        "cloudflare-deploy: Link target ../warp/ does not exist at this commit.",
+        "A point about this skill is not shown here. See the scan report for details.",
         "Mentions \"playwright\" at skills/.curated/cloudflare-deploy/references/browser-rendering/configuration.md line 9. The target exists at this commit. The scanner saw this mention, but no reviewed recipe says whether it is required."
       ],
       "versions": [
@@ -97564,19 +97532,19 @@
         "blockers": [
           {
             "code": "reference-outside-repository",
-            "message": "openai-docs: Link target /api/docs/guides/citation-formatting leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "openai-docs: Link target /api/docs/guides/frontend-prompt leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "openai-docs: Link target /api/docs/guides/latest-model leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "openai-docs: Link target /api/docs/guides/prompt-guidance?model=gpt-5.5 leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -97618,10 +97586,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "openai-docs: Link target /api/docs/guides/citation-formatting leaves the repository.",
-        "openai-docs: Link target /api/docs/guides/frontend-prompt leaves the repository.",
-        "openai-docs: Link target /api/docs/guides/latest-model leaves the repository.",
-        "openai-docs: Link target /api/docs/guides/prompt-guidance?model=gpt-5.5 leaves the repository."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -97735,19 +97700,19 @@
         "blockers": [
           {
             "code": "reference-outside-repository",
-            "message": "openai-docs: Link target /api/docs/guides/citation-formatting leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "openai-docs: Link target /api/docs/guides/frontend-prompt leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "openai-docs: Link target /api/docs/guides/latest-model leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "reference-outside-repository",
-            "message": "openai-docs: Link target /api/docs/guides/prompt-guidance?model=gpt-5.5 leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -97789,10 +97754,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "openai-docs: Link target /api/docs/guides/citation-formatting leaves the repository.",
-        "openai-docs: Link target /api/docs/guides/frontend-prompt leaves the repository.",
-        "openai-docs: Link target /api/docs/guides/latest-model leaves the repository.",
-        "openai-docs: Link target /api/docs/guides/prompt-guidance?model=gpt-5.5 leaves the repository."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -99988,7 +99950,7 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "onboarding-lead: Link target url does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -100025,7 +99987,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "onboarding-lead: Link target url does not exist at this commit."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -100193,15 +100155,15 @@
         "blockers": [
           {
             "code": "dangling-reference",
-            "message": "posthog-customer-deep-dive: Link target link does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "posthog-customer-deep-dive: Link target docs-url does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           },
           {
             "code": "dangling-reference",
-            "message": "posthog-customer-deep-dive: Link target url does not exist at this commit."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -100244,9 +100206,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "posthog-customer-deep-dive: Link target link does not exist at this commit.",
-        "posthog-customer-deep-dive: Link target docs-url does not exist at this commit.",
-        "posthog-customer-deep-dive: Link target url does not exist at this commit."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -105323,7 +105283,7 @@
         "blockers": [
           {
             "code": "reference-outside-repository",
-            "message": "redis-docs-mcp: Link target /content/commands/del.md leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -105362,7 +105322,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "redis-docs-mcp: Link target /content/commands/del.md leaves the repository."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {
@@ -107716,7 +107676,7 @@
         "blockers": [
           {
             "code": "reference-outside-repository",
-            "message": "redis-docs-mcp: Link target /content/commands/del.md leaves the repository."
+            "message": "A point about this skill is not shown here. See the scan report for details."
           }
         ],
         "conflicts": [],
@@ -107755,7 +107715,7 @@
       "security": [],
       "review": null,
       "attention": [
-        "redis-docs-mcp: Link target /content/commands/del.md leaves the repository."
+        "A point about this skill is not shown here. See the scan report for details."
       ],
       "versions": [
         {

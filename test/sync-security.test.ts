@@ -6,27 +6,58 @@ import { applySecurityFile, SECURITY_FILE_SCHEMA } from '../scripts/sync-securit
 
 // A made-up catalog and made-up security files. The real files are tested at the end.
 const fixture = await readFile(fileURLToPath(new URL('./fixtures/site/catalog.json', import.meta.url)), 'utf8');
-const catalog = JSON.parse(fixture) as { skills: Array<{ slug: string; digest: string | null; closureDigest: string | null }> };
+const catalog = JSON.parse(fixture) as {
+  skills: Array<{ slug: string; digest: string | null; closureDigest: string | null }>;
+};
 const [first, second] = catalog.skills;
 
 const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0, unknown: 0 };
-const report = (provider: string, state = 'complete') => ({ provider, providerVersion: '1', state, decision: 'no-blocking-findings', reasons: [], counts, findings: [], suppressed: 0, files: { analyzed: 1, total: 1 }, advisories: 'checked', analyzedAt: '2026-12-31T00:00:00Z', expiresAt: null });
+const report = (provider: string, state = 'complete') => ({
+  provider,
+  providerVersion: '1',
+  state,
+  decision: 'no-blocking-findings',
+  reasons: [],
+  counts,
+  findings: [],
+  suppressed: 0,
+  files: { analyzed: 1, total: 1 },
+  advisories: 'checked',
+  analyzedAt: '2026-12-31T00:00:00Z',
+  expiresAt: null,
+});
 
-const entry = (listing: { digest: string | null; closureDigest: string | null }, security: unknown[]) => ({ digest: listing.digest, closureDigest: listing.closureDigest, security });
+const entry = (listing: { digest: string | null; closureDigest: string | null }, security: unknown[]) => ({
+  digest: listing.digest,
+  closureDigest: listing.closureDigest,
+  security,
+});
 
 // The coverage a file must state for these entries, counted the way the file counts it.
 function coverage(entries: Array<{ security: Array<{ provider: string; state: string }> }>) {
   const n = catalog.skills.length;
-  const state = (provider: string, s: string) => entries.filter((e) => e.security.some((r) => r.provider === provider && r.state === s)).length;
+  const state = (provider: string, s: string) =>
+    entries.filter((e) => e.security.some((r) => r.provider === provider && r.state === s)).length;
   const providers = ['dbg-static', 'skillspector'];
   const byProvider: Record<string, Record<string, { listings: number }>> = {};
   for (const provider of providers) {
     byProvider[provider] = {};
     const fin = (s: string) => state(provider, s);
     const notRun = n - entries.filter((e) => e.security.some((r) => r.provider === provider)).length;
-    byProvider[provider] = { complete: { listings: fin('complete') }, partial: { listings: fin('partial') }, failed: { listings: fin('failed') }, unavailable: { listings: fin('unavailable') }, 'not-run': { listings: notRun } };
+    byProvider[provider] = {
+      complete: { listings: fin('complete') },
+      partial: { listings: fin('partial') },
+      failed: { listings: fin('failed') },
+      unavailable: { listings: fin('unavailable') },
+      'not-run': { listings: notRun },
+    };
   }
-  return { listings: n, securityComplete: { listings: state('skillspector', 'complete') }, builtinComplete: { listings: state('dbg-static', 'complete') }, byProvider };
+  return {
+    listings: n,
+    securityComplete: { listings: state('skillspector', 'complete') },
+    builtinComplete: { listings: state('dbg-static', 'complete') },
+    byProvider,
+  };
 }
 
 function file(entries: unknown[], overrides: Record<string, unknown> = {}) {
@@ -53,7 +84,10 @@ test('a listing with only built-in checks is counted as built-in complete, not S
 test('refuses a file whose stated counts do not match its entries', () => {
   const tampered = { ...JSON.parse(file([entry(first, [report('dbg-static')])])) };
   tampered.coverage.builtinComplete.listings = 5;
-  assert.throws(() => applySecurityFile(fixture, JSON.stringify(tampered)), /do not match its entries[\s\S]*builtinComplete/);
+  assert.throws(
+    () => applySecurityFile(fixture, JSON.stringify(tampered)),
+    /do not match its entries[\s\S]*builtinComplete/,
+  );
 });
 
 test('refuses an entry that matches no listing, so a file made for another catalog fails', () => {
@@ -99,16 +133,24 @@ test('the built Security page states add up to every listing, and match the clas
   const duplicates = await readFile(`${root}site/duplicates.json`, 'utf8');
   const built = await buildSite({ catalog: siteText, duplicates, notices: 'Notices', base: '/b/' });
   const page = new TextDecoder().decode(built.files.get('security/index.html'));
-  const rows = [...page.matchAll(/scan=([a-z-]+)">([^<]+)<\/a><\/td><td>(\d+)<\/td>/g)].map((m) => ({ key: m[1], label: m[2], listings: Number(m[3]) }));
+  const rows = [...page.matchAll(/scan=([a-z-]+)">([^<]+)<\/a><\/td><td>(\d+)<\/td>/g)].map((m) => ({
+    key: m[1],
+    label: m[2],
+    listings: Number(m[3]),
+  }));
   assert.ok(rows.length > 0, 'the Security page has scan-state rows');
   const snapshot = readCatalog(siteText);
   const expected = new Map<string, number>();
-  for (const skill of snapshot.skills) expected.set(scanKey(skill, snapshot), (expected.get(scanKey(skill, snapshot)) ?? 0) + 1);
+  for (const skill of snapshot.skills)
+    expected.set(scanKey(skill, snapshot), (expected.get(scanKey(skill, snapshot)) ?? 0) + 1);
   for (const row of rows) {
     assert.equal(row.label, SCAN[row.key as keyof typeof SCAN].label, `${row.key} is labelled from the shared table`);
     assert.equal(row.listings, expected.get(row.key) ?? 0, `${row.key} count on the page matches the classifier`);
   }
-  assert.equal(rows.reduce((sum, row) => sum + row.listings, 0), snapshot.skills.length);
+  assert.equal(
+    rows.reduce((sum, row) => sum + row.listings, 0),
+    snapshot.skills.length,
+  );
 });
 
 test('refuses an unknown provider, and an unknown field in a report', () => {
@@ -122,7 +164,10 @@ test('refuses a complete report with no analysis date or no counts', () => {
   const noDate = { ...report('skillspector'), analyzedAt: null };
   assert.throws(() => applySecurityFile(fixture, file([entry(first, [noDate])])), /no analysis date or counts/);
   const { counts: _counts, ...noCounts } = report('skillspector');
-  assert.throws(() => applySecurityFile(fixture, file([entry(first, [noCounts])])), /no counts|unknown|not an object|missing/);
+  assert.throws(
+    () => applySecurityFile(fixture, file([entry(first, [noCounts])])),
+    /no counts|unknown|not an object|missing/,
+  );
 });
 
 test('refuses text that is too long', () => {
@@ -130,30 +175,60 @@ test('refuses text that is too long', () => {
   assert.throws(() => applySecurityFile(fixture, file([entry(first, [long])])), /at most 300 characters/);
 });
 
-const finding = (overrides: Record<string, unknown>) => ({ rule: 'TR2', category: null, severity: 'high', path: 'SKILL.md', line: 3, message: 'Rule TR2 matched. The matched text is not published.', ...overrides });
+const finding = (overrides: Record<string, unknown>) => ({
+  rule: 'TR2',
+  category: null,
+  severity: 'high',
+  path: 'SKILL.md',
+  line: 3,
+  message: 'Rule TR2 matched. The matched text is not published.',
+  ...overrides,
+});
 const withFinding = (item: Record<string, unknown>) => entry(first, [{ ...report('skillspector'), findings: [item] }]);
 
 test('a finding with DBG fixed text for a published rule is kept, and its upstream text is not', () => {
-  const result = applySecurityFile(fixture, file([withFinding(finding({ message: 'Rule TR2 matched. The matched text is not published.' }))]));
+  const result = applySecurityFile(
+    fixture,
+    file([withFinding(finding({ message: 'Rule TR2 matched. The matched text is not published.' }))]),
+  );
   assert.match(result.catalogText, /"rule": "TR2"/);
   assert.doesNotMatch(result.catalogText, /Shadow Command Trigger/);
 });
 
 test('refuses a finding whose message is not DBG fixed text for its rule', () => {
-  assert.throws(() => applySecurityFile(fixture, file([withFinding(finding({ message: "Shadow Command Trigger: description clause 'x'" }))])), /not DBG's fixed text/);
+  assert.throws(
+    () =>
+      applySecurityFile(
+        fixture,
+        file([withFinding(finding({ message: "Shadow Command Trigger: description clause 'x'" }))]),
+      ),
+    /not DBG's fixed text/,
+  );
 });
 
 test('refuses a finding whose rule is not published for its provider', () => {
-  assert.throws(() => applySecurityFile(fixture, file([withFinding(finding({ rule: 'not a rule!' }))])), /not a published rule/);
+  assert.throws(
+    () => applySecurityFile(fixture, file([withFinding(finding({ rule: 'not a rule!' }))])),
+    /not a published rule/,
+  );
 });
 
 test('refuses a finding whose category is not published', () => {
-  assert.throws(() => applySecurityFile(fixture, file([withFinding(finding({ category: 'Made Up Category' }))])), /not a published category/);
+  assert.throws(
+    () => applySecurityFile(fixture, file([withFinding(finding({ category: 'Made Up Category' }))])),
+    /not a published category/,
+  );
 });
 
 test('refuses a finding whose path is long, traversing or odd', () => {
-  assert.throws(() => applySecurityFile(fixture, file([withFinding(finding({ path: '../../etc/passwd' }))])), /short, plain relative path/);
-  assert.throws(() => applySecurityFile(fixture, file([withFinding(finding({ path: `${'a/'.repeat(120)}x.md` }))])), /short, plain relative path/);
+  assert.throws(
+    () => applySecurityFile(fixture, file([withFinding(finding({ path: '../../etc/passwd' }))])),
+    /short, plain relative path/,
+  );
+  assert.throws(
+    () => applySecurityFile(fixture, file([withFinding(finding({ path: `${'a/'.repeat(120)}x.md` }))])),
+    /short, plain relative path/,
+  );
 });
 
 test('refuses a reason that DBG did not write', () => {

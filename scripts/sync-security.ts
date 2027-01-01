@@ -28,7 +28,20 @@ const DECISIONS = ['blocked', 'needs-review', 'no-blocking-findings'];
 const ADVISORIES = ['checked', 'not-checked', 'partial'];
 const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info', 'unknown'];
 /** The only report keys the site copies. Anything else in a report refuses the whole file. */
-const REPORT_KEYS = ['provider', 'providerVersion', 'state', 'decision', 'reasons', 'counts', 'findings', 'suppressed', 'files', 'advisories', 'analyzedAt', 'expiresAt'];
+const REPORT_KEYS = [
+  'provider',
+  'providerVersion',
+  'state',
+  'decision',
+  'reasons',
+  'counts',
+  'findings',
+  'suppressed',
+  'files',
+  'advisories',
+  'analyzedAt',
+  'expiresAt',
+];
 const FINDING_KEYS = ['rule', 'category', 'severity', 'path', 'line', 'message'];
 const MAX_TEXT = 300;
 const MAX_LIST = 500;
@@ -58,20 +71,25 @@ interface Entry {
 type Dict = Record<string, unknown>;
 const isDict = (value: unknown): value is Dict => typeof value === 'object' && value !== null && !Array.isArray(value);
 const text = (value: unknown, what: string, max = MAX_TEXT): string => {
-  if (typeof value !== 'string' || value.length > max) throw new Error(`${what} must be text of at most ${max} characters. Refusing the file.`);
+  if (typeof value !== 'string' || value.length > max)
+    throw new Error(`${what} must be text of at most ${max} characters. Refusing the file.`);
   return value;
 };
 const textOrNull = (value: unknown, what: string, max = MAX_TEXT) => (value === null ? null : text(value, what, max));
 const count = (value: unknown, what: string) => {
-  if (!Number.isSafeInteger(value) || (value as number) < 0) throw new Error(`${what} must be a whole number. Refusing the file.`);
+  if (!Number.isSafeInteger(value) || (value as number) < 0)
+    throw new Error(`${what} must be a whole number. Refusing the file.`);
   return value as number;
 };
 const oneOf = (value: unknown, allowed: string[], what: string) => {
-  if (typeof value !== 'string' || !allowed.includes(value)) throw new Error(`${what} is not one of the known values. Refusing the file.`);
+  if (typeof value !== 'string' || !allowed.includes(value))
+    throw new Error(`${what} is not one of the known values. Refusing the file.`);
   return value;
 };
 const onlyKeys = (value: Dict, allowed: string[], what: string) => {
-  for (const key of Object.keys(value)) if (!allowed.includes(key)) throw new Error(`${what} has an unknown field "${key.slice(0, 40)}". Refusing the file.`);
+  for (const key of Object.keys(value))
+    if (!allowed.includes(key))
+      throw new Error(`${what} has an unknown field "${key.slice(0, 40)}". Refusing the file.`);
 };
 
 /**
@@ -85,34 +103,49 @@ export function normalizeReport(raw: unknown): Record<string, unknown> {
   const state = oneOf(raw.state, REPORT_STATES, 'A report state');
   const decision = oneOf(raw.decision, DECISIONS, 'A report decision');
   const advisories = oneOf(raw.advisories, ADVISORIES, 'A report advisories');
-  if (!Array.isArray(raw.reasons) || raw.reasons.length > 20) throw new Error('A report reasons list is missing or too long. Refusing the file.');
+  if (!Array.isArray(raw.reasons) || raw.reasons.length > 20)
+    throw new Error('A report reasons list is missing or too long. Refusing the file.');
   // Every reason must be one DBG wrote itself. Anything else refuses the file.
   const reasons = raw.reasons.map((reason) => {
     const value = text(reason, 'A report reason');
-    if (!isFixedReason(value)) throw new Error('A report reason is not one of the fixed DBG reasons. Refusing the file.');
+    if (!isFixedReason(value))
+      throw new Error('A report reason is not one of the fixed DBG reasons. Refusing the file.');
     return value;
   });
   if (!isDict(raw.counts)) throw new Error('A report has no counts. Refusing the file.');
   onlyKeys(raw.counts, SEVERITIES, 'A report count');
-  const counts = Object.fromEntries(SEVERITIES.map((severity) => [severity, count(raw.counts && (raw.counts as Dict)[severity], `A ${severity} count`)]));
+  const counts = Object.fromEntries(
+    SEVERITIES.map((severity) => [
+      severity,
+      count(raw.counts && (raw.counts as Dict)[severity], `A ${severity} count`),
+    ]),
+  );
   if (!isDict(raw.files)) throw new Error('A report has no file totals. Refusing the file.');
   onlyKeys(raw.files, ['analyzed', 'total'], 'A report file total');
-  const files = { analyzed: raw.files.analyzed === null ? null : count(raw.files.analyzed, 'Analyzed files'), total: count(raw.files.total, 'Total files') };
-  if (!Array.isArray(raw.findings) || raw.findings.length > MAX_LIST) throw new Error('A report findings list is missing or too long. Refusing the file.');
+  const files = {
+    analyzed: raw.files.analyzed === null ? null : count(raw.files.analyzed, 'Analyzed files'),
+    total: count(raw.files.total, 'Total files'),
+  };
+  if (!Array.isArray(raw.findings) || raw.findings.length > MAX_LIST)
+    throw new Error('A report findings list is missing or too long. Refusing the file.');
   const findings = raw.findings.map((finding) => {
     if (!isDict(finding)) throw new Error('A finding is not an object. Refusing the file.');
     onlyKeys(finding, FINDING_KEYS, 'A finding');
     const rule = text(finding.rule, 'A finding rule', 120);
     // The rule must be a name DBG publishes for this provider. The message must be DBG's own fixed text for that rule.
     const publishedRule = publicRule(provider, rule);
-    if (publishedRule === null) throw new Error(`A finding rule is not a published rule for ${provider}. Refusing the file.`);
-    if (!isFixedMessage(provider, rule, text(finding.message, 'A finding message'))) throw new Error("A finding message is not DBG's fixed text for its rule. Refusing the file.");
+    if (publishedRule === null)
+      throw new Error(`A finding rule is not a published rule for ${provider}. Refusing the file.`);
+    if (!isFixedMessage(provider, rule, text(finding.message, 'A finding message')))
+      throw new Error("A finding message is not DBG's fixed text for its rule. Refusing the file.");
     const rawCategory = textOrNull(finding.category, 'A finding category', 80);
     const category = publicCategory(rawCategory);
-    if (rawCategory !== null && category === null) throw new Error('A finding category is not a published category. Refusing the file.');
+    if (rawCategory !== null && category === null)
+      throw new Error('A finding category is not a published category. Refusing the file.');
     const rawPath = textOrNull(finding.path, 'A finding path');
     const path = publicPath(rawPath);
-    if (rawPath !== null && path === null) throw new Error('A finding path is not a short, plain relative path. Refusing the file.');
+    if (rawPath !== null && path === null)
+      throw new Error('A finding path is not a short, plain relative path. Refusing the file.');
     return {
       rule: publishedRule,
       category,
@@ -122,8 +155,10 @@ export function normalizeReport(raw: unknown): Record<string, unknown> {
       message: finding.message,
     };
   });
-  const analyzedAt = raw.analyzedAt === undefined || raw.analyzedAt === null ? null : text(raw.analyzedAt, 'analyzedAt', 40);
-  if (state === 'complete' && (analyzedAt === null || raw.counts === undefined)) throw new Error(`A complete ${provider} report has no analysis date or counts. Refusing the file.`);
+  const analyzedAt =
+    raw.analyzedAt === undefined || raw.analyzedAt === null ? null : text(raw.analyzedAt, 'analyzedAt', 40);
+  if (state === 'complete' && (analyzedAt === null || raw.counts === undefined))
+    throw new Error(`A complete ${provider} report has no analysis date or counts. Refusing the file.`);
   return {
     provider,
     providerVersion: textOrNull(raw.providerVersion ?? null, 'providerVersion', 80),
@@ -149,7 +184,8 @@ export function normalizeReport(raw: unknown): Record<string, unknown> {
  */
 export function applySecurityFile(catalogText: string, fileText: string): SyncResult {
   const file = parse(fileText, 'The security file');
-  if (file.schemaVersion !== SECURITY_FILE_SCHEMA) throw new Error(`The security file must use ${SECURITY_FILE_SCHEMA}, not ${String(file.schemaVersion)}.`);
+  if (file.schemaVersion !== SECURITY_FILE_SCHEMA)
+    throw new Error(`The security file must use ${SECURITY_FILE_SCHEMA}, not ${String(file.schemaVersion)}.`);
   if (!Array.isArray(file.entries)) throw new Error('The security file has no entries list.');
   if (!file.coverage || typeof file.coverage !== 'object') throw new Error('The security file has no coverage.');
 
@@ -167,14 +203,18 @@ export function applySecurityFile(catalogText: string, fileText: string): SyncRe
   const evidence = new Map<Listing, Entry>();
   const seen = new Set<string>();
   for (const raw of file.entries as Entry[]) {
-    if (typeof raw.digest !== 'string' || typeof raw.closureDigest !== 'string') throw new Error('An entry has no digest pair, so it cannot be matched to a listing. Refusing the file.');
+    if (typeof raw.digest !== 'string' || typeof raw.closureDigest !== 'string')
+      throw new Error('An entry has no digest pair, so it cannot be matched to a listing. Refusing the file.');
     if (!Array.isArray(raw.security)) throw new Error('An entry has no security list. Refusing the file.');
     const security = raw.security.map(normalizeReport) as Entry['security'];
     const key = `${raw.digest}|${raw.closureDigest}`;
     if (seen.has(key)) throw new Error('Two entries have the same digest pair. Refusing the file.');
     seen.add(key);
     const matched = byDigest.get(key);
-    if (!matched) throw new Error('An entry matches no listing in this catalog, so the file was made for another catalog. Refusing it.');
+    if (!matched)
+      throw new Error(
+        'An entry matches no listing in this catalog, so the file was made for another catalog. Refusing it.',
+      );
     for (const listing of matched) evidence.set(listing, { ...raw, security });
   }
 
@@ -189,10 +229,15 @@ export function applySecurityFile(catalogText: string, fileText: string): SyncRe
   check('builtinComplete.listings', expected.builtinComplete, stated.builtinComplete?.listings);
   for (const provider of PROVIDERS) {
     for (const state of STATES) {
-      check(`byProvider.${provider}.${state}.listings`, expected.byProvider[provider][state], stated.byProvider?.[provider]?.[state]?.listings);
+      check(
+        `byProvider.${provider}.${state}.listings`,
+        expected.byProvider[provider][state],
+        stated.byProvider?.[provider]?.[state]?.listings,
+      );
     }
   }
-  if (mismatches.length > 0) throw new Error(`The security file's counts do not match its entries. Refusing it:\n  ${mismatches.join('\n  ')}`);
+  if (mismatches.length > 0)
+    throw new Error(`The security file's counts do not match its entries. Refusing it:\n  ${mismatches.join('\n  ')}`);
 
   for (const listing of listings) listing.security = evidence.get(listing)?.security ?? [];
   const counts = catalog.counts as Record<string, number> | undefined;
@@ -206,13 +251,16 @@ export function applySecurityFile(catalogText: string, fileText: string): SyncRe
 
 /** The counts the file must state, computed from its entries. A listing without an entry is not-run for each provider. */
 function coverageOf(listings: Listing[], evidence: Map<Listing, Entry>) {
-  const byProvider = Object.fromEntries(PROVIDERS.map((provider) => [provider, Object.fromEntries(STATES.map((state) => [state, 0]))])) as Record<string, Record<string, number>>;
+  const byProvider = Object.fromEntries(
+    PROVIDERS.map((provider) => [provider, Object.fromEntries(STATES.map((state) => [state, 0]))]),
+  ) as Record<string, Record<string, number>>;
   for (const listing of listings) {
     const reports = evidence.get(listing)?.security ?? [];
     for (const provider of PROVIDERS) {
       const report = reports.find((item) => item.provider === provider);
       const state = report ? report.state : 'not-run';
-      if (!(state in byProvider[provider])) throw new Error(`A ${provider} report has an unknown state: ${String(state)}.`);
+      if (!(state in byProvider[provider]))
+        throw new Error(`A ${provider} report has an unknown state: ${String(state)}.`);
       byProvider[provider][state] += 1;
     }
   }
@@ -237,7 +285,10 @@ export function securityFileAt(commit: string): string {
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error('--from must be a full 40-character commit SHA.');
   execFileSync('git', ['cat-file', '-e', `${commit}^{commit}`], { stdio: 'ignore' });
   execFileSync('git', ['merge-base', '--is-ancestor', commit, 'origin/main'], { stdio: 'ignore' });
-  return execFileSync('git', ['show', `${commit}:catalog/security.json`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync('git', ['show', `${commit}:catalog/security.json`], {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
 }
 
 async function main(): Promise<void> {
