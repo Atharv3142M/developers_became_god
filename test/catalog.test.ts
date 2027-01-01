@@ -335,9 +335,8 @@ test('a security report counts only for the same digest and closure', async () =
 
   const failed = report(alpha, { state: 'failed', reasons: [{ code: 'x', message: 'It stopped.' }], policy: { version: 1, decision: 'needs-review', reasons: [] }, time: { startedAt: CHECKED, finishedAt: '2026-12-30T07:00:00Z', expiresAt: null } });
   const latest = shown(failed, report(alpha));
-  assert.equal(latest.counts.builtinComplete, 0, 'a later failure replaces an earlier complete report');
-  assert.equal(latest.counts.securityComplete, 0);
-  assert.equal(bySlug(latest, alpha.slug).security[0].state, 'failed');
+  assert.equal(latest.counts.builtinComplete, 1, 'a later failure that agrees does not replace the complete report; it asks for a rescan');
+  assert.equal(bySlug(latest, alpha.slug).security[0].state, 'complete');
 });
 
 test('findings are shown without excerpts, and a blocking one needs attention', async () => {

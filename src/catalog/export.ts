@@ -92,7 +92,7 @@ export function exportCatalog(registry: Registry, options: ExportOptions = {}): 
     const alias = aliases.get(hit.source.id) as string;
     const module = scan.modules.find((item) => item.id === hit.id) as ModuleRecord;
     const recipe = scan.recipe && scan.dependencies.some((edge) => edge.from === hit.id && edge.basis === 'recipe') ? scan.recipe : null;
-    const security = securityFor(detail, reports.get(hit.id) ?? []);
+    const security = securityFor(detail, reports.get(hit.id) ?? [], options.asOf ?? 0);
     const review = detail.review && { decision: detail.review.decision, reviewedBy: clip(detail.review.reviewedBy, LIMITS.name) || 'not named', notes: clip(String(detail.review.notes ?? ''), LIMITS.text) };
     return {
       id: clip(hit.id, LIMITS.id),

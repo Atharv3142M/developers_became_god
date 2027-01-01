@@ -320,7 +320,7 @@ async function main(): Promise<number> {
       const listed = (snapshot?.skills ?? []) as Array<{ digest: string | null; closureDigest: string | null }>;
       const allowed = new Set(listed.map((item) => key(item.digest, item.closureDigest)));
       const inSnapshot = snapshot === null ? reports : reports.filter((report) => allowed.has(key(report.subject.skillDigest, report.subject.closureDigest)));
-      const file = publicSecurityFile(inSnapshot);
+      const file = publicSecurityFile(inSnapshot, Date.now());
       const coverage = coverageOf(snapshot?.skills ?? [], file.entries, reports.length - inSnapshot.length, unfinished, notScanned);
       // The raw lists let a later merge of shards rebuild the coverage without rescanning.
       await writeFile(resolve(values.public), `${JSON.stringify({ ...file, coverage, records: { unfinished, notScanned } }, null, 2)}\n`, 'utf8');

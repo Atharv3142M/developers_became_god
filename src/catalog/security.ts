@@ -50,13 +50,66 @@ export function groupBySkill(reports: readonly SecurityReport[]): SecurityBySkil
   return groups;
 }
 
-/** The newest matching report of each provider. */
-export function securityFor(skill: Pick<CatalogSkill, 'digest' | 'closureDigest'>, reports: readonly SecurityReport[]): CatalogSecurity[] {
+/** What the choice of a report found, beyond the report itself. */
+export interface ReportChoice {
+  report: SecurityReport;
+  /** True when a newer, weaker report disagrees with this one, so the skill needs a new scan. */
+  needsRescan: boolean;
+  /** True when the only complete report has expired. It is not treated as complete. */
+  outOfDate: boolean;
+}
+
+const finishedOrder = (a: SecurityReport, b: SecurityReport) => Date.parse(a.time.finishedAt) - Date.parse(b.time.finishedAt) || compareStrings(a.id, b.id);
+const isExpired = (report: SecurityReport, now: number) => report.time.expiresAt !== null && Date.parse(report.time.expiresAt) <= now;
+const findingKeys = (report: SecurityReport) => new Set(report.findings.map((item) => JSON.stringify([item.rule, item.severity, item.path, item.line])));
+
+/**
+ * Chooses one report of one provider for one skill version, by identity and a fixed order.
+ * 1. The newest complete report that has not expired is the choice.
+ * 2. A newer partial or failed report that has a blocking decision, or a finding the choice
+ *    lacks, is not dropped: the stricter one is used and a rescan is needed, because the two
+ *    should have agreed.
+ * 3. When no complete report is fresh, an expired complete report is kept as out of date.
+ * 4. Otherwise the newest report of any state is used.
+ * Ties are broken by finish time, then by id. Nothing depends on file order, except through `now`.
+ */
+export function chooseReport(candidates: readonly SecurityReport[], now: number): ReportChoice | null {
+  if (candidates.length === 0) return null;
+  const ordered = [...candidates].sort(finishedOrder);
+  const fresh = ordered.filter((item) => item.state === 'complete' && !isExpired(item, now));
+  if (fresh.length > 0) {
+    const best = fresh[fresh.length - 1];
+    const known = findingKeys(best);
+    const weaker = ordered.filter((item) => item.state !== 'complete' && finishedOrder(item, best) > 0);
+    // A newer weaker report always asks for a rescan. It replaces the choice only when it disagrees.
+    const disagrees = (item: SecurityReport) => item.policy.decision === 'blocked' || [...findingKeys(item)].some((key) => !known.has(key));
+    const stricter = weaker.filter(disagrees);
+    if (stricter.length > 0) return { report: stricter[stricter.length - 1], needsRescan: true, outOfDate: false };
+    return { report: best, needsRescan: weaker.length > 0, outOfDate: false };
+  }
+  const complete = ordered.filter((item) => item.state === 'complete');
+  if (complete.length > 0) return { report: complete[complete.length - 1], needsRescan: true, outOfDate: true };
+  return { report: ordered[ordered.length - 1], needsRescan: true, outOfDate: false };
+}
+
+/**
+ * The choice of each provider for a skill version. `now` is the build time, so the result
+ * is the same for the same reports and the same time. An out-of-date report is not published
+ * as evidence, because the public file cannot yet show one as out of date.
+ */
+export function securityFor(skill: Pick<CatalogSkill, 'digest' | 'closureDigest'>, reports: readonly SecurityReport[], now: number): CatalogSecurity[] {
   if (skill.digest === null || skill.closureDigest === null) return [];
-  const newest = new Map<string, SecurityReport>();
-  const matching = reports.filter((item) => item.subject.skillDigest === skill.digest && item.subject.closureDigest === skill.closureDigest);
-  for (const report of [...matching].sort((a, b) => Date.parse(a.time.finishedAt) - Date.parse(b.time.finishedAt) || compareStrings(a.id, b.id))) newest.set(report.provider.name, report);
-  return [...newest.values()].sort((a, b) => compareStrings(a.provider.name, b.provider.name)).map(publicForm);
+  const byProvider = new Map<string, SecurityReport[]>();
+  for (const report of reports) {
+    if (report.subject.skillDigest !== skill.digest || report.subject.closureDigest !== skill.closureDigest) continue;
+    byProvider.set(report.provider.name, [...(byProvider.get(report.provider.name) ?? []), report]);
+  }
+  const chosen: SecurityReport[] = [];
+  for (const candidates of byProvider.values()) {
+    const choice = chooseReport(candidates, now);
+    if (choice !== null && !choice.outOfDate) chosen.push(choice.report);
+  }
+  return chosen.sort((a, b) => compareStrings(a.provider.name, b.provider.name)).map(publicForm);
 }
 
 /** The only shape a public finding message may take: DBG's own rule text, plus a line count. */
@@ -165,14 +218,14 @@ export interface PublicSecurityEntry {
  * The excerpt-free file that the site build reads. It keeps only the newest
  * report of each provider for each skill digest and closure digest pair.
  */
-export function publicSecurityFile(reports: readonly SecurityReport[]): { schemaVersion: string; entries: PublicSecurityEntry[] } {
+export function publicSecurityFile(reports: readonly SecurityReport[], now: number): { schemaVersion: string; entries: PublicSecurityEntry[] } {
   const pairs = new Map<string, { digest: string; closureDigest: string }>();
   for (const report of reports) {
     const { skillDigest, closureDigest } = report.subject;
     if (skillDigest !== null && closureDigest !== null) pairs.set(`${skillDigest}\0${closureDigest}`, { digest: skillDigest, closureDigest });
   }
   const entries = [...pairs.values()]
-    .map(({ digest, closureDigest }) => ({ digest, closureDigest, security: securityFor({ digest, closureDigest }, reports) }))
+    .map(({ digest, closureDigest }) => ({ digest, closureDigest, security: securityFor({ digest, closureDigest }, reports, now) }))
     .filter((entry) => entry.security.length > 0)
     .sort((a, b) => compareStrings(a.digest, b.digest) || compareStrings(a.closureDigest, b.closureDigest));
   return { schemaVersion: PUBLIC_SECURITY_SCHEMA, entries };

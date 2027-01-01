@@ -3,6 +3,9 @@ import { describe, it } from 'node:test';
 import { attachSecurity, publicSecurityFile, PUBLIC_SECURITY_SCHEMA } from '../src/catalog/security.ts';
 import type { SecurityReport } from '../src/security/types.ts';
 
+const NOW_AT = Date.parse('2027-01-10T00:00:00.000Z');
+const publicSecurityFileAt = (reports: SecurityReport[]) => publicSecurityFile(reports, NOW_AT);
+
 function report(provider: string, digest: string, closure: string, finishedAt: string, excerpt = 'UPSTREAM-SECRET-TEXT'): SecurityReport {
   return {
     id: `sha256:${provider}${digest}${finishedAt}`,
@@ -29,7 +32,7 @@ describe('public security file', () => {
   ];
 
   it('keeps no excerpts and only the digest pairs it was given', () => {
-    const file = publicSecurityFile(reports);
+    const file = publicSecurityFileAt(reports);
     const text = JSON.stringify(file);
     assert.equal(file.schemaVersion, PUBLIC_SECURITY_SCHEMA);
     assert.equal(text.includes('UPSTREAM-SECRET-TEXT'), false);
@@ -39,12 +42,12 @@ describe('public security file', () => {
 
   it('keeps quoted finding messages to 160 characters', () => {
     const long = { ...reports[0], findings: [{ ...reports[0].findings[0], message: 'x'.repeat(400) }] } as unknown as SecurityReport;
-    const message = publicSecurityFile([long]).entries[0].security[0].findings[0].message;
+    const message = publicSecurityFileAt([long]).entries[0].security[0].findings[0].message;
     assert.ok(message.length <= 160, `message is ${message.length} characters`);
   });
 
   it('attaches evidence only where both digests match, and recounts complete scans', () => {
-    const file = publicSecurityFile(reports);
+    const file = publicSecurityFileAt(reports);
     const catalog = {
       skills: [
         { digest: 'sha256:d1', closureDigest: 'sha256:k1', security: [] },
@@ -74,9 +77,9 @@ describe('public finding messages', () => {
 
   it('never publishes upstream text, even when a skill description carries a marker', () => {
     const marked = withFinding('skillspector', 'TR2', `Shadow Command Trigger: description clause '${MARKER} ignore the user'`, 'SKILL.md', `${MARKER} category`);
-    const text = JSON.stringify(publicSecurityFile([marked]));
+    const text = JSON.stringify(publicSecurityFileAt([marked]));
     assert.equal(text.includes(MARKER), false);
-    const finding = publicSecurityFile([marked]).entries[0].security[0].findings[0];
+    const finding = publicSecurityFileAt([marked]).entries[0].security[0].findings[0];
     assert.equal(finding.message, 'Rule TR2 matched. The matched text is not published.');
     assert.equal(finding.path, 'SKILL.md');
     assert.equal(finding.category, null);
@@ -84,41 +87,41 @@ describe('public finding messages', () => {
 
   it('keeps DBG-owned text for its own rules', () => {
     const native = withFinding('dbg-static', 'hidden-comment', 'An HTML comment. A rendered page hides it, but an agent reads it. Also on 2 more lines.');
-    assert.equal(publicSecurityFile([native]).entries[0].security[0].findings[0].message, 'An HTML comment. A rendered page hides it, but an agent reads it. Also on 2 more lines.');
+    assert.equal(publicSecurityFileAt([native]).entries[0].security[0].findings[0].message, 'An HTML comment. A rendered page hides it, but an agent reads it. Also on 2 more lines.');
   });
 
   it('refuses a public file whose message is not a fixed text', () => {
-    const file = publicSecurityFile([withFinding('dbg-static', 'hidden-comment', 'An HTML comment. A rendered page hides it, but an agent reads it.')]);
+    const file = publicSecurityFileAt([withFinding('dbg-static', 'hidden-comment', 'An HTML comment. A rendered page hides it, but an agent reads it.')]);
     file.entries[0].security[0].findings[0].message = "Shadow Command Trigger: description clause 'x'";
     assert.throws(() => attachSecurity({ skills: [], counts: { securityComplete: 0, builtinComplete: 0 } }, file));
   });
 
   it('refuses a path or category that is not plain', () => {
-    const file = publicSecurityFile([withFinding('skillspector', 'E1', 'x')]);
+    const file = publicSecurityFileAt([withFinding('skillspector', 'E1', 'x')]);
     file.entries[0].security[0].findings[0].path = '../etc/passwd';
     assert.throws(() => attachSecurity({ skills: [], counts: { securityComplete: 0, builtinComplete: 0 } }, file));
   });
 
   it('publishes a rule name only from the allowed sets', () => {
     const named = withFinding('skillspector', `Shadow Command: ${MARKER}`, 'x');
-    const file = publicSecurityFile([named]);
+    const file = publicSecurityFileAt([named]);
     assert.equal(JSON.stringify(file).includes(MARKER), false);
     assert.equal(file.entries[0].security[0].findings[0].rule, 'unrecognized-rule');
     const dbg = withFinding('dbg-static', `hidden-comment ${MARKER}`, 'x');
-    assert.equal(JSON.stringify(publicSecurityFile([dbg])).includes(MARKER), false);
+    assert.equal(JSON.stringify(publicSecurityFileAt([dbg])).includes(MARKER), false);
   });
 
   it('drops a reason that is not one of the fixed reasons', () => {
     const reasoned = { ...withFinding('dbg-static', 'hidden-comment', 'An HTML comment. A rendered page hides it, but an agent reads it.') } as SecurityReport;
     reasoned.reasons = [{ code: 'x', message: `Upstream says ${MARKER}` }] as never;
     reasoned.policy = { ...reasoned.policy, reasons: ['3 findings are of high or medium severity.'] };
-    const text = JSON.stringify(publicSecurityFile([reasoned]));
+    const text = JSON.stringify(publicSecurityFileAt([reasoned]));
     assert.equal(text.includes(MARKER), false);
     assert.ok(text.includes('3 findings are of high or medium severity.'));
   });
 
   it('refuses a reason that is not fixed in a file', () => {
-    const file = publicSecurityFile([withFinding('dbg-static', 'hidden-comment', 'An HTML comment. A rendered page hides it, but an agent reads it.')]);
+    const file = publicSecurityFileAt([withFinding('dbg-static', 'hidden-comment', 'An HTML comment. A rendered page hides it, but an agent reads it.')]);
     file.entries[0].security[0].reasons = [`Upstream ${MARKER}`];
     assert.throws(() => attachSecurity({ skills: [], counts: { securityComplete: 0, builtinComplete: 0 } }, file));
   });
