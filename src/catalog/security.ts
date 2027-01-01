@@ -176,6 +176,67 @@ export function securityFor(
   return chosen.sort((a, b) => compareStrings(a.provider.name, b.provider.name)).map(publicForm);
 }
 
+/** One skill version's current identities, as the scan writes them to identities.json. */
+export interface CurrentRecord {
+  skillDigest: string;
+  closureDigest: string;
+  identities: Identity[];
+}
+
+const isRecordString = (value: unknown): value is string => typeof value === 'string';
+const isNullableString = (value: unknown): value is string | null => value === null || typeof value === 'string';
+
+/** Reads identities.json. Any other shape is refused: a current configuration is never guessed. */
+export function parseCurrentRecords(value: unknown): CurrentRecord[] {
+  const bad = () => new ScanError('invalid-input', 'The current identities file is not in the expected format.');
+  if (!Array.isArray(value)) throw bad();
+  return value.map((record) => {
+    const r = record as Record<string, unknown>;
+    if (
+      typeof r !== 'object' ||
+      r === null ||
+      !isRecordString(r.skillDigest) ||
+      !isRecordString(r.closureDigest) ||
+      !Array.isArray(r.identities)
+    )
+      throw bad();
+    const identities = r.identities.map((item) => {
+      const i = item as Record<string, unknown>;
+      if (
+        typeof i !== 'object' ||
+        i === null ||
+        !isRecordString(i.provider) ||
+        !isNullableString(i.providerVersion) ||
+        !isNullableString(i.rules) ||
+        !isRecordString(i.config) ||
+        typeof i.policy !== 'number' ||
+        !isNullableString(i.advisories) ||
+        !isNullableString(i.skillDigest) ||
+        !isNullableString(i.closureDigest)
+      )
+        throw bad();
+      return i as unknown as Identity;
+    });
+    return { skillDigest: r.skillDigest, closureDigest: r.closureDigest, identities };
+  });
+}
+
+/** The current identity of each provider for a skill version, for the export and the public file. */
+export function currentForRecords(
+  records: readonly CurrentRecord[],
+): (pair: { digest: string | null; closureDigest: string | null }) => Map<string, Identity> | undefined {
+  const byPair = new Map<string, Map<string, Identity>>();
+  for (const record of records) {
+    const map = new Map<string, Identity>();
+    for (const identity of record.identities) map.set(identity.provider, identity);
+    byPair.set(`${record.skillDigest}|${record.closureDigest}`, map);
+  }
+  return (pair) =>
+    pair.digest === null || pair.closureDigest === null
+      ? undefined
+      : byPair.get(`${pair.digest}|${pair.closureDigest}`);
+}
+
 /** Fails when the build has no current configuration for a skill version that has reports. */
 function missingConfiguration(digest: string, closureDigest: string): Map<string, Identity> {
   throw new ScanError(

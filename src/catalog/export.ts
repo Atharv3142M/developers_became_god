@@ -58,6 +58,12 @@ const HOSTS: CatalogHost['host'][] = ['claude-code', 'codex'];
 type Detail = NonNullable<ReturnType<CatalogQuery['skill']>>;
 
 export function exportCatalog(registry: Registry, options: ExportOptions = {}): Catalog {
+  if ((options.security?.length ?? 0) > 0 && options.currentFor === undefined) {
+    throw new ScanError(
+      'invalid-input',
+      'Security reports need the current configuration of each provider (currentFor).',
+    );
+  }
   const query = new CatalogQuery(registry);
   const omit = options.omit ?? new Set<string>();
   const shown = query.shown();

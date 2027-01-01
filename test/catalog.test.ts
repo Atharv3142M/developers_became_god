@@ -561,6 +561,14 @@ test('a security report counts only for the same digest and closure', async () =
   assert.equal(bySlug(latest, alpha.slug).security[0].state, 'complete');
 });
 
+test('security reports are refused without the current configuration of each provider', async () => {
+  const { registry, add } = await history();
+  await add(FILES);
+  const alpha = bySlug(exportCatalog(registry), 'fixture/kit/alpha');
+  assert.throws(() => exportCatalog(registry, { security: [report(alpha)] }), /current configuration/);
+  assert.equal(exportCatalog(registry, withCurrent([report(alpha)])).counts.builtinComplete, 1);
+});
+
 test('findings are shown without excerpts, and a blocking one needs attention', async () => {
   const { registry, add } = await history();
   await add(FILES);

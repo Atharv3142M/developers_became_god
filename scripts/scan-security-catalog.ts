@@ -32,6 +32,7 @@ import {
 } from '../src/security/skillspector.ts';
 import type { SecurityReport } from '../src/security/types.ts';
 import { identityOf, type Identity, publicSecurityFile, sameIdentity } from '../src/catalog/security.ts';
+import { compareStrings } from '../src/scanner/hash.ts';
 import { RULES_VERSION } from '../src/evidence/findings.ts';
 import { parseCuratedSources, type CuratedSources } from './catalog-sources.ts';
 import { GitProvider } from './git-provider.ts';
@@ -164,9 +165,7 @@ async function scanSkill(
   return result;
 }
 
-export async function scanCatalogSecurity(
-  options: Options,
-): Promise<{
+export async function scanCatalogSecurity(options: Options): Promise<{
   counts: ScanCounts;
   reports: SecurityReport[];
   unfinished: Unfinished[];
@@ -407,6 +406,14 @@ async function main(): Promise<number> {
       `${JSON.stringify({ schemaVersion: 'dbg.security-unfinished/v1', skills: unfinished, notScanned }, null, 2)}\n`,
       'utf8',
     );
+    // The current identity of each skill version and provider. The build reads it with --identities.
+    const identities = [...currentByPair.entries()]
+      .map(([key, map]) => {
+        const [skillDigest, closureDigest] = key.split('|');
+        return { skillDigest, closureDigest, identities: [...map.values()] };
+      })
+      .sort((a, b) => compareStrings(`${a.skillDigest}|${a.closureDigest}`, `${b.skillDigest}|${b.closureDigest}`));
+    await writeFile(join(output, 'identities.json'), `${JSON.stringify(identities, null, 2)}\n`, 'utf8');
     console.log(JSON.stringify({ ...counts, unfinished: unfinished.length }));
     if (values.public) {
       const snapshot = values.snapshot ? JSON.parse(await readFile(resolve(values.snapshot), 'utf8')) : null;

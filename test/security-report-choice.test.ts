@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { chooseReport, identityOf, securityFor } from '../src/catalog/security.ts';
+import {
+  chooseReport,
+  currentForRecords,
+  identityOf,
+  parseCurrentRecords,
+  securityFor,
+} from '../src/catalog/security.ts';
 import type { SecurityReport } from '../src/security/types.ts';
 
 const DIGEST = `sha256:${'d'.repeat(64)}`;
@@ -164,5 +170,26 @@ describe('report choice', () => {
     const partial = report('p', 'partial', '2027-01-02T00:00:00.000Z', { expiresAt: '2027-01-05T00:00:00.000Z' });
     assert.equal(chooseReport([partial], NOW, CURRENT)?.outOfDate, true);
     assert.deepEqual(securityFor({ digest: DIGEST, closureDigest: CLOSURE }, [partial], NOW, CURRENTS), []);
+  });
+});
+
+describe('the current identities file', () => {
+  it('finds the identities of one skill version and refuses an unknown one', () => {
+    const records = parseCurrentRecords([{ skillDigest: DIGEST, closureDigest: CLOSURE, identities: [CURRENT] }]);
+    const currentFor = currentForRecords(records);
+    assert.equal(currentFor({ digest: DIGEST, closureDigest: CLOSURE })?.get('dbg-static'), CURRENT);
+    assert.equal(currentFor({ digest: DIGEST, closureDigest: `sha256:${'9'.repeat(64)}` }), undefined);
+    assert.equal(currentFor({ digest: null, closureDigest: null }), undefined);
+  });
+
+  it('refuses a file that is not in the expected format', () => {
+    assert.throws(() => parseCurrentRecords({}), /expected format/);
+    assert.throws(
+      () =>
+        parseCurrentRecords([
+          { skillDigest: DIGEST, closureDigest: CLOSURE, identities: [{ provider: 'dbg-static' }] },
+        ]),
+      /expected format/,
+    );
   });
 });
