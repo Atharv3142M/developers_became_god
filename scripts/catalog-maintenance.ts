@@ -5,6 +5,7 @@
 //
 //   node scripts/catalog-maintenance.ts --previous <sources.json> --sources <sources.json>
 //     --previous-evidence <evidence.json> [--next-evidence <evidence.json>]
+//     [--previous-catalog <catalog.json>] [--next-catalog <catalog.json>]
 //     [--failures <file>] [--build ok|failed] [--output <plan.json>]
 //
 // --failures holds the stderr lines of check-sources.ts (`Failed: owner/name: …`).
@@ -23,7 +24,7 @@ import { planRefresh, STALE_AFTER_DAYS, type Decision, type SourceOutcome } from
 export const MAINTENANCE_VERSION = 'dbg.catalog-maintenance/v1';
 
 const DECISIONS: Decision[] = ['current', 'updated', 'stale', 'kept', 'license-review', 'withdrawn'];
-/** Decisions that change what the catalog lists or where it points. Freshness alone never makes a change material. */
+/** Decisions that make a change material. `updated` is material only when the listing changed, see maintenancePlan. Freshness alone never does. */
 const MATERIAL: ReadonlySet<Decision> = new Set(['updated', 'license-review', 'withdrawn']);
 
 export interface MaintenanceInput {
@@ -31,9 +32,39 @@ export interface MaintenanceInput {
   next: CuratedSources;
   previousEvidence: SourceEvidence[];
   nextEvidence: SourceEvidence[];
+  /** The committed catalog.json, and the one this run built. Null when unavailable. */
+  previousCatalog?: unknown;
+  nextCatalog?: unknown;
   failures: string[];
   build: 'ok' | 'failed';
   now: number;
+}
+
+/**
+ * What a listing is made of: for each skill, its digests and license. A moved pin
+ * that leaves this the same changes nothing a reader sees, so it is not material.
+ */
+export function skillFingerprints(catalog: unknown): Map<string, string> | null {
+  const skills = (catalog as { skills?: unknown } | null)?.skills;
+  if (!Array.isArray(skills)) return null;
+  const map = new Map<string, string>();
+  for (const skill of skills as Array<Record<string, unknown>>) {
+    if (typeof skill?.id !== 'string') return null;
+    map.set(skill.id, JSON.stringify([skill.digest, skill.closureDigest, skill.license]));
+  }
+  return map;
+}
+
+/** True unless both catalogs are known and list the same skills with the same content. */
+export function contentChanged(previous: unknown, next: unknown): boolean {
+  const before = skillFingerprints(previous);
+  const after = skillFingerprints(next);
+  if (before === null || after === null) return true;
+  if (before.size !== after.size) return true;
+  for (const [id, fingerprint] of after) {
+    if (before.get(id) !== fingerprint) return true;
+  }
+  return false;
 }
 
 export interface MaintenancePlan {
@@ -60,7 +91,14 @@ export function maintenancePlan(input: MaintenanceInput): MaintenancePlan {
   });
   const counts = Object.fromEntries(DECISIONS.map((decision) => [decision, 0])) as Record<Decision, number>;
   for (const outcome of refresh.outcomes) counts[outcome.decision] += 1;
-  const material = refresh.outcomes.some((outcome) => MATERIAL.has(outcome.decision));
+  // A moved pin is material only when the listing changes. A pin that moved with no change to
+  // any skill's digests or license (docs-only commits, or DBG's own pin following main) is not.
+  // Without a complete build the listing is unknown, so a moved pin counts as a change.
+  const listingMoved = input.build !== 'ok' || contentChanged(input.previousCatalog, input.nextCatalog);
+  const material = refresh.outcomes.some((outcome) => {
+    if (outcome.decision === 'updated') return listingMoved;
+    return MATERIAL.has(outcome.decision);
+  });
   return {
     schemaVersion: MAINTENANCE_VERSION,
     build: input.build,
@@ -98,6 +136,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         sources: { type: 'string' },
         'previous-evidence': { type: 'string' },
         'next-evidence': { type: 'string' },
+        'previous-catalog': { type: 'string' },
+        'next-catalog': { type: 'string' },
         failures: { type: 'string' },
         build: { type: 'string' },
         output: { type: 'string' },
@@ -117,6 +157,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       previous: parseCuratedSources(await readJson(resolve(previousPath))),
       next: parseCuratedSources(await readJson(resolve(sourcesPath))),
       previousEvidence: await readEvidence(resolve(evidencePath)),
+      previousCatalog: values['previous-catalog'] ? await readJson(resolve(values['previous-catalog'])) : null,
+      nextCatalog: values['next-catalog'] ? await readJson(resolve(values['next-catalog'])) : null,
       nextEvidence: values['next-evidence'] ? await readEvidence(resolve(values['next-evidence'])) : [],
       failures,
       build,

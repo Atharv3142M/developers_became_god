@@ -7,7 +7,7 @@ import {
   type CuratedSources,
   type SourceEvidence,
 } from '../scripts/catalog-sources.ts';
-import { failureLines, maintenancePlan } from '../scripts/catalog-maintenance.ts';
+import { contentChanged, failureLines, maintenancePlan } from '../scripts/catalog-maintenance.ts';
 
 const NOW = Date.parse('2027-01-01T12:00:00Z');
 const A = 'a'.repeat(40);
@@ -102,4 +102,35 @@ test('a withdrawn source is material', () => {
 test('failure lines from check-sources are read without their prefix', () => {
   const text = 'Failed: owner/repo: GitHub answered 500.\nWARNING: something else\nFailed: owner/other: not public.\n';
   assert.deepEqual(failureLines(text), ['owner/repo: GitHub answered 500.', 'owner/other: not public.']);
+});
+
+const listing = (digest: string) => ({
+  skills: [{ id: 'github:42:skill', digest, closureDigest: 'c'.repeat(8), license: { spdx: 'MIT' } }],
+});
+
+test('a moved pin that leaves every skill the same is not material and may be published', () => {
+  const next = list([source({ pins: [{ ref: 'refs/heads/main', commit: B }] })]);
+  const result = plan({ next, previousCatalog: listing('d'.repeat(8)), nextCatalog: listing('d'.repeat(8)) });
+  assert.equal(result.counts.updated, 1);
+  assert.equal(result.material, false);
+  assert.equal(result.publish, true);
+});
+
+test('a moved pin that changes a skill digest is material', () => {
+  const next = list([source({ pins: [{ ref: 'refs/heads/main', commit: B }] })]);
+  const result = plan({ next, previousCatalog: listing('d'.repeat(8)), nextCatalog: listing('e'.repeat(8)) });
+  assert.equal(result.material, true);
+  assert.equal(result.publish, true);
+});
+
+test('a moved pin is material when the catalogs are not given', () => {
+  const next = list([source({ pins: [{ ref: 'refs/heads/main', commit: B }] })]);
+  assert.equal(plan({ next }).material, true);
+});
+
+test('a skill that is added or removed changes the listing', () => {
+  const before = listing('d'.repeat(8));
+  const after = { skills: [] };
+  assert.equal(contentChanged(before, after), true);
+  assert.equal(contentChanged(before, listing('d'.repeat(8))), false);
 });
