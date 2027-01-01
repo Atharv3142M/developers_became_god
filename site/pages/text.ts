@@ -130,7 +130,7 @@ ${table(['Tool', 'Answers'], [
 <p>Codex connects and lists the tools. A tool call by its model, and Claude Code with this server, are not tested yet. Descriptions in the catalog come from publishers, so keep your agent’s approval prompts on. Details are in ${doc('docs/mcp.md', 'the MCP guide')}.</p>`),
     docs(site, 'docs/faq', 'Questions', 'Short answers about what DBG does, what it does not do, and what its words mean.', html`
 <h2>Is a listed skill safe?</h2><p>Nobody can promise that. DBG shows which commit it read, what the skill needs and what checks found. Read a skill before you use it.</p>
-<h2>What does “mention not reviewed” mean?</h2><p>The skill’s text names another skill. It may be a requirement or just a hint. DBG doesn’t guess: a plan stays blocked until a reviewed recipe says which one it is.</p>
+<h2>What does “dependency review pending” mean?</h2><p>The skill’s text names another skill, and nobody has checked yet whether it is needed. It may be a requirement or just a hint. DBG doesn’t guess: the plan stays on hold until a reviewed recipe says which one it is.</p>
 <h2>Why is there no install count or trending list?</h2><p>DBG doesn’t collect usage data, so it has no such numbers. When repository stars are shown, they come from GitHub and count the whole repository.</p>
 <h2>Which agents work?</h2><p>The installer writes skills for ${Object.values(HOSTS).join(' and ')}. A skill’s page says whether anyone recorded a test of that version. Most say “untested”.</p>
 <h2>Does this website install anything?</h2><p>No. It shows commands to copy. Only the <code>dbg-skills</code> command on your computer changes a project, and only when you apply a plan.</p>

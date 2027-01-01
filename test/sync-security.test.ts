@@ -118,7 +118,7 @@ test('the real snapshot and the real security file tie together and give the sta
   assert.equal(result.applied, 560);
   assert.equal(result.notScanned, 19);
   const out = JSON.parse(result.catalogText) as { counts: { securityComplete: number; builtinComplete: number } };
-  assert.equal(out.counts.securityComplete, 421);
+  assert.equal(out.counts.securityComplete, 425); // the refresh in main 2a001a4 (PR 141): 425 complete, 121 partial, 14 failed, 19 not run
   assert.equal(out.counts.builtinComplete, 536);
 });
 
