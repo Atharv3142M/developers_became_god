@@ -18,7 +18,7 @@ The schemas check the shape of a document. The commands check more, such as unsa
 
 ## Can still change
 
-`dbg.plan/v1` (from 1.0.0-rc.1 to the next release it gained a `security` field, so plans made before it must be made again), `dbg.passport/v1`, `dbg.impact/v1`, `dbg.proof/v1`, `dbg.recommendation/v1`, `dbg.license/v1`, `dbg.import/v1`, `dbg.sources/v1`, `dbg.root/v1`, `dbg.snapshot/v1` and the registry's own files. Apply a plan with the version that made it.
+`dbg.plan/v1` (1.0.0 added a `security` field, so plans made by 1.0.0-rc.1 must be made again), `dbg.passport/v1`, `dbg.impact/v1`, `dbg.proof/v1`, `dbg.recommendation/v1`, `dbg.license/v1`, `dbg.import/v1`, `dbg.sources/v1`, `dbg.root/v1`, `dbg.snapshot/v1` and the registry's own files. Apply a plan with the version that made it.
 
 `.dbg-skills/`, the cache and the trust file belong to one machine. Don't commit or parse them.
 

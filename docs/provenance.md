@@ -1,6 +1,6 @@
 # Where the shipped files come from
 
-Audited on 2026-12-31 for 1.0.0-rc.1, by an AI agent working for the owner. This is a record of what was checked, not legal advice.
+Audited on 2026-12-31 for 1.0.0-rc.1, by an AI agent working for the owner. This is a record of what was checked, not legal advice. Anything added after that audit, such as a new skill source or dependency, is not covered until it is checked.
 
 ## Who wrote the repository
 
@@ -72,7 +72,7 @@ The Anthropic and Hugging Face rows are the 18 skills that an earlier snapshot l
 ## Our own material
 
 - `plugins/developers-became-god/`: the skill, its reference and the manifests. The two plugin archives hold nothing from other projects.
-- `assets/icon.png`: a draft made with code by Claude for this project. The owner has not approved it as final branding.
+- `assets/icon.png`: the Pinned D mark, made with code by Claude for this project from `brand/source/mark.json`. The owner has not yet approved the brand set. No trademark search has been done.
 - `test/fixtures/sample-pack/` and every other test repository: made up for the tests.
 - There are no fonts, photographs or third-party scripts.
 
