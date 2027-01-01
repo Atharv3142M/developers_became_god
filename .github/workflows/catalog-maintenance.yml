@@ -1,0 +1,222 @@
+# Daily catalog maintenance for the curated sources. It asks GitHub where each
+# tracked branch or release points, builds the snapshot from the new pins, and
+# plans what may change. When a pin, a source or a license listing changed, it
+# opens or updates one pull request on chore/catalog-maintenance. Check times
+# and star counts alone never open one.
+#
+# This workflow never merges, tags, publishes or deploys. A person or the
+# integration thread merges the pull request after review. Scanner results are
+# not part of it yet: the security scan is added when its command-line
+# interface is merged, and its raw reports must never be uploaded here.
+#
+# Two jobs on purpose. The plan job reads upstream repositories and has no
+# write permission. The propose job has write permission, but it copies only
+# the five committed catalog files from the plan artifact and runs no code from
+# upstream.
+#
+# Pull requests opened with GITHUB_TOKEN do not start other workflows, so the
+# propose job runs `npm run check:full` itself before it pushes.
+
+name: Catalog maintenance
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - catalog/sources.json
+      - scripts/catalog-*.ts
+      - scripts/check-sources.ts
+      - scripts/scan-catalog.ts
+      - .github/workflows/catalog-maintenance.yml
+
+# Least privilege: nothing at the top level.
+permissions: {}
+
+# One run at a time. A running run is never cancelled half way through a push.
+concurrency:
+  group: catalog-maintenance
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Check the sources and plan
+    runs-on: ubuntu-latest
+    # Budget: 10 minutes for source checks, 18 for the snapshot build. A run that
+    # hits the budget records `failed` and publishes nothing; the next run resumes from the pins.
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      propose: ${{ steps.plan.outputs.propose }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Ask GitHub where the tracked refs point
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          work="$RUNNER_TEMP/maintenance"
+          mkdir -p "$work/snapshot"
+          touch "$work/failures.txt"
+          # A failed source keeps its last good pin. check-sources exits 1 in that case,
+          # and the plan reads its failure lines.
+          timeout --kill-after=30s 10m node scripts/check-sources.ts --output "$work/sources.json" >/dev/null 2>"$work/failures.txt" || echo "check-sources reported failures"
+          cat "$work/failures.txt" >&2
+          test -s "$work/sources.json" || { echo "::error::check-sources wrote no list"; exit 1; }
+      - name: Build the snapshot from the new pins
+        id: build
+        run: |
+          work="$RUNNER_TEMP/maintenance"
+          # --accept-licenses is never passed. A changed license file stops the build, and a person reads it first.
+          if timeout --kill-after=60s 18m node scripts/scan-catalog.ts --sources "$work/sources.json" --output "$work/snapshot"; then
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Plan the change
+        id: plan
+        env:
+          BUILD: ${{ steps.build.outputs.status }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/maintenance"
+          args=(--previous catalog/sources.json --sources "$work/sources.json" --previous-evidence catalog/evidence.json --failures "$work/failures.txt" --build "$BUILD" --output "$work/plan.json")
+          if [ "$BUILD" = "ok" ]; then
+            args+=(--next-evidence "$work/snapshot/evidence.json")
+          fi
+          node scripts/catalog-maintenance.ts "${args[@]}" | tee "$work/summary.txt"
+          propose="$(node -e "const p = JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')); process.stdout.write(p.material && p.publish ? 'true' : 'false')" "$work/plan.json")"
+          echo "propose=$propose" >> "$GITHUB_OUTPUT"
+          cat "$work/summary.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the plan and the committed files only
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: catalog-maintenance
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/maintenance/plan.json
+            ${{ runner.temp }}/maintenance/summary.txt
+            ${{ runner.temp }}/maintenance/sources.json
+            ${{ runner.temp }}/maintenance/snapshot/catalog.json
+            ${{ runner.temp }}/maintenance/snapshot/evidence.json
+            ${{ runner.temp }}/maintenance/snapshot/duplicates.json
+            ${{ runner.temp }}/maintenance/snapshot/NOTICES.md
+
+  propose:
+    name: Open the catalog pull request
+    needs: plan
+    if: needs.plan.outputs.propose == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: chore/catalog-maintenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Download the plan artifact of this run
+        run: gh run download "$GITHUB_RUN_ID" --name catalog-maintenance --dir "$RUNNER_TEMP/incoming"
+      - name: Copy the five committed catalog files
+        run: |
+          set -euo pipefail
+          in="$RUNNER_TEMP/incoming"
+          cp "$in/sources.json" catalog/sources.json
+          cp "$in/snapshot/catalog.json" catalog/catalog.json
+          cp "$in/snapshot/evidence.json" catalog/evidence.json
+          cp "$in/snapshot/duplicates.json" catalog/duplicates.json
+          cp "$in/snapshot/NOTICES.md" catalog/NOTICES.md
+          git diff --stat
+      - name: Check that the files match what their pins give
+        run: timeout --kill-after=60s 18m node scripts/scan-catalog.ts --check
+      - name: Run the full local checks
+        run: timeout --kill-after=60s 15m npm run check:full
+      - name: Commit on the maintenance branch
+        id: commit
+        run: |
+          set -euo pipefail
+          git add catalog/sources.json catalog/catalog.json catalog/evidence.json catalog/duplicates.json catalog/NOTICES.md
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing changed in the committed files. No pull request."
+            exit 0
+          fi
+          git checkout -B "$BRANCH"
+          git -c user.name="Atharv3142M" -c user.email="92430534+Atharv3142M@users.noreply.github.com" commit \
+            --author="Atharv3142M <92430534+Atharv3142M@users.noreply.github.com>" \
+            -F - <<'EOF'
+          Refresh curated catalog from pinned sources
+
+          Written by the catalog maintenance workflow from the new pins in
+          catalog/sources.json. Check times and stars are refreshed with it.
+
+          Co-Authored-By: Claude <noreply@anthropic.com>
+          EOF
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Push the maintenance branch
+        if: steps.commit.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          # The branch belongs to this workflow and is rebuilt from main on every run.
+          # Work that a person adds to it is replaced, so it must go to another branch.
+          AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
+            git push --force origin "HEAD:refs/heads/$BRANCH"
+      - name: Open or update the pull request
+        if: steps.commit.outputs.changed == 'true'
+        id: pr
+        run: |
+          set -euo pipefail
+          number="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          body="$RUNNER_TEMP/pr-body.md"
+          {
+            echo '<!-- claude-projects-attribution: {"github_login":"Atharv3142M"} -->'
+            echo '_Requested by **Atharv** · [project thread](https://claude.ai/code/project/chan_017T1ewjfPu7cGWT1X3jERa8?thread=cmsg_017T1ewjfPu7cGWT1X3jERa8JoeaDwhimvqjohHD1eCMPY)_'
+            echo
+            echo 'Opened by the **Catalog maintenance** workflow (`.github/workflows/catalog-maintenance.yml`) after a pin, a source or a license listing changed. Check times and stars are refreshed with it.'
+            echo
+            echo '## Plan'
+            echo
+            echo '```text'
+            cat "$RUNNER_TEMP/incoming/summary.txt"
+            echo '```'
+            echo
+            echo '## Checks'
+            echo
+            echo 'Run by this workflow on the exact commit before the push: `scan-catalog.ts --check` and `npm run check:full`. Pull requests opened with `GITHUB_TOKEN` do not start other workflows, so no other CI runs on this branch.'
+            echo
+            echo 'Merge only after review. A license change is never published by this workflow; its plan says `publish: false` until a person reads the changed license files.'
+            echo
+            echo '---'
+            echo '_Generated by [Claude Code](https://claude.com/claude-code)_'
+          } > "$body"
+          if [ -z "$number" ]; then
+            url="$(gh pr create --base main --head "$BRANCH" --title "Refresh curated catalog sources" --body-file "$body")"
+            number="${url##*/}"
+          else
+            gh pr edit "$number" --title "Refresh curated catalog sources" --body-file "$body"
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+      - name: Assign the owner and request review (best effort)
+        if: steps.commit.outputs.changed == 'true'
+        run: |
+          gh pr edit "${{ steps.pr.outputs.number }}" --add-assignee Atharv3142M || echo "::notice::Could not add the assignee."
+          gh pr edit "${{ steps.pr.outputs.number }}" --add-reviewer Atharv3142M || echo "::notice::Could not request review."
