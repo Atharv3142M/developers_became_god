@@ -77,7 +77,7 @@ const CATALOG = record({
   schemaVersion: oneOf([CATALOG_SCHEMA_VERSION]),
   data: oneOf(['registry', 'synthetic']),
   checked: orNull(record({ oldest: time, newest: time })),
-  counts: record({ sources: count, skills: count, packs: count, completeScans: count, securityComplete: count, reviewed: count }),
+  counts: record({ sources: count, skills: count, packs: count, completeScans: count, securityComplete: count, builtinComplete: count, reviewed: count }),
   sources: list(record({
     id: sourceId, alias, url: matching(/^https:\/\/github\.com\//, 'an https://github.com link'), slug, stars: orNull(count), tracks: filled(300), revision,
     checkedAt: orNull(time), freshness: oneOf(['fresh', 'stale', 'unknown']), skills: count, packs: count,
@@ -215,7 +215,8 @@ export function countsOf(catalog: Pick<Catalog, 'sources' | 'skills' | 'packs'>)
     skills: skills.length,
     packs: packs.length,
     completeScans: skills.filter((skill) => skill.revision.coverage === 'complete').length,
-    securityComplete: skills.filter((skill) => skill.security.some((report) => report.state === 'complete')).length,
+    securityComplete: skills.filter((skill) => skill.security.some((report) => report.provider === 'skillspector' && report.state === 'complete')).length,
+    builtinComplete: skills.filter((skill) => skill.security.some((report) => report.provider === 'dbg-static' && report.state === 'complete')).length,
     reviewed: skills.filter((skill) => skill.review !== null).length,
   };
 }

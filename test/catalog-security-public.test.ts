@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { attachSecurity, publicSecurityFile, PUBLIC_SECURITY_SCHEMA } from '../src/catalog/security.ts';
+import type { SecurityReport } from '../src/security/types.ts';
+
+function report(provider: string, digest: string, closure: string, finishedAt: string, excerpt = 'UPSTREAM-SECRET-TEXT'): SecurityReport {
+  return {
+    id: `sha256:${provider}${digest}${finishedAt}`,
+    schemaVersion: 'dbg.security/v1',
+    provider: { name: provider, version: '1', rules: null, config: 'sha256:c', usedModel: false },
+    subject: { source: 'github:1', alias: 'o/r', commit: 'c'.repeat(40), skill: 'github:1:skills/x', skillDigest: digest, closureDigest: closure },
+    scope: { files: 2, analyzed: 2 },
+    state: 'complete',
+    reasons: [],
+    findings: [{ rule: 'R1', message: 'A finding', category: null, severity: 'high', path: 'SKILL.md', line: 3, excerpt }],
+    suppressed: [],
+    advisories: { state: 'not-checked', mode: null, snapshot: null },
+    upstream: null,
+    policy: { version: 1, decision: 'needs-review', reasons: [] },
+    time: { startedAt: finishedAt, finishedAt, expiresAt: null },
+  } as unknown as SecurityReport;
+}
+
+describe('public security file', () => {
+  const reports = [
+    report('dbg-static', 'sha256:d1', 'sha256:k1', '2026-12-01T00:00:00.000Z'),
+    report('skillspector', 'sha256:d1', 'sha256:k1', '2026-12-01T00:00:00.000Z'),
+    report('dbg-static', 'sha256:d2', 'sha256:k2', '2026-12-01T00:00:00.000Z'),
+  ];
+
+  it('keeps no excerpts and only the digest pairs it was given', () => {
+    const file = publicSecurityFile(reports);
+    const text = JSON.stringify(file);
+    assert.equal(file.schemaVersion, PUBLIC_SECURITY_SCHEMA);
+    assert.equal(text.includes('UPSTREAM-SECRET-TEXT'), false);
+    assert.equal(file.entries.length, 2);
+    assert.deepEqual(file.entries[0].security.map((item) => item.provider), ['dbg-static', 'skillspector']);
+  });
+
+  it('keeps quoted finding messages to 160 characters', () => {
+    const long = { ...reports[0], findings: [{ ...reports[0].findings[0], message: 'x'.repeat(400) }] } as unknown as SecurityReport;
+    const message = publicSecurityFile([long]).entries[0].security[0].findings[0].message;
+    assert.ok(message.length <= 160, `message is ${message.length} characters`);
+  });
+
+  it('attaches evidence only where both digests match, and recounts complete scans', () => {
+    const file = publicSecurityFile(reports);
+    const catalog = {
+      skills: [
+        { digest: 'sha256:d1', closureDigest: 'sha256:k1', security: [] },
+        { digest: 'sha256:d2', closureDigest: 'sha256:OTHER', security: [] },
+      ],
+      counts: { securityComplete: 0, builtinComplete: 0 },
+    };
+    attachSecurity(catalog, file);
+    assert.equal(catalog.skills[0].security.length, 2);
+    assert.deepEqual(catalog.skills[1].security, []);
+    assert.equal(catalog.counts.builtinComplete, 1);
+    assert.equal(catalog.counts.securityComplete, 1, 'the SkillSpector fixture report is counted apart');
+  });
+
+  it('refuses a file of another schema', () => {
+    assert.throws(() => attachSecurity({ skills: [], counts: { securityComplete: 0, builtinComplete: 0 } }, { schemaVersion: 'other', entries: [] }));
+  });
+});
