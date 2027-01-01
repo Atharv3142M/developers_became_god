@@ -33,7 +33,15 @@ import {
 } from '../src/security/skillspector.ts';
 import type { SecurityReport } from '../src/security/types.ts';
 import type { ScanResult } from '../src/scanner/types.ts';
-import { identityOf, isExpired, type Identity, publicSecurityFile, sameIdentity } from '../src/catalog/security.ts';
+import {
+  identityOf,
+  isExpired,
+  type Identity,
+  publicSecurityFile,
+  type PublicSecurityEntry,
+  sameIdentity,
+} from '../src/catalog/security.ts';
+import type { CatalogSecurity } from '../src/catalog/types.ts';
 import { compareStrings } from '../src/scanner/hash.ts';
 import { checkManifestFiles, emptyManifest, sha256Of, writeManifest } from '../src/security/manifest.ts';
 import { ScanError } from '../src/scanner/errors.ts';
@@ -108,6 +116,54 @@ function reportStem(provider: string, closureDigest: string | null): string {
   if (closureDigest === null || !DIGEST.test(closureDigest))
     throw new Error('A report needs a closure digest of sha256: followed by 64 lowercase hex characters.');
   return `${provider}-${closureDigest.replace(':', '-')}`;
+}
+
+/** The entries of the public file already on disk, or none when there is no readable file yet. */
+async function readPublishedEntries(path: string): Promise<PublicSecurityEntry[]> {
+  try {
+    const parsed = JSON.parse(await readFile(resolve(path), 'utf8')) as { entries?: PublicSecurityEntry[] };
+    return Array.isArray(parsed.entries) ? parsed.entries : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Reports that this run read from the output folder rather than scanned. Their analysis time is not new. */
+const REUSED = new WeakSet<SecurityReport>();
+
+/** The key of one published item: its digests, provider and provider version. */
+export function publishedKey(digest: string, closureDigest: string, provider: string, version: string | null): string {
+  return [digest, closureDigest, provider, version ?? ''].join('|');
+}
+
+/** True for a report this run reused from the output folder. */
+export function isReusedReport(report: SecurityReport): boolean {
+  return REUSED.has(report);
+}
+
+/**
+ * Keeps the published evidence that a run would otherwise lose. A run without an advisory check does not replace a
+ * published one for the same digests and provider version. A reused result keeps the analysis time it was published with.
+ */
+export function keepPublished(
+  entries: readonly PublicSecurityEntry[],
+  previous: readonly PublicSecurityEntry[],
+  reused: ReadonlySet<string>,
+): PublicSecurityEntry[] {
+  const before = new Map<string, CatalogSecurity>();
+  for (const entry of previous)
+    for (const item of entry.security)
+      before.set(publishedKey(entry.digest, entry.closureDigest, item.provider, item.providerVersion), item);
+  return entries.map((entry) => ({
+    ...entry,
+    security: entry.security.map((item) => {
+      const key = publishedKey(entry.digest, entry.closureDigest, item.provider, item.providerVersion);
+      const published = before.get(key);
+      if (published === undefined) return item;
+      if (item.advisories === 'not-checked' && published.advisories !== 'not-checked') return published;
+      return reused.has(key) ? { ...item, analyzedAt: published.analyzedAt } : item;
+    }),
+  }));
 }
 
 /** Reports saved before the dash rule used the colon. They are still found, so they are reused, not scanned again. */
@@ -221,12 +277,22 @@ interface SkillResult {
 }
 
 /** Fixed reasons for skills that are not scanned because their repository could not be used. */
-const REPOSITORY_INCOMPLETE = 'The repository was not read completely at this commit, so this skill was not scanned.';
-const REPOSITORY_FAILED = 'The repository could not be scanned at this commit, so its skills were not scanned.';
+export const REPOSITORY_INCOMPLETE =
+  'The repository was not read completely at this commit, so this skill was not scanned.';
+export const REPOSITORY_FAILED = 'The repository could not be scanned at this commit, so its skills were not scanned.';
 /** A listed skill the pinned commit does not have. It is recorded, never dropped silently. */
 const SKILL_MISSING_AT_PIN =
   'The catalog lists this skill, but the pinned commit does not have it, so it was not scanned.';
-const REPOSITORY_NOT_LISTED = 'The source has no GitHub id yet, so its skills were not scanned.';
+export const REPOSITORY_NOT_LISTED = 'The source has no GitHub id yet, so its skills were not scanned.';
+
+/**
+ * The notScanned records for one repository that is skipped: one per skill it holds, or one for the repository when
+ * its skills are not known. Nothing is dropped without a record.
+ */
+export function unscannedRecords(repository: string, skills: string[], reason: string): Unfinished[] {
+  const ids = skills.length > 0 ? skills : [repository];
+  return ids.map((skill) => ({ skill, repository, reason }));
+}
 
 /** One skill with every provider. A refused closure has no reports and is not scanned. */
 async function scanSkill(
@@ -259,6 +325,7 @@ async function scanSkill(
       stored.get(`${reportStem(identity.provider, closure.subject.closureDigest)}.partial.json`);
     if (previous && matches(previous, identity, now)) {
       result.reused += 1;
+      REUSED.add(previous);
       result.reports.push(previous);
       continue;
     }
@@ -330,109 +397,116 @@ export async function scanCatalogSecurity(options: Options): Promise<{
   const reports: SecurityReport[] = [];
   const unfinished: Unfinished[] = [];
   const notScanned: Unfinished[] = [];
-  for (const source of options.list.sources) {
-    if (source.id === null) {
-      notScanned.push({ skill: source.repository, repository: source.repository, reason: REPOSITORY_NOT_LISTED });
-      options.log(`${source.repository}: no GitHub id recorded yet, skipped`);
-      continue;
-    }
-    for (const pin of source.pins.slice(-1)) {
-      const git = new GitProvider({
-        dir: options.cache,
-        repositories: [
-          {
-            info: {
-              id: source.id,
-              fullName: source.repository,
-              defaultBranch: source.defaultBranch,
-              private: false,
-              htmlUrl: `https://github.com/${source.repository}`,
+  // Every provider opened here holds cat-file processes, which are closed when the scan ends, also when it fails.
+  const gitProviders: GitProvider[] = [];
+  try {
+    for (const source of options.list.sources) {
+      if (source.id === null) {
+        notScanned.push({ skill: source.repository, repository: source.repository, reason: REPOSITORY_NOT_LISTED });
+        options.log(`${source.repository}: no GitHub id recorded yet, skipped`);
+        continue;
+      }
+      for (const pin of source.pins.slice(-1)) {
+        const git = new GitProvider({
+          dir: options.cache,
+          repositories: [
+            {
+              info: {
+                id: source.id,
+                fullName: source.repository,
+                defaultBranch: source.defaultBranch,
+                private: false,
+                htmlUrl: `https://github.com/${source.repository}`,
+              },
+              refs: { [pin.ref]: pin.commit },
             },
-            refs: { [pin.ref]: pin.commit },
-          },
-        ],
-        remote: options.remote,
-      });
-      // A repository that cannot be read is recorded, never dropped: each of its skills gets a fixed reason.
-      const listing = remembering(git);
-      let scan: ScanResult;
-      try {
-        scan = await scanRepository({ provider: listing, repository: source.repository, ref: pin.ref });
-        if (scan.revision.commit !== pin.commit) throw new Error('the scan is of another commit than the pin');
-      } catch {
-        notScanned.push({ skill: source.repository, repository: source.repository, reason: REPOSITORY_FAILED });
-        options.log(`${source.repository}: could not be scanned, skipped`);
-        continue;
-      }
-      if (scan.coverage.state !== 'complete') {
-        for (const module of scan.modules.length > 0 ? scan.modules : [{ id: source.repository }]) {
-          notScanned.push({ skill: module.id, repository: source.repository, reason: REPOSITORY_INCOMPLETE });
-        }
-        options.log(`${source.repository}: not read completely, skipped`);
-        continue;
-      }
-      const prior: PriorScan = { repository: source.repository, commit: pin.commit, scan, tree: listing.tree() };
-      const wanted = (id: string) => options.listed === undefined || options.listed.has(id);
-      const indexed = scan.modules.filter(
-        (module) => module.status === 'indexed' && module.digest !== null && wanted(module.id),
-      );
-      const agrees = (module: { id: string; digest: string | null }) =>
-        options.listed === undefined || options.listed.get(module.id) === module.digest;
-      // The catalog and the pin must agree on the digest. A mismatch is recorded, never scanned silently.
-      for (const module of indexed.filter((item) => !agrees(item))) {
-        notScanned.push({ skill: module.id, repository: source.repository, reason: 'catalog and pin disagree' });
-      }
-      const skills = indexed.filter((module) => agrees(module));
-      // A listed skill of this repository that the pinned commit does not have is recorded with a fixed reason.
-      if (options.listed !== undefined) {
-        const present = new Set(scan.modules.map((module) => module.id));
-        for (const id of options.listed.keys()) {
-          if (id.startsWith(`${scan.source.id}:`) && !present.has(id))
-            notScanned.push({ skill: id, repository: source.repository, reason: SKILL_MISSING_AT_PIN });
-        }
-      }
-      // A blocked skill has no closure to scan at this commit. It is recorded, never left out silently.
-      for (const module of scan.modules.filter((item) => item.status === 'blocked' && wanted(item.id))) {
-        const issue = module.issues[0];
-        notScanned.push({
-          skill: module.id,
-          repository: source.repository,
-          reason: `blocked at the pinned commit: ${issue ? fixedReason(issue.code).code : 'no reason recorded'}`,
+          ],
+          remote: options.remote,
         });
-      }
-      for (const skill of skills) {
-        counts.skills += 1;
-        options.log(`start ${skill.id}`);
-        const done = await withLimit(
-          (signal) =>
-            scanSkill(
-              git,
-              source.repository,
-              pin.ref,
-              skill.id,
-              providers,
-              stored,
-              options.output,
-              signal,
-              currentByPair,
-              options.now,
-              prior,
-              pin.commit,
-            ),
-          options.skillTimeoutMs,
-        );
-        if (done === null) {
-          unfinished.push({ skill: skill.id, repository: source.repository, reason: 'scan did not finish' });
-          options.log(`did not finish ${skill.id} within ${options.skillTimeoutMs} ms`);
+        gitProviders.push(git);
+        // A repository that cannot be read is recorded, never dropped: each of its skills gets a fixed reason.
+        const listing = remembering(git);
+        let scan: ScanResult;
+        try {
+          scan = await scanRepository({ provider: listing, repository: source.repository, ref: pin.ref });
+          if (scan.revision.commit !== pin.commit) throw new Error('the scan is of another commit than the pin');
+        } catch {
+          notScanned.push({ skill: source.repository, repository: source.repository, reason: REPOSITORY_FAILED });
+          options.log(`${source.repository}: could not be scanned, skipped`);
           continue;
         }
-        counts.scanned += done.scanned;
-        counts.reused += done.reused;
-        if (done.refused) counts.refused += 1;
-        reports.push(...done.reports);
+        if (scan.coverage.state !== 'complete') {
+          for (const module of scan.modules.length > 0 ? scan.modules : [{ id: source.repository }]) {
+            notScanned.push({ skill: module.id, repository: source.repository, reason: REPOSITORY_INCOMPLETE });
+          }
+          options.log(`${source.repository}: not read completely, skipped`);
+          continue;
+        }
+        const prior: PriorScan = { repository: source.repository, commit: pin.commit, scan, tree: listing.tree() };
+        const wanted = (id: string) => options.listed === undefined || options.listed.has(id);
+        const indexed = scan.modules.filter(
+          (module) => module.status === 'indexed' && module.digest !== null && wanted(module.id),
+        );
+        const agrees = (module: { id: string; digest: string | null }) =>
+          options.listed === undefined || options.listed.get(module.id) === module.digest;
+        // The catalog and the pin must agree on the digest. A mismatch is recorded, never scanned silently.
+        for (const module of indexed.filter((item) => !agrees(item))) {
+          notScanned.push({ skill: module.id, repository: source.repository, reason: 'catalog and pin disagree' });
+        }
+        const skills = indexed.filter((module) => agrees(module));
+        // A listed skill of this repository that the pinned commit does not have is recorded with a fixed reason.
+        if (options.listed !== undefined) {
+          const present = new Set(scan.modules.map((module) => module.id));
+          for (const id of options.listed.keys()) {
+            if (id.startsWith(`${scan.source.id}:`) && !present.has(id))
+              notScanned.push({ skill: id, repository: source.repository, reason: SKILL_MISSING_AT_PIN });
+          }
+        }
+        // A blocked skill has no closure to scan at this commit. It is recorded, never left out silently.
+        for (const module of scan.modules.filter((item) => item.status === 'blocked' && wanted(item.id))) {
+          const issue = module.issues[0];
+          notScanned.push({
+            skill: module.id,
+            repository: source.repository,
+            reason: `blocked at the pinned commit: ${issue ? fixedReason(issue.code).code : 'no reason recorded'}`,
+          });
+        }
+        for (const skill of skills) {
+          counts.skills += 1;
+          options.log(`start ${skill.id}`);
+          const done = await withLimit(
+            (signal) =>
+              scanSkill(
+                git,
+                source.repository,
+                pin.ref,
+                skill.id,
+                providers,
+                stored,
+                options.output,
+                signal,
+                currentByPair,
+                options.now,
+                prior,
+                pin.commit,
+              ),
+            options.skillTimeoutMs,
+          );
+          if (done === null) {
+            unfinished.push({ skill: skill.id, repository: source.repository, reason: 'scan did not finish' });
+            options.log(`did not finish ${skill.id} within ${options.skillTimeoutMs} ms`);
+            continue;
+          }
+          counts.scanned += done.scanned;
+          counts.reused += done.reused;
+          if (done.refused) counts.refused += 1;
+          reports.push(...done.reports);
+        }
+        options.log(`${source.repository} ${scan.revision.commit.slice(0, 7)}: ${skills.length} skills`);
       }
-      options.log(`${source.repository} ${scan.revision.commit.slice(0, 7)}: ${skills.length} skills`);
     }
+  } finally {
+    await Promise.all(gitProviders.map((provider) => provider.close()));
   }
   return { counts, reports, unfinished, notScanned, currentByPair };
 }
@@ -615,9 +689,25 @@ async function main(): Promise<number> {
         snapshot === null
           ? reports
           : reports.filter((report) => allowed.has(key(report.subject.skillDigest, report.subject.closureDigest)));
-      const file = publicSecurityFile(inSnapshot, now, (pair) =>
+      const built = publicSecurityFile(inSnapshot, now, (pair) =>
         currentByPair.get(`${pair.digest}|${pair.closureDigest}`),
       );
+      const reusedKeys = new Set(
+        inSnapshot
+          .filter(isReusedReport)
+          .map((report) =>
+            publishedKey(
+              report.subject.skillDigest ?? '',
+              report.subject.closureDigest ?? '',
+              report.provider.name,
+              report.provider.version,
+            ),
+          ),
+      );
+      const file = {
+        ...built,
+        entries: keepPublished(built.entries, await readPublishedEntries(values.public), reusedKeys),
+      };
       const coverage = coverageOf(
         snapshot?.skills ?? [],
         file.entries,
