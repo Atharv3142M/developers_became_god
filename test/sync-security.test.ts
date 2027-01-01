@@ -9,7 +9,7 @@ const fixture = await readFile(fileURLToPath(new URL('./fixtures/site/catalog.js
 const catalog = JSON.parse(fixture) as { skills: Array<{ slug: string; digest: string | null; closureDigest: string | null }> };
 const [first, second] = catalog.skills;
 
-const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0, unknown: 0 };
 const report = (provider: string, state = 'complete') => ({ provider, providerVersion: '1', state, decision: 'no-blocking-findings', reasons: [], counts, findings: [], suppressed: 0, files: { analyzed: 1, total: 1 }, advisories: 'checked', analyzedAt: '2026-12-31T00:00:00Z', expiresAt: null });
 
 const entry = (listing: { digest: string | null; closureDigest: string | null }, security: unknown[]) => ({ digest: listing.digest, closureDigest: listing.closureDigest, security });
@@ -109,4 +109,27 @@ test('the built Security page states add up to every listing, and match the clas
     assert.equal(row.listings, expected.get(row.key) ?? 0, `${row.key} count on the page matches the classifier`);
   }
   assert.equal(rows.reduce((sum, row) => sum + row.listings, 0), snapshot.skills.length);
+});
+
+test('refuses an unknown provider, and an unknown field in a report', () => {
+  const unknownProvider = entry(first, [{ ...report('dbg-static'), provider: 'other-scanner' }]);
+  assert.throws(() => applySecurityFile(fixture, file([unknownProvider])), /provider is not one of the known values/);
+  const extraField = entry(first, [{ ...report('dbg-static'), raw: 'copied' }]);
+  assert.throws(() => applySecurityFile(fixture, file([extraField])), /unknown field "raw"/);
+});
+
+test('refuses a complete report with no analysis date or no counts', () => {
+  const noDate = { ...report('skillspector'), analyzedAt: null };
+  assert.throws(() => applySecurityFile(fixture, file([entry(first, [noDate])])), /no analysis date or counts/);
+  const { counts: _counts, ...noCounts } = report('skillspector');
+  assert.throws(() => applySecurityFile(fixture, file([entry(first, [noCounts])])), /no counts|unknown|not an object|missing/);
+});
+
+test('refuses text that is too long, and copies no finding message', () => {
+  const long = { ...report('dbg-static'), reasons: ['x'.repeat(301)] };
+  assert.throws(() => applySecurityFile(fixture, file([entry(first, [long])])), /at most 300 characters/);
+  const withMessage = { ...report('skillspector'), findings: [{ rule: 'TR2', category: null, severity: 'high', path: 'SKILL.md', line: 3, message: 'SECRET-QUOTE' }] };
+  const result = applySecurityFile(fixture, file([entry(first, [withMessage])]));
+  assert.doesNotMatch(result.catalogText, /SECRET-QUOTE/);
+  assert.match(result.catalogText, /"rule": "TR2"/);
 });

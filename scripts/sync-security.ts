@@ -22,6 +22,15 @@ export const SECURITY_FILE_SCHEMA = 'dbg.catalog-security/v1';
 
 const PROVIDERS = ['dbg-static', 'skillspector'] as const;
 const STATES = ['complete', 'partial', 'failed', 'unavailable', 'not-run'] as const;
+const REPORT_STATES = ['complete', 'partial', 'failed', 'unavailable'];
+const DECISIONS = ['blocked', 'needs-review', 'no-blocking-findings'];
+const ADVISORIES = ['checked', 'not-checked', 'partial'];
+const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info', 'unknown'];
+/** The only report keys the site copies. Anything else in a report refuses the whole file. */
+const REPORT_KEYS = ['provider', 'providerVersion', 'state', 'decision', 'reasons', 'counts', 'findings', 'suppressed', 'files', 'advisories', 'analyzedAt', 'expiresAt'];
+const FINDING_KEYS = ['rule', 'category', 'severity', 'path', 'line', 'message'];
+const MAX_TEXT = 300;
+const MAX_LIST = 500;
 
 export interface SyncResult {
   catalogText: string;
@@ -43,6 +52,75 @@ interface Entry {
   digest: string;
   closureDigest: string;
   security: Array<{ provider: string; state: string }>;
+}
+
+type Dict = Record<string, unknown>;
+const isDict = (value: unknown): value is Dict => typeof value === 'object' && value !== null && !Array.isArray(value);
+const text = (value: unknown, what: string, max = MAX_TEXT): string => {
+  if (typeof value !== 'string' || value.length > max) throw new Error(`${what} must be text of at most ${max} characters. Refusing the file.`);
+  return value;
+};
+const textOrNull = (value: unknown, what: string, max = MAX_TEXT) => (value === null ? null : text(value, what, max));
+const count = (value: unknown, what: string) => {
+  if (!Number.isSafeInteger(value) || (value as number) < 0) throw new Error(`${what} must be a whole number. Refusing the file.`);
+  return value as number;
+};
+const oneOf = (value: unknown, allowed: string[], what: string) => {
+  if (typeof value !== 'string' || !allowed.includes(value)) throw new Error(`${what} is not one of the known values. Refusing the file.`);
+  return value;
+};
+const onlyKeys = (value: Dict, allowed: string[], what: string) => {
+  for (const key of Object.keys(value)) if (!allowed.includes(key)) throw new Error(`${what} has an unknown field "${key.slice(0, 40)}". Refusing the file.`);
+};
+
+/**
+ * Copies one report with known keys, known values and limits on every text. Refuses anything that does not fit.
+ * A complete report must say when it was analyzed and what it counted. The SkillSpector message is never copied.
+ */
+export function normalizeReport(raw: unknown): Record<string, unknown> {
+  if (!isDict(raw)) throw new Error('A report is not an object. Refusing the file.');
+  onlyKeys(raw, REPORT_KEYS, 'A report');
+  const provider = oneOf(raw.provider, [...PROVIDERS], 'A report provider');
+  const state = oneOf(raw.state, REPORT_STATES, 'A report state');
+  const decision = oneOf(raw.decision, DECISIONS, 'A report decision');
+  const advisories = oneOf(raw.advisories, ADVISORIES, 'A report advisories');
+  if (!Array.isArray(raw.reasons) || raw.reasons.length > 20) throw new Error('A report reasons list is missing or too long. Refusing the file.');
+  const reasons = raw.reasons.map((reason) => text(reason, 'A report reason'));
+  if (!isDict(raw.counts)) throw new Error('A report has no counts. Refusing the file.');
+  onlyKeys(raw.counts, SEVERITIES, 'A report count');
+  const counts = Object.fromEntries(SEVERITIES.map((severity) => [severity, count(raw.counts && (raw.counts as Dict)[severity], `A ${severity} count`)]));
+  if (!isDict(raw.files)) throw new Error('A report has no file totals. Refusing the file.');
+  onlyKeys(raw.files, ['analyzed', 'total'], 'A report file total');
+  const files = { analyzed: raw.files.analyzed === null ? null : count(raw.files.analyzed, 'Analyzed files'), total: count(raw.files.total, 'Total files') };
+  if (!Array.isArray(raw.findings) || raw.findings.length > MAX_LIST) throw new Error('A report findings list is missing or too long. Refusing the file.');
+  const findings = raw.findings.map((finding) => {
+    if (!isDict(finding)) throw new Error('A finding is not an object. Refusing the file.');
+    onlyKeys(finding, FINDING_KEYS, 'A finding');
+    return {
+      rule: text(finding.rule, 'A finding rule', 120),
+      category: textOrNull(finding.category, 'A finding category', 80),
+      severity: oneOf(finding.severity, SEVERITIES, 'A finding severity'),
+      path: textOrNull(finding.path, 'A finding path'),
+      line: finding.line === null ? null : count(finding.line, 'A finding line'),
+      // The stored message can quote the skill's own text. It is validated as text but never copied.
+    };
+  });
+  const analyzedAt = raw.analyzedAt === undefined || raw.analyzedAt === null ? null : text(raw.analyzedAt, 'analyzedAt', 40);
+  if (state === 'complete' && (analyzedAt === null || raw.counts === undefined)) throw new Error(`A complete ${provider} report has no analysis date or counts. Refusing the file.`);
+  return {
+    provider,
+    providerVersion: textOrNull(raw.providerVersion ?? null, 'providerVersion', 80),
+    state,
+    decision,
+    reasons,
+    counts,
+    findings,
+    suppressed: count(raw.suppressed, 'suppressed'),
+    files,
+    advisories,
+    analyzedAt,
+    expiresAt: textOrNull(raw.expiresAt ?? null, 'expiresAt', 40),
+  };
 }
 
 /**
@@ -74,12 +152,13 @@ export function applySecurityFile(catalogText: string, fileText: string): SyncRe
   for (const raw of file.entries as Entry[]) {
     if (typeof raw.digest !== 'string' || typeof raw.closureDigest !== 'string') throw new Error('An entry has no digest pair, so it cannot be matched to a listing. Refusing the file.');
     if (!Array.isArray(raw.security)) throw new Error('An entry has no security list. Refusing the file.');
+    const security = raw.security.map(normalizeReport) as Entry['security'];
     const key = `${raw.digest}|${raw.closureDigest}`;
     if (seen.has(key)) throw new Error('Two entries have the same digest pair. Refusing the file.');
     seen.add(key);
     const matched = byDigest.get(key);
     if (!matched) throw new Error('An entry matches no listing in this catalog, so the file was made for another catalog. Refusing it.');
-    for (const listing of matched) evidence.set(listing, raw);
+    for (const listing of matched) evidence.set(listing, { ...raw, security });
   }
 
   const expected = coverageOf(listings, evidence);
