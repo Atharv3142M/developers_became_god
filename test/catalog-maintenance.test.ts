@@ -7,7 +7,7 @@ import {
   type CuratedSources,
   type SourceEvidence,
 } from '../scripts/catalog-sources.ts';
-import { contentChanged, failureLines, maintenancePlan } from '../scripts/catalog-maintenance.ts';
+import { contentChanged, failureLines, maintenancePlan, skipSummary } from '../scripts/catalog-maintenance.ts';
 
 const NOW = Date.parse('2027-01-01T12:00:00Z');
 const A = 'a'.repeat(40);
@@ -133,4 +133,148 @@ test('a skill that is added or removed changes the listing', () => {
   const after = { skills: [] };
   assert.equal(contentChanged(before, after), true);
   assert.equal(contentChanged(before, listing('d'.repeat(8))), false);
+});
+
+const moved = () => list([source({ pins: [{ ref: 'refs/heads/main', commit: B }] })]);
+
+test('a moved pin whose license file blob changed is material and waits for a reader', () => {
+  const result = plan({ next: moved(), nextEvidence: [{ ...evidence('y'.repeat(40)), commit: B }] });
+  assert.equal(result.material, true);
+  assert.equal(result.propose, false);
+});
+
+test('a moved pin that adds a notice file is material', () => {
+  const next = {
+    ...evidence(),
+    commit: B,
+    licenseFiles: [
+      ...evidence().licenseFiles,
+      { path: 'NOTICE', kind: 'notice' as const, blob: 'n'.repeat(40), spdx: null },
+    ],
+  };
+  const result = plan({ next: moved(), nextEvidence: [next] });
+  assert.equal(result.material, true);
+});
+
+test('a moved pin that leaves out a skill is material', () => {
+  const next = { ...evidence(), commit: B, leftOut: [{ skill: 'x', reason: 'license' }] };
+  assert.equal(plan({ next: moved(), nextEvidence: [next] }).material, true);
+});
+
+test('a repository renamed under the same id is material', () => {
+  const next = { ...evidence(), commit: B, repository: 'owner/renamed' };
+  assert.equal(plan({ next: moved(), nextEvidence: [next] }).material, true);
+});
+
+test('a moved pin with the same license files, notices and left-out skills is not material', () => {
+  const next = { ...evidence(), commit: B };
+  const same = listing('d'.repeat(8));
+  const result = plan({ next: moved(), nextEvidence: [next], previousCatalog: same, nextCatalog: same });
+  assert.equal(result.material, false);
+  assert.equal(result.publish, true);
+  assert.equal(result.propose, false);
+});
+
+test('a moved pin that changes a security decision, or drops a skill to partial coverage, is material', () => {
+  const listingWith = (over: Record<string, unknown>) => ({
+    skills: [
+      {
+        id: 'github:42:skill',
+        digest: 'd'.repeat(8),
+        closureDigest: 'c'.repeat(8),
+        license: 'MIT',
+        versionState: 'current',
+        revision: { coverage: 'complete' },
+        security: [{ provider: 'dbg-static', state: 'complete', decision: 'pass' }],
+        ...over,
+      },
+    ],
+  });
+  const before = listingWith({});
+  assert.equal(
+    contentChanged(
+      before,
+      listingWith({ security: [{ provider: 'dbg-static', state: 'complete', decision: 'review' }] }),
+    ),
+    true,
+  );
+  assert.equal(contentChanged(before, listingWith({ revision: { coverage: 'partial' } })), true);
+  assert.equal(contentChanged(before, listingWith({ versionState: 'superseded' })), true);
+  assert.equal(
+    contentChanged(
+      before,
+      listingWith({ security: [{ provider: 'dbg-static', state: 'complete', decision: 'pass', analyzedAt: 'later' }] }),
+    ),
+    false,
+  );
+});
+
+test('a pack that changes its skills or relations changes the listing', () => {
+  const pack = (skills: string[]) => ({
+    packs: [
+      {
+        id: 'github:42:package:.',
+        slug: 'p',
+        name: 'p',
+        version: '1',
+        skills,
+        relations: [],
+        revision: { coverage: 'complete', commit: 'a' },
+      },
+    ],
+    skills: [],
+  });
+  assert.equal(contentChanged(pack(['a']), pack(['a', 'b'])), true);
+  assert.equal(
+    contentChanged(pack(['a']), {
+      ...pack(['a']),
+      packs: [{ ...pack(['a']).packs[0], revision: { coverage: 'complete', commit: 'b' } }],
+    }),
+    false,
+  );
+});
+
+test('check times older than half the staleness limit make a refresh due, even without a change', () => {
+  const old = list([source({ checked: { at: '2026-12-20T00:00:00Z', stars: 1, run: null } })]);
+  const result = plan({ previous: old, next: old });
+  assert.equal(result.refreshDue, true);
+  assert.equal(result.material, false);
+  assert.equal(result.propose, true);
+});
+
+test('recent check times do not make a refresh due', () => {
+  const recent = list([source({ checked: { at: '2026-12-27T00:00:00Z', stars: 1, run: null } })]);
+  const result = plan({ previous: recent, next: recent });
+  assert.equal(result.refreshDue, false);
+  assert.equal(result.propose, false);
+});
+
+test('a kept source does not keep a refresh due forever', () => {
+  const old = list([source({ checked: { at: '2026-12-01T00:00:00Z', stars: 1, run: null } })]);
+  const result = plan({ previous: old, next: old, failures: ['owner/repo: GitHub answered 500.'] });
+  assert.equal(result.refreshDue, false);
+  assert.equal(result.propose, false);
+});
+
+test('a run with moved pins but no listing change says so, and pushes nothing', () => {
+  const result = plan({
+    next: moved(),
+    previousCatalog: listing('d'.repeat(8)),
+    nextCatalog: listing('d'.repeat(8)),
+    nextEvidence: [{ ...evidence(), commit: B }],
+  });
+  assert.deepEqual(result.pinsMoved, [{ repository: 'owner/repo', from: 'aaaaaaa', to: 'bbbbbbb' }]);
+  assert.equal(result.propose, false);
+  assert.match(
+    skipSummary(result),
+    /^Pins moved without a listing change: owner\/repo aaaaaaa → bbbbbbb\. Nothing is pushed/,
+  );
+});
+
+test('a pushed run and a failed build give no skip summary', () => {
+  assert.equal(
+    skipSummary(plan({ next: moved(), nextCatalog: listing('e'.repeat(8)), previousCatalog: listing('d'.repeat(8)) })),
+    '',
+  );
+  assert.equal(skipSummary(plan({ next: moved(), build: 'failed', nextEvidence: [] })), '');
 });
