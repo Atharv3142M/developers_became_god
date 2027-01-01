@@ -123,9 +123,6 @@ describe('report choice', () => {
     const current = identityOf(base);
     const changes: Array<(r: SecurityReport) => void> = [
       (r) => {
-        r.provider.version = '1.0.0';
-      },
-      (r) => {
         r.provider.rules = '2';
       },
       (r) => {

@@ -3,6 +3,7 @@
 
 import { RULES } from '../evidence/findings.ts';
 import { ScanError } from '../scanner/errors.ts';
+import { NATIVE_PROVIDER } from '../security/native.ts';
 import { compareStrings } from '../scanner/hash.ts';
 import { SECURITY_SCHEMA_VERSION, SEVERITIES, type SecurityReport, type Severity } from '../security/types.ts';
 import { clip } from './text.ts';
@@ -80,12 +81,17 @@ export interface Identity {
   advisories: string | null;
 }
 
+/**
+ * The identity of a report. The built-in checks are identified by their rules version, not by the
+ * package version, so a release does not make their reports out of date. RULES_VERSION changes
+ * when a rule changes (tests/rules-version.test.ts fails otherwise).
+ */
 export function identityOf(report: SecurityReport): Identity {
   return {
     skillDigest: report.subject.skillDigest,
     closureDigest: report.subject.closureDigest,
     provider: report.provider.name,
-    providerVersion: report.provider.version,
+    providerVersion: report.provider.name === NATIVE_PROVIDER.name ? null : report.provider.version,
     rules: report.provider.rules,
     config: report.provider.config,
     policy: report.policy.version,

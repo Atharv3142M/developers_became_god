@@ -33,6 +33,7 @@ import {
 import type { SecurityReport } from '../src/security/types.ts';
 import { identityOf, type Identity, publicSecurityFile, sameIdentity } from '../src/catalog/security.ts';
 import { compareStrings } from '../src/scanner/hash.ts';
+import { emptyManifest, sha256Of, writeManifest } from '../src/security/manifest.ts';
 import { RULES_VERSION } from '../src/evidence/findings.ts';
 import { parseCuratedSources, type CuratedSources } from './catalog-sources.ts';
 import { GitProvider } from './git-provider.ts';
@@ -179,7 +180,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{
       provider: nativeProvider,
       identity: (closure) => ({
         provider: NATIVE_PROVIDER.name,
-        providerVersion: NATIVE_PROVIDER.version,
+        providerVersion: null,
         rules: String(RULES_VERSION),
         config: NATIVE_PROVIDER.config,
         policy: POLICY_VERSION,
@@ -414,6 +415,18 @@ async function main(): Promise<number> {
       })
       .sort((a, b) => compareStrings(`${a.skillDigest}|${a.closureDigest}`, `${b.skillDigest}|${b.closureDigest}`));
     await writeFile(join(output, 'identities.json'), `${JSON.stringify(identities, null, 2)}\n`, 'utf8');
+    // The manifest records the SHA-256 of every file in the folder, so the build can refuse a changed or mixed-up file.
+    const files: Record<string, string> = {};
+    for (const name of (await readdir(output))
+      .filter((item) => item.endsWith('.json') && item !== 'manifest.json')
+      .sort(compareStrings)) {
+      files[name] = sha256Of(await readFile(join(output, name)));
+    }
+    await writeManifest(join(output, 'manifest.json'), {
+      ...emptyManifest(null),
+      identities: { file: 'identities.json', sha256: files['identities.json'] },
+      files,
+    });
     console.log(JSON.stringify({ ...counts, unfinished: unfinished.length }));
     if (values.public) {
       const snapshot = values.snapshot ? JSON.parse(await readFile(resolve(values.snapshot), 'utf8')) : null;

@@ -20,7 +20,7 @@ import { SEVERITIES, type SecurityFinding, type SecurityReason, type Severity } 
 export const SKILLSPECTOR_VERSION = '2.14.0';
 
 /** Raise this when the way DBG reads the output changes, so older cached results are not used. */
-const ADAPTER = 1;
+export const ADAPTER = 1;
 const ARGS = ['scan', '--no-llm', '--format', 'json', '--fail-on-incomplete', '--'];
 const MAX_FINDINGS = 1_000;
 /** Analyzers that need a model. DBG keeps them off. */

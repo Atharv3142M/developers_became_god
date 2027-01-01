@@ -37,9 +37,6 @@ describe('report reuse in the catalog security scan', () => {
     assert.equal(matches(stored, current(stored)), true);
     const changes: Array<(r: SecurityReport) => void> = [
       (r) => {
-        r.provider.version = '9.9.9';
-      },
-      (r) => {
         r.provider.rules = '2';
       },
       (r) => {
