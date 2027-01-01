@@ -47,7 +47,13 @@ import { compareStrings } from '../src/scanner/hash.ts';
 import { checkManifestFiles, emptyManifest, sha256Of, writeManifest } from '../src/security/manifest.ts';
 import { ScanError } from '../src/scanner/errors.ts';
 import { RULES_VERSION } from '../src/evidence/findings.ts';
-import { parseCuratedSources, type CuratedSources } from './catalog-sources.ts';
+import {
+  parseCuratedSources,
+  type CuratedSource,
+  type CuratedSources,
+  type Pin as CuratedPin,
+} from './catalog-sources.ts';
+import { MAX_WORKERS, type PoolJob, runPool, type Settled } from './scan-pool.ts';
 import { GitProvider, type GitProviderOptions } from './git-provider.ts';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -75,6 +81,10 @@ interface Options {
   list: CuratedSources;
   cache: string;
   output: string;
+  /** How many skills are scanned at once. The default is 1. */
+  workers?: number;
+  /** Stops the run: no new skill starts, and running ones are ended. Finished reports are kept. */
+  signal?: AbortSignal;
   /** Where to fetch from. Only the tests change this; the scan reads GitHub. */
   remote?: GitProviderOptions['remote'];
   skillspector: boolean;
@@ -95,8 +105,14 @@ export interface Unfinished {
  * Runs the work with at most `ms`. When the time runs out the work gets an abort
  * signal, which stops any scanner process it started, and the result is null.
  */
-async function withLimit<T>(work: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T | null> {
+async function withLimit<T>(
+  work: (signal: AbortSignal) => Promise<T>,
+  ms: number,
+  outer?: AbortSignal,
+): Promise<T | null> {
   const stop = new AbortController();
+  const forward = () => stop.abort();
+  outer?.addEventListener('abort', forward, { once: true });
   const running = work(stop.signal);
   running.catch(() => undefined);
   let timer: NodeJS.Timeout | undefined;
@@ -109,6 +125,7 @@ async function withLimit<T>(work: (signal: AbortSignal) => Promise<T>, ms: numbe
     return result;
   } finally {
     clearTimeout(timer);
+    outer?.removeEventListener('abort', forward);
   }
 }
 
@@ -437,6 +454,8 @@ export async function scanCatalogSecurity(options: Options): Promise<{
   notScanned: Unfinished[];
   currentByPair: Map<string, Map<string, Identity>>;
   skillspectorVersion: string | null;
+  retries: Array<{ skill: string; repository: string; first: string }>;
+  tries: { attempts: number; timeouts: number; crashed: number; stopped: number; retried: number; partial: number };
 }> {
   await mkdir(options.output, { recursive: true });
   const stored = await existing(options.output, await recordedFiles(options.output));
@@ -501,121 +520,298 @@ export async function scanCatalogSecurity(options: Options): Promise<{
   }
   const counts: ScanCounts = { skills: 0, scanned: 0, reused: 0, refused: 0 };
   const currentByPair = new Map<string, Map<string, Identity>>();
-  const reports: SecurityReport[] = [];
   const unfinished: Unfinished[] = [];
   const notScanned: Unfinished[] = [];
-  // Every provider opened here holds cat-file processes, which are closed when the scan ends, also when it fails.
-  const gitProviders: GitProvider[] = [];
-  try {
-    for (const source of options.list.sources) {
-      if (source.id === null) {
-        notScanned.push({ skill: source.repository, repository: source.repository, reason: REPOSITORY_NOT_LISTED });
-        options.log(`${source.repository}: no GitHub id recorded yet, skipped`);
+  const workers = options.workers ?? 1;
+  const stopSignal = options.signal ?? new AbortController().signal;
+  // A repository stays open from its listing until its last skill ends, and only a few are open at once.
+  const openLimit = Math.max(2, Math.min(workers, MAX_WORKERS));
+  const opened: GitProvider[] = [];
+  const pending = new Map<GitProvider, number>();
+  const slots: Slot[] = [];
+  const queue: PoolJob<Outcome, Attempt>[] = [];
+  const sources = options.list.sources;
+  let nextSource = 0;
+
+  const openRepository = (source: CuratedSource, pin: CuratedPin, id: number): GitProvider => {
+    const git = new GitProvider({
+      dir: options.cache,
+      repositories: [
+        {
+          info: {
+            id,
+            fullName: source.repository,
+            defaultBranch: source.defaultBranch,
+            private: false,
+            htmlUrl: `https://github.com/${source.repository}`,
+          },
+          refs: { [pin.ref]: pin.commit },
+        },
+      ],
+      remote: options.remote,
+    });
+    opened.push(git);
+    return git;
+  };
+
+  // Lists one repository and queues its skills. A repository that cannot be read is recorded, never dropped.
+  async function prepare(source: CuratedSource): Promise<void> {
+    if (source.id === null) {
+      notScanned.push({ skill: source.repository, repository: source.repository, reason: REPOSITORY_NOT_LISTED });
+      options.log(`${source.repository}: no GitHub id recorded yet, skipped`);
+      return;
+    }
+    const id = source.id;
+    for (const pin of source.pins.slice(-1)) {
+      const git = openRepository(source, pin, id);
+      const listing = remembering(git);
+      let scan: ScanResult;
+      try {
+        scan = await scanRepository({ provider: listing, repository: source.repository, ref: pin.ref });
+        if (scan.revision.commit !== pin.commit) throw new Error('the scan is of another commit than the pin');
+      } catch {
+        notScanned.push({ skill: source.repository, repository: source.repository, reason: REPOSITORY_FAILED });
+        options.log(`${source.repository}: could not be scanned, skipped`);
+        await git.close();
         continue;
       }
-      for (const pin of source.pins.slice(-1)) {
-        const git = new GitProvider({
-          dir: options.cache,
-          repositories: [
-            {
-              info: {
-                id: source.id,
-                fullName: source.repository,
-                defaultBranch: source.defaultBranch,
-                private: false,
-                htmlUrl: `https://github.com/${source.repository}`,
-              },
-              refs: { [pin.ref]: pin.commit },
-            },
-          ],
-          remote: options.remote,
+      if (scan.coverage.state !== 'complete') {
+        for (const module of scan.modules.length > 0 ? scan.modules : [{ id: source.repository }]) {
+          notScanned.push({ skill: module.id, repository: source.repository, reason: REPOSITORY_INCOMPLETE });
+        }
+        options.log(`${source.repository}: not read completely, skipped`);
+        await git.close();
+        continue;
+      }
+      const prior: PriorScan = { repository: source.repository, commit: pin.commit, scan, tree: listing.tree() };
+      const wanted = (skill: string) => options.listed === undefined || options.listed.has(skill);
+      const indexed = scan.modules.filter(
+        (module) => module.status === 'indexed' && module.digest !== null && wanted(module.id),
+      );
+      const agrees = (module: { id: string; digest: string | null }) =>
+        options.listed === undefined || options.listed.get(module.id) === module.digest;
+      // The catalog and the pin must agree on the digest. A mismatch is recorded, never scanned silently.
+      for (const module of indexed.filter((item) => !agrees(item))) {
+        notScanned.push({ skill: module.id, repository: source.repository, reason: 'catalog and pin disagree' });
+      }
+      const skills = indexed.filter((module) => agrees(module));
+      // A listed skill of this repository that the pinned commit does not have is recorded with a fixed reason.
+      if (options.listed !== undefined) {
+        const present = new Set(scan.modules.map((module) => module.id));
+        for (const skill of options.listed.keys()) {
+          if (skill.startsWith(`${scan.source.id}:`) && !present.has(skill))
+            notScanned.push({ skill, repository: source.repository, reason: SKILL_MISSING_AT_PIN });
+        }
+      }
+      // A blocked skill has no closure to scan at this commit. It is recorded, never left out silently.
+      for (const module of scan.modules.filter((item) => item.status === 'blocked' && wanted(item.id))) {
+        const issue = module.issues[0];
+        notScanned.push({
+          skill: module.id,
+          repository: source.repository,
+          reason: `blocked at the pinned commit: ${issue ? fixedReason(issue.code).code : 'no reason recorded'}`,
         });
-        gitProviders.push(git);
-        // A repository that cannot be read is recorded, never dropped: each of its skills gets a fixed reason.
-        const listing = remembering(git);
-        let scan: ScanResult;
-        try {
-          scan = await scanRepository({ provider: listing, repository: source.repository, ref: pin.ref });
-          if (scan.revision.commit !== pin.commit) throw new Error('the scan is of another commit than the pin');
-        } catch {
-          notScanned.push({ skill: source.repository, repository: source.repository, reason: REPOSITORY_FAILED });
-          options.log(`${source.repository}: could not be scanned, skipped`);
-          continue;
-        }
-        if (scan.coverage.state !== 'complete') {
-          for (const module of scan.modules.length > 0 ? scan.modules : [{ id: source.repository }]) {
-            notScanned.push({ skill: module.id, repository: source.repository, reason: REPOSITORY_INCOMPLETE });
-          }
-          options.log(`${source.repository}: not read completely, skipped`);
-          continue;
-        }
-        const prior: PriorScan = { repository: source.repository, commit: pin.commit, scan, tree: listing.tree() };
-        const wanted = (id: string) => options.listed === undefined || options.listed.has(id);
-        const indexed = scan.modules.filter(
-          (module) => module.status === 'indexed' && module.digest !== null && wanted(module.id),
-        );
-        const agrees = (module: { id: string; digest: string | null }) =>
-          options.listed === undefined || options.listed.get(module.id) === module.digest;
-        // The catalog and the pin must agree on the digest. A mismatch is recorded, never scanned silently.
-        for (const module of indexed.filter((item) => !agrees(item))) {
-          notScanned.push({ skill: module.id, repository: source.repository, reason: 'catalog and pin disagree' });
-        }
-        const skills = indexed.filter((module) => agrees(module));
-        // A listed skill of this repository that the pinned commit does not have is recorded with a fixed reason.
-        if (options.listed !== undefined) {
-          const present = new Set(scan.modules.map((module) => module.id));
-          for (const id of options.listed.keys()) {
-            if (id.startsWith(`${scan.source.id}:`) && !present.has(id))
-              notScanned.push({ skill: id, repository: source.repository, reason: SKILL_MISSING_AT_PIN });
-          }
-        }
-        // A blocked skill has no closure to scan at this commit. It is recorded, never left out silently.
-        for (const module of scan.modules.filter((item) => item.status === 'blocked' && wanted(item.id))) {
-          const issue = module.issues[0];
-          notScanned.push({
-            skill: module.id,
-            repository: source.repository,
-            reason: `blocked at the pinned commit: ${issue ? fixedReason(issue.code).code : 'no reason recorded'}`,
-          });
-        }
-        for (const skill of skills) {
-          counts.skills += 1;
-          options.log(`start ${skill.id}`);
-          const done = await withLimit(
-            (signal) =>
-              scanSkill(
-                git,
-                source.repository,
-                pin.ref,
-                skill.id,
-                providers,
-                stored,
-                options.output,
-                signal,
-                currentByPair,
-                options.now,
-                prior,
-                pin.commit,
-              ),
-            options.skillTimeoutMs,
-          );
-          if (done === null) {
-            unfinished.push({ skill: skill.id, repository: source.repository, reason: 'scan did not finish' });
-            options.log(`did not finish ${skill.id} within ${options.skillTimeoutMs} ms`);
-            continue;
-          }
-          counts.scanned += done.scanned;
-          counts.reused += done.reused;
-          if (done.refused) counts.refused += 1;
-          reports.push(...done.reports);
-        }
-        options.log(`${source.repository} ${scan.revision.commit.slice(0, 7)}: ${skills.length} skills`);
+      }
+      options.log(`${source.repository} ${scan.revision.commit.slice(0, 7)}: ${skills.length} skills queued`);
+      if (skills.length === 0) {
+        await git.close();
+        continue;
+      }
+      counts.skills += skills.length;
+      pending.set(git, skills.length);
+      for (const skill of skills) {
+        const slot: Slot = {
+          index: slots.length,
+          source,
+          pin,
+          repository: source.repository,
+          skill: skill.id,
+          digest: String(skill.digest),
+          prior,
+          attempts: [],
+        };
+        slots.push(slot);
+        queue.push({ key: slot.digest, meta: { slot, git }, run: (signal) => runSlot(slot, git, signal) });
       }
     }
-  } finally {
-    await Promise.all(gitProviders.map((provider) => provider.close()));
   }
-  return { counts, reports, unfinished, notScanned, currentByPair, skillspectorVersion: skillspectorVersionFound };
+
+  // One skill with the time limit. The run's stop signal ends it, and its result is then a stop, not a result.
+  async function runSlot(slot: Slot, git: GitProvider, signal: AbortSignal): Promise<Outcome> {
+    if (signal.aborted) return { kind: 'stopped' };
+    try {
+      const result = await withLimit(
+        (inner) =>
+          scanSkill(
+            git,
+            slot.repository,
+            slot.pin.ref,
+            slot.skill,
+            providers,
+            stored,
+            options.output,
+            inner,
+            currentByPair,
+            options.now,
+            slot.prior,
+            slot.pin.commit,
+          ),
+        options.skillTimeoutMs,
+        signal,
+      );
+      return result === null ? { kind: 'timeout' } : { kind: 'done', result };
+    } catch (error) {
+      if (signal.aborted) return { kind: 'stopped' };
+      return { kind: 'crashed', message: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
+  // Records each attempt, and closes a repository after its last attempt.
+  async function finish(job: PoolJob<Outcome, Attempt>, outcome: Settled<Outcome>): Promise<void> {
+    const { slot, git } = job.meta;
+    const result: Outcome = outcome.ok ? outcome.value : { kind: 'crashed', message: messageOf(outcome.error) };
+    slot.attempts.push(result);
+    options.log(`${slot.skill}: ${result.kind}`);
+    const left = (pending.get(git) ?? 1) - 1;
+    if (left > 0) {
+      pending.set(git, left);
+    } else {
+      pending.delete(git);
+      await git.close();
+    }
+  }
+
+  async function next(running: ReadonlySet<string>): Promise<PoolJob<Outcome, Attempt> | 'wait' | 'end'> {
+    for (;;) {
+      const index = queue.findIndex((job) => !running.has(job.key));
+      if (index >= 0) {
+        const [job] = queue.splice(index, 1);
+        if (job !== undefined) return job;
+      }
+      if (pending.size < openLimit && nextSource < sources.length) {
+        await prepare(sources[nextSource++] as CuratedSource);
+        continue;
+      }
+      return nextSource < sources.length || queue.length > 0 || running.size > 0 ? 'wait' : 'end';
+    }
+  }
+
+  try {
+    await runPool<Outcome, Attempt>({ workers, signal: stopSignal, next, done: finish });
+    // One retry for a skill that timed out or crashed. It runs after the pool, with nothing else running.
+    const failed = slots.filter((slot) => slot.attempts.length === 1 && isFailure(slot.attempts[0]));
+    if (!stopSignal.aborted && failed.length > 0) {
+      const gits = new Map<string, GitProvider>();
+      const again: PoolJob<Outcome, Attempt>[] = failed.map((slot) => {
+        const key = `${slot.repository}|${slot.pin.commit}`;
+        let git = gits.get(key);
+        if (git === undefined) {
+          git = openRepository(slot.source, slot.pin, slot.source.id as number);
+          gits.set(key, git);
+          pending.set(git, 0);
+        }
+        pending.set(git, (pending.get(git) ?? 0) + 1);
+        const owner = git;
+        return { key: slot.digest, meta: { slot, git: owner }, run: (signal) => runSlot(slot, owner, signal) };
+      });
+      await runPool<Outcome, Attempt>({
+        workers: 1,
+        signal: stopSignal,
+        next: async () => again.shift() ?? 'end',
+        done: finish,
+      });
+    }
+  } finally {
+    await Promise.all(opened.map((git) => git.close()));
+  }
+
+  const reports: SecurityReport[] = [];
+  const retries: Array<{ skill: string; repository: string; first: string }> = [];
+  const tries = { attempts: 0, timeouts: 0, crashed: 0, stopped: 0, retried: 0, partial: 0 };
+  for (const slot of slots) {
+    for (const attempt of slot.attempts) {
+      tries.attempts += 1;
+      if (attempt.kind === 'timeout') tries.timeouts += 1;
+      if (attempt.kind === 'crashed') tries.crashed += 1;
+      if (attempt.kind === 'stopped') tries.stopped += 1;
+    }
+    if (slot.attempts.length > 1) tries.retried += 1;
+    const last = slot.attempts[slot.attempts.length - 1];
+    if (last?.kind === 'done') {
+      counts.scanned += last.result.scanned;
+      counts.reused += last.result.reused;
+      if (last.result.refused) counts.refused += 1;
+      reports.push(...last.result.reports);
+      if (slot.attempts.length > 1) {
+        retries.push({
+          skill: slot.skill,
+          repository: slot.repository,
+          first: describe(slot.attempts[0], options.skillTimeoutMs),
+        });
+      }
+    } else {
+      unfinished.push({
+        skill: slot.skill,
+        repository: slot.repository,
+        reason: describeAll(slot.attempts, options.skillTimeoutMs),
+      });
+    }
+  }
+  tries.partial = reports.filter((report) => report.state !== 'complete').length;
+  return {
+    counts,
+    reports,
+    unfinished,
+    notScanned,
+    currentByPair,
+    skillspectorVersion: skillspectorVersionFound,
+    retries,
+    tries,
+  };
+}
+
+/** One skill's place in the run. Results are merged by this order, so the output does not depend on the workers. */
+interface Slot {
+  index: number;
+  source: CuratedSource;
+  pin: CuratedPin;
+  repository: string;
+  skill: string;
+  digest: string;
+  prior: PriorScan;
+  attempts: Outcome[];
+}
+
+type Outcome =
+  | { kind: 'done'; result: SkillResult }
+  | { kind: 'timeout' }
+  | { kind: 'crashed'; message: string }
+  | { kind: 'stopped' };
+
+interface Attempt {
+  slot: Slot;
+  git: GitProvider;
+}
+
+function isFailure(outcome: Outcome): boolean {
+  return outcome.kind === 'timeout' || outcome.kind === 'crashed';
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function describe(outcome: Outcome, ms: number): string {
+  if (outcome.kind === 'timeout') return `scan did not finish within ${ms} ms`;
+  if (outcome.kind === 'crashed') return `scan failed: ${outcome.message}`;
+  if (outcome.kind === 'stopped') return 'scan stopped before it finished';
+  return 'finished';
+}
+
+function describeAll(attempts: Outcome[], ms: number): string {
+  if (attempts.length === 0) return 'the run was stopped before this skill started';
+  if (attempts.length === 1) return describe(attempts[0] as Outcome, ms);
+  return attempts.map((attempt, i) => `try ${i + 1}: ${describe(attempt, ms)}`).join('; ');
 }
 
 type Listing = { id: string; digest: string | null; closureDigest: string | null };
@@ -729,6 +925,7 @@ async function main(): Promise<number> {
       'skillspector-missing': { type: 'string' },
       snapshot: { type: 'string' },
       'skill-timeout': { type: 'string' },
+      workers: { type: 'string' },
       catalog: { type: 'string' },
       'all-skills': { type: 'boolean' },
     },
@@ -737,6 +934,9 @@ async function main(): Promise<number> {
     JSON.parse(await readFile(resolve(values.sources ?? join(ROOT, 'catalog', 'sources.json')), 'utf8')),
   );
   const timeoutSeconds = values['skill-timeout'] === undefined ? 120 : Number(values['skill-timeout']);
+  const workers = values.workers === undefined ? 1 : Number(values.workers);
+  if (!Number.isInteger(workers) || workers < 1 || workers > MAX_WORKERS)
+    throw new Error(`--workers must be a whole number from 1 to ${MAX_WORKERS}.`);
   if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0)
     throw new Error('--skill-timeout must be a number of seconds above zero.');
   const work = await mkdtemp(join(tmpdir(), 'dbg-security-'));
@@ -755,21 +955,33 @@ async function main(): Promise<number> {
       values['skillspector-missing'] === undefined
         ? undefined
         : await readPublishedFile(values['skillspector-missing']);
-    const { counts, reports, unfinished, notScanned, currentByPair, skillspectorVersion } = await scanCatalogSecurity({
-      now,
-      listed,
-      published,
-      list,
-      cache: resolve(values.cache ?? join(work, 'git')),
-      output,
-      skillspector: values.skillspector ?? false,
-      advisories: values.advisories,
-      skillTimeoutMs: timeoutSeconds * 1000,
-      log: (line) => console.log(line),
-    });
+    // Ctrl+C stops new work and keeps what finished. A second Ctrl+C is the default, which ends the process.
+    const stopper = new AbortController();
+    const interrupt = () => {
+      console.error('Stopping: no new skill will start. Finished reports are kept.');
+      stopper.abort();
+    };
+    process.once('SIGINT', interrupt);
+    const { counts, reports, unfinished, notScanned, currentByPair, skillspectorVersion, retries, tries } =
+      await scanCatalogSecurity({
+        now,
+        listed,
+        published,
+        list,
+        cache: resolve(values.cache ?? join(work, 'git')),
+        output,
+        skillspector: values.skillspector ?? false,
+        advisories: values.advisories,
+        skillTimeoutMs: timeoutSeconds * 1000,
+        workers,
+        signal: stopper.signal,
+        log: (line) => console.log(line),
+      });
+    process.off('SIGINT', interrupt);
+    console.log(JSON.stringify({ workers, tries, rssMiB: Math.round(process.resourceUsage().maxRSS / 1024) }));
     await writeFile(
       join(output, 'unfinished.json'),
-      `${JSON.stringify({ schemaVersion: 'dbg.security-unfinished/v1', skills: unfinished, notScanned }, null, 2)}\n`,
+      `${JSON.stringify({ schemaVersion: 'dbg.security-unfinished/v1', skills: unfinished, notScanned, retries }, null, 2)}\n`,
       'utf8',
     );
     // The current identity of each skill version and provider. The build reads it with --identities.
