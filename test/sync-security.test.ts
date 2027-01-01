@@ -235,3 +235,106 @@ test('refuses a reason that DBG did not write', () => {
   const odd = { ...report('dbg-static'), reasons: ['A sentence that a skill wrote itself.'] };
   assert.throws(() => applySecurityFile(fixture, file([entry(first, [odd])])), /not one of the fixed DBG reasons/);
 });
+
+// v2: the same entries, with the snapshot digest of the listing pairs, the run and the provider versions.
+const { coverageOf: coverageV2, snapshotDigestOf } = await import('../src/catalog/security-v2.ts');
+const pairsOf = () =>
+  catalog.skills.map((listing) => ({ digest: listing.digest as string, closureDigest: listing.closureDigest }));
+const run = (listings: number) => ({
+  listings,
+  scanned: 1,
+  reused: 0,
+  timedOut: 0,
+  blocked: 0,
+  notRun: listings - 1,
+  outOfDate: 0,
+  newFindings: null,
+});
+function v2File(entries: unknown[], overrides: Record<string, unknown> = {}) {
+  const typed = entries as Array<{
+    digest: string;
+    closureDigest: string;
+    security: Array<{ provider: string; state: string }>;
+  }>;
+  const file = {
+    schemaVersion: 'dbg.catalog-security/v2',
+    generatedAt: '2027-01-01T00:00:00.000Z',
+    scanner: { name: 'dbg-security-scan', version: '1.0.0' },
+    snapshot: { digest: snapshotDigestOf(pairsOf()), takenAt: null, sourcesDigest: null },
+    providers: [
+      { name: 'dbg-static', version: '1.0.0-rc.1', rules: '1', config: `sha256:${'3'.repeat(64)}`, policy: 1 },
+    ],
+    changes: {
+      previous: null,
+      reason: 'no previous snapshot',
+      added: null,
+      updated: null,
+      removed: null,
+      newlyFound: null,
+      expired: null,
+    },
+    entries,
+    coverage: coverageV2(typed),
+    run: run(catalog.skills.length),
+    ...overrides,
+  };
+  return JSON.stringify(file);
+}
+
+test('accepts a v2 file whose snapshot digest matches the listings, and returns its run details', () => {
+  const result = applySecurityFile(fixture, v2File([entry(first, [report('dbg-static')])]));
+  assert.equal(result.applied, 1);
+  assert.equal(result.securityRun.schemaVersion, 'dbg.catalog-security/v2');
+  assert.equal(result.securityRun.generatedAt, '2027-01-01T00:00:00.000Z');
+  assert.equal(result.securityRun.run?.scanned, 1);
+  assert.deepEqual(result.securityRun.providers, [{ name: 'dbg-static', version: '1.0.0-rc.1' }]);
+  assert.match(result.catalogText, /"securityRun"/);
+});
+
+test('a v1 file gives no run details, so each field is null for the page to show as unavailable', () => {
+  const result = applySecurityFile(fixture, file([entry(first, [report('dbg-static')])]));
+  assert.equal(result.securityRun.schemaVersion, SECURITY_FILE_SCHEMA);
+  assert.equal(result.securityRun.generatedAt, null);
+  assert.equal(result.securityRun.run, null);
+  assert.equal(result.securityRun.providers, null);
+});
+
+test('refuses a v2 file made for another catalog snapshot', () => {
+  assert.throws(
+    () =>
+      applySecurityFile(
+        fixture,
+        v2File([entry(first, [report('dbg-static')])], {
+          snapshot: { digest: `sha256:${'f'.repeat(64)}`, takenAt: null, sourcesDigest: null },
+        }),
+      ),
+    /another catalog snapshot/,
+  );
+});
+
+test('refuses a v2 run whose listing count is not this catalog', () => {
+  assert.throws(
+    () => applySecurityFile(fixture, v2File([entry(first, [report('dbg-static')])], { run: run(999) })),
+    /run has 999 listings/,
+  );
+});
+
+test('refuses a v2 file with an unknown field, which the v2 validator owns', () => {
+  assert.throws(
+    () => applySecurityFile(fixture, v2File([entry(first, [report('dbg-static')])], { extra: 1 })),
+    /unknown field extra/,
+  );
+});
+
+test('refuses a v2 file whose provider counts do not match its entries', () => {
+  const good = JSON.parse(v2File([entry(first, [report('dbg-static')])]));
+  good.coverage.providers['dbg-static'].complete = 5;
+  assert.throws(() => applySecurityFile(fixture, JSON.stringify(good)), /coverage that does not match its entries/);
+});
+
+test('refuses a schema that is neither v1 nor v2', () => {
+  assert.throws(
+    () => applySecurityFile(fixture, file([], { schemaVersion: 'dbg.catalog-security/v3' })),
+    /must use dbg.catalog-security\/v1 or dbg.catalog-security\/v2/,
+  );
+});

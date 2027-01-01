@@ -18,8 +18,10 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { isFixedMessage, isFixedReason, publicCategory, publicPath, publicRule } from '../src/catalog/security.ts';
+import { PUBLIC_SECURITY_SCHEMA_V2, snapshotDigestOf, validatePublicFileV2 } from '../src/catalog/security-v2.ts';
 
 export const SECURITY_FILE_SCHEMA = 'dbg.catalog-security/v1';
+const ACCEPTED_SCHEMAS = [SECURITY_FILE_SCHEMA, PUBLIC_SECURITY_SCHEMA_V2];
 
 const PROVIDERS = ['dbg-static', 'skillspector'] as const;
 const STATES = ['complete', 'partial', 'failed', 'unavailable', 'not-run'] as const;
@@ -52,6 +54,20 @@ export interface SyncResult {
   applied: number;
   /** Listings that have no entry in the file and show as not scanned. */
   notScanned: number;
+  /**
+   * The run details the site shows on the Security page. A v1 file has none, so each
+   * field is null and the page says it is unavailable. A v2 file gives them all.
+   */
+  securityRun: SecurityRun;
+}
+
+export interface SecurityRun {
+  schemaVersion: string;
+  generatedAt: string | null;
+  snapshot: { digest: string; takenAt: string | null } | null;
+  providers: Array<{ name: string; version: string }> | null;
+  changes: Record<string, unknown> | null;
+  run: Record<string, number | null> | null;
 }
 
 interface Listing {
@@ -183,15 +199,35 @@ export function normalizeReport(raw: unknown): Record<string, unknown> {
  * are recomputed from its entries and must match, or the file is refused.
  */
 export function applySecurityFile(catalogText: string, fileText: string): SyncResult {
-  const file = parse(fileText, 'The security file');
-  if (file.schemaVersion !== SECURITY_FILE_SCHEMA)
-    throw new Error(`The security file must use ${SECURITY_FILE_SCHEMA}, not ${String(file.schemaVersion)}.`);
+  const parsed = parse(fileText, 'The security file');
+  if (!ACCEPTED_SCHEMAS.includes(parsed.schemaVersion))
+    throw new Error(
+      `The security file must use ${ACCEPTED_SCHEMAS.join(' or ')}, not ${String(parsed.schemaVersion)}.`,
+    );
+  const isV2 = parsed.schemaVersion === PUBLIC_SECURITY_SCHEMA_V2;
+  // A v2 file is checked in full by its own validator, which throws on any malformed field.
+  const file = isV2
+    ? validatePublicFileV2(parsed, (entries) => {
+        for (const entry of entries) entry.security = entry.security.map(normalizeReport) as Entry['security'];
+      })
+    : parsed;
   if (!Array.isArray(file.entries)) throw new Error('The security file has no entries list.');
   if (!file.coverage || typeof file.coverage !== 'object') throw new Error('The security file has no coverage.');
 
   const catalog = parse(catalogText, 'The catalog');
   if (!Array.isArray(catalog.skills)) throw new Error('The catalog has no skills list.');
   const listings: Listing[] = catalog.skills;
+  if (isV2) {
+    const pairs = listings
+      .filter((listing) => typeof listing.digest === 'string')
+      .map((listing) => ({ digest: listing.digest as string, closureDigest: listing.closureDigest }));
+    if (file.snapshot.digest !== snapshotDigestOf(pairs))
+      throw new Error('The security file was made for another catalog snapshot. Refusing it.');
+    if (file.run.listings !== listings.length)
+      throw new Error(
+        `The security file's run has ${file.run.listings} listings, but this catalog has ${listings.length}. Refusing it.`,
+      );
+  }
 
   const byDigest = new Map<string, Listing[]>();
   for (const listing of listings) {
@@ -219,21 +255,36 @@ export function applySecurityFile(catalogText: string, fileText: string): SyncRe
   }
 
   const expected = coverageOf(listings, evidence);
-  const stated = file.coverage as Record<string, any>;
   const mismatches: string[] = [];
   const check = (name: string, computed: number, claimed: unknown) => {
     if (computed !== claimed) mismatches.push(`${name}: file says ${String(claimed)}, entries give ${computed}`);
   };
-  check('listings', expected.listings, stated.listings);
-  check('securityComplete.listings', expected.securityComplete, stated.securityComplete?.listings);
-  check('builtinComplete.listings', expected.builtinComplete, stated.builtinComplete?.listings);
-  for (const provider of PROVIDERS) {
-    for (const state of STATES) {
-      check(
-        `byProvider.${provider}.${state}.listings`,
-        expected.byProvider[provider][state],
-        stated.byProvider?.[provider]?.[state]?.listings,
-      );
+  if (isV2) {
+    // v2 counts per provider for the four real states. not-run is the rest of the listings.
+    const stated = file.coverage.providers as Record<string, Record<string, number>>;
+    for (const provider of PROVIDERS) {
+      for (const state of REPORT_STATES) {
+        check(
+          `coverage.providers.${provider}.${state}`,
+          expected.byProvider[provider][state],
+          stated[provider]?.[state] ?? 0,
+        );
+      }
+    }
+    check('coverage.entries', evidence.size, file.coverage.entries);
+  } else {
+    const stated = file.coverage as Record<string, any>;
+    check('listings', expected.listings, stated.listings);
+    check('securityComplete.listings', expected.securityComplete, stated.securityComplete?.listings);
+    check('builtinComplete.listings', expected.builtinComplete, stated.builtinComplete?.listings);
+    for (const provider of PROVIDERS) {
+      for (const state of STATES) {
+        check(
+          `byProvider.${provider}.${state}.listings`,
+          expected.byProvider[provider][state],
+          stated.byProvider?.[provider]?.[state]?.listings,
+        );
+      }
     }
   }
   if (mismatches.length > 0)
@@ -246,7 +297,35 @@ export function applySecurityFile(catalogText: string, fileText: string): SyncRe
     counts.builtinComplete = expected.builtinComplete;
   }
   const applied = evidence.size;
-  return { catalogText: `${JSON.stringify(catalog, null, 2)}\n`, applied, notScanned: listings.length - applied };
+  const securityRun: SecurityRun = isV2
+    ? runOf(file)
+    : {
+        schemaVersion: SECURITY_FILE_SCHEMA,
+        generatedAt: null,
+        snapshot: null,
+        providers: null,
+        changes: null,
+        run: null,
+      };
+  catalog.securityRun = securityRun;
+  return {
+    catalogText: `${JSON.stringify(catalog, null, 2)}\n`,
+    applied,
+    notScanned: listings.length - applied,
+    securityRun,
+  };
+}
+
+/** The v2 run details, copied as the validator left them. Only numbers and fixed fields are kept. */
+function runOf(file: any): SecurityRun {
+  return {
+    schemaVersion: PUBLIC_SECURITY_SCHEMA_V2,
+    generatedAt: file.generatedAt,
+    snapshot: { digest: file.snapshot.digest, takenAt: file.snapshot.takenAt },
+    providers: file.providers.map((provider: any) => ({ name: provider.name, version: provider.version })),
+    changes: file.changes,
+    run: { ...file.run },
+  };
 }
 
 /** The counts the file must state, computed from its entries. A listing without an entry is not-run for each provider. */
@@ -280,6 +359,19 @@ function parse(text: string, what: string): any {
   }
 }
 
+/** The copy of the v2 checks that this branch holds. It must match main's file at the same commit. */
+const V2_COPY = 'src/catalog/security-v2.ts';
+
+/** Compares line endings as LF, so a checkout on Windows does not count as a change. */
+export function sameText(a: string, b: string): boolean {
+  return a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n');
+}
+
+/** main's copy of the v2 checks at an exact commit. */
+export function v2CopyAt(commit: string): string {
+  return execFileSync('git', ['show', `${commit}:${V2_COPY}`], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+}
+
 /** Reads catalog/security.json from an exact commit on main. */
 export function securityFileAt(commit: string): string {
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error('--from must be a full 40-character commit SHA.');
@@ -296,6 +388,9 @@ async function main(): Promise<void> {
     options: { from: { type: 'string' }, catalog: { type: 'string', default: 'site/catalog.json' } },
   });
   if (!values.from) throw new Error('Pass --from <commit on main>.');
+  const local = await readFile(fileURLToPath(new URL(`../${V2_COPY}`, import.meta.url)), 'utf8');
+  if (!sameText(local, v2CopyAt(values.from)))
+    throw new Error(`${V2_COPY} differs from main at this commit. Copy main's file again, never edit it here.`);
   const catalogText = await readFile(values.catalog, 'utf8');
   const result = applySecurityFile(catalogText, securityFileAt(values.from));
   await writeFile(values.catalog, result.catalogText);

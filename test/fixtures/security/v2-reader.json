@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "dbg.catalog-security/v2",
+  "generatedAt": "2027-01-01T01:00:00.000Z",
+  "scanner": {
+    "name": "dbg-security-scan",
+    "version": "1.0.0"
+  },
+  "snapshot": {
+    "digest": "sha256:b8bac2e02192a7b4bf167606c0ca9ea3db285cc76c7a7edbed539c0902404cfa",
+    "takenAt": "2027-01-01T00:00:00.000Z",
+    "sourcesDigest": null
+  },
+  "providers": [
+    {
+      "name": "dbg-static",
+      "version": "1.0.0-rc.1",
+      "rules": "1",
+      "config": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "policy": 1
+    }
+  ],
+  "changes": {
+    "previous": null,
+    "reason": "no previous snapshot",
+    "added": null,
+    "updated": null,
+    "removed": null,
+    "newlyFound": null,
+    "expired": null
+  },
+  "entries": [
+    {
+      "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "closureDigest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "security": [
+        {
+          "provider": "dbg-static",
+          "providerVersion": "1.0.0-rc.1",
+          "state": "complete",
+          "decision": "needs-review",
+          "reasons": [
+            "The text names local files that are not in the skill."
+          ],
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 1,
+            "info": 0,
+            "unknown": 0
+          },
+          "findings": [
+            {
+              "rule": "hidden-comment",
+              "category": null,
+              "severity": "low",
+              "path": "SKILL.md",
+              "line": 12,
+              "message": "An HTML comment. A rendered page hides it, but an agent reads it."
+            }
+          ],
+          "suppressed": 0,
+          "files": {
+            "analyzed": 2,
+            "total": 2
+          },
+          "advisories": "not-checked",
+          "analyzedAt": "2027-01-01T00:00:00.000Z",
+          "expiresAt": "2027-01-31T00:00:00.000Z"
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "entries": 1,
+    "distinctDigests": 1,
+    "providers": {
+      "dbg-static": {
+        "complete": 1,
+        "partial": 0,
+        "failed": 0,
+        "unavailable": 0
+      }
+    }
+  },
+  "run": {
+    "listings": 1,
+    "scanned": 1,
+    "reused": 0,
+    "timedOut": 0,
+    "blocked": 0,
+    "notRun": 0,
+    "outOfDate": 0,
+    "newFindings": null
+  }
+}

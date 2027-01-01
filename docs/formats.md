@@ -34,6 +34,7 @@ Every `dbg.*` format the code writes is listed here, so that a change to the lis
 | `dbg.catalog-evidence/v1` | The catalog build (`scripts/catalog-sources.ts`) | The catalog build, which checks licenses before it publishes | Can still change |
 | `dbg.catalog-duplicates/v1` | The catalog build (`scripts/catalog-sources.ts`) | Maintainers reading the duplicate report | Can still change |
 | `dbg.catalog-security/v1` | The catalog security step (`src/catalog/security.ts`) | The catalog website's security pages | Can still change. A new version is planned, so its fields are not described here. |
+| `dbg.catalog-security/v2` | The catalog security step (`src/catalog/security-v2.ts`) | The catalog website's security pages, which show the snapshot, provider versions and run counts. Missing values show as unavailable. | Its shape is checked in full by `src/catalog/security-v2.ts`. A file with an unknown field is refused. |
 | `dbg.catalog-maintenance/v1` | The daily catalog plan (`scripts/catalog-maintenance.ts`) | The catalog maintenance workflow, which decides whether to push the branch | Can still change |
 | `dbg.change/v1` | The registry's change feed (`src/registry`) | The read API's `/v1/changes` path | Can still change |
 | `dbg.review/v1` | The registry's review records (`src/registry`) | The registry, and the reports built from it | Can still change |
