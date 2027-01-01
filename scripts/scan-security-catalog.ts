@@ -16,17 +16,26 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { scanRepository } from '../src/scanner/scan.ts';
-import { selectClosure, type Closure } from '../src/security/closure.ts';
+import { fixedReason, selectClosure, type Closure } from '../src/security/closure.ts';
 import { defaultAnalysisCache } from '../src/security/cache.ts';
 import { NATIVE_PROVIDER, nativeProvider } from '../src/security/native.ts';
 import { POLICY_VERSION } from '../src/security/policy.ts';
 import type { SecurityProvider } from '../src/security/provider.ts';
 import { makeSecurityReport } from '../src/security/report.ts';
-import { advisoryDigest, findSkillSpector, scanTargets, skillSpectorConfig, skillSpectorProvider, skillSpectorVersion } from '../src/security/skillspector.ts';
+import {
+  advisoryDigest,
+  findSkillSpector,
+  scanTargets,
+  skillSpectorConfig,
+  skillSpectorProvider,
+  skillSpectorVersion,
+} from '../src/security/skillspector.ts';
 import type { SecurityReport } from '../src/security/types.ts';
-import { publicSecurityFile } from '../src/catalog/security.ts';
+import { identityOf, type Identity, publicSecurityFile, sameIdentity } from '../src/catalog/security.ts';
+import { compareStrings } from '../src/scanner/hash.ts';
+import { RULES_VERSION } from '../src/evidence/findings.ts';
 import { parseCuratedSources, type CuratedSources } from './catalog-sources.ts';
-import { GitProvider } from './git-provider.ts';
+import { GitProvider, type GitProviderOptions } from './git-provider.ts';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -34,6 +43,8 @@ interface Options {
   list: CuratedSources;
   cache: string;
   output: string;
+  /** Where to fetch from. Only the tests change this; the scan reads GitHub. */
+  remote?: GitProviderOptions['remote'];
   skillspector: boolean;
   advisories?: string;
   /** The longest time one skill may take, in milliseconds, across all providers. */
@@ -76,9 +87,31 @@ export interface ScanCounts {
   refused: number;
 }
 
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
+
+/**
+ * The stem of a report file name: the provider and the closure digest. The colon of `sha256:` is written as a
+ * dash, because Windows does not allow a colon in a file name. Every file name the scan writes goes through here.
+ */
+function reportStem(provider: string, closureDigest: string | null): string {
+  if (closureDigest === null || !DIGEST.test(closureDigest))
+    throw new Error('A report needs a closure digest of sha256: followed by 64 lowercase hex characters.');
+  return `${provider}-${closureDigest.replace(':', '-')}`;
+}
+
+/** Reports saved before the dash rule used the colon. They are still found, so they are reused, not scanned again. */
+function legacyReportName(provider: string, closureDigest: string): string {
+  return `${provider}-${closureDigest}.json`;
+}
+
 /** A report file name is stable for one skill version and provider. */
 function fileName(report: Pick<SecurityReport, 'provider' | 'subject'>): string {
-  return `${report.provider.name}-${report.subject.closureDigest}.json`;
+  return `${reportStem(report.provider.name, report.subject.closureDigest)}.json`;
+}
+
+/** A partial or failed report is saved under its own name, so it never replaces a complete one. */
+function unfinishedFileName(report: Pick<SecurityReport, 'provider' | 'subject' | 'state'>): string {
+  return `${reportStem(report.provider.name, report.subject.closureDigest)}.${report.state}.json`;
 }
 
 async function existing(output: string): Promise<Map<string, SecurityReport>> {
@@ -101,29 +134,9 @@ async function existing(output: string): Promise<Map<string, SecurityReport>> {
  */
 export function matches(report: SecurityReport, identity: Identity): boolean {
   return (
-    report.state === 'complete' &&
-    (identity.skillDigest === undefined || report.subject.skillDigest === identity.skillDigest) &&
-    (identity.closureDigest === undefined || report.subject.closureDigest === identity.closureDigest) &&
-    report.provider.name === identity.name &&
-    report.provider.version === identity.version &&
-    (identity.config === undefined || report.provider.config === identity.config) &&
-    (identity.advisories === undefined || (report.advisories.snapshot?.digest ?? null) === identity.advisories) &&
-    report.policy.version === POLICY_VERSION &&
-    report.subject.closureDigest !== null
+    report.state === 'complete' && report.subject.closureDigest !== null && sameIdentity(identityOf(report), identity)
   );
 }
-
-export interface Identity {
-  name: string;
-  version: string | null;
-  /** The skill and closure the identity was made for. A report must be for the same pair. */
-  skillDigest?: string | null;
-  closureDigest?: string | null;
-  config?: string;
-  /** The advisory snapshot digest this provider would use, or null for none. */
-  advisories?: string | null;
-}
-
 
 /** Writes under a temporary name first, then renames, so a reader never sees a half-written report. */
 async function writeFinal(folder: string, name: string, report: SecurityReport): Promise<void> {
@@ -149,48 +162,89 @@ async function scanSkill(
   stored: Map<string, SecurityReport>,
   output: string,
   signal: AbortSignal,
+  current: Map<string, Map<string, Identity>>,
 ): Promise<SkillResult> {
   const result: SkillResult = { refused: false, scanned: 0, reused: 0, reports: [] };
   const closure: Closure = await selectClosure({ provider: git, repository, ref, skill });
   if (closure.subject.closureDigest === null) return { ...result, refused: true };
+  const configuration = new Map<string, Identity>();
+  current.set(`${closure.subject.skillDigest}|${closure.subject.closureDigest}`, configuration);
   for (const { provider, identity: identityOf } of providers) {
     const identity = identityOf(closure);
-    const name = `${identity.name}-${closure.subject.closureDigest}.json`;
-    const previous = stored.get(name);
+    configuration.set(identity.provider, identity);
+    const name = `${reportStem(identity.provider, closure.subject.closureDigest)}.json`;
+    const previous =
+      stored.get(name) ?? stored.get(legacyReportName(identity.provider, closure.subject.closureDigest ?? ''));
     if (previous && matches(previous, identity)) {
       result.reused += 1;
       result.reports.push(previous);
       continue;
     }
     const report = await makeSecurityReport({ closure, provider, exceptions: [], signal });
-    // An abandoned scan writes nothing. A report becomes a file only when it is complete.
+    // An abandoned scan writes nothing. A complete report keeps the stable name that matches() reuses.
+    // A partial or failed report gets its own name, so it can never overwrite a complete one.
     if (signal.aborted) throw new Error('The scan was stopped after its time limit.');
-    if (report.state === 'complete') await writeFinal(output, fileName(report), report);
+    await writeFinal(output, report.state === 'complete' ? fileName(report) : unfinishedFileName(report), report);
     result.scanned += 1;
     result.reports.push(report);
   }
   return result;
 }
 
-export async function scanCatalogSecurity(options: Options): Promise<{ counts: ScanCounts; reports: SecurityReport[]; unfinished: Unfinished[]; notScanned: Unfinished[] }> {
+export async function scanCatalogSecurity(options: Options): Promise<{
+  counts: ScanCounts;
+  reports: SecurityReport[];
+  unfinished: Unfinished[];
+  notScanned: Unfinished[];
+  currentByPair: Map<string, Map<string, Identity>>;
+}> {
   await mkdir(options.output, { recursive: true });
   const stored = await existing(options.output);
   const providers: { provider: SecurityProvider; identity: (closure: Closure) => Identity }[] = [
-    { provider: nativeProvider, identity: (closure) => ({ name: NATIVE_PROVIDER.name, version: NATIVE_PROVIDER.version, config: NATIVE_PROVIDER.config, skillDigest: closure.subject.skillDigest, closureDigest: closure.subject.closureDigest }) },
+    {
+      provider: nativeProvider,
+      identity: (closure) => ({
+        provider: NATIVE_PROVIDER.name,
+        providerVersion: NATIVE_PROVIDER.version,
+        rules: String(RULES_VERSION),
+        config: NATIVE_PROVIDER.config,
+        policy: POLICY_VERSION,
+        advisories: null,
+        skillDigest: closure.subject.skillDigest,
+        closureDigest: closure.subject.closureDigest,
+      }),
+    },
   ];
   if (options.skillspector) {
     const command = await findSkillSpector();
-    if (command === null) throw new Error('SkillSpector was not found. Set DBG_SKILLSPECTOR to its full path, or leave out --skillspector.');
+    if (command === null)
+      throw new Error(
+        'SkillSpector was not found. Set DBG_SKILLSPECTOR to its full path, or leave out --skillspector.',
+      );
     const version = await skillSpectorVersion([command]);
     if (version === null) throw new Error(`${command} did not report a version.`);
     const advisories = options.advisories === undefined ? null : await advisoryDigest(options.advisories);
     // The settings depend on the files a scan targets, so they are worked out per skill.
     providers.push({
-      provider: skillSpectorProvider({ command: [command], advisories: options.advisories, cache: defaultAnalysisCache() }),
-      identity: (closure) => ({ name: 'skillspector', version, advisories, config: skillSpectorConfig(scanTargets(closure)), skillDigest: closure.subject.skillDigest, closureDigest: closure.subject.closureDigest }),
+      provider: skillSpectorProvider({
+        command: [command],
+        advisories: options.advisories,
+        cache: defaultAnalysisCache(),
+      }),
+      identity: (closure) => ({
+        provider: 'skillspector',
+        providerVersion: version,
+        rules: null,
+        config: skillSpectorConfig(scanTargets(closure)),
+        policy: POLICY_VERSION,
+        advisories,
+        skillDigest: closure.subject.skillDigest,
+        closureDigest: closure.subject.closureDigest,
+      }),
     });
   }
   const counts: ScanCounts = { skills: 0, scanned: 0, reused: 0, refused: 0 };
+  const currentByPair = new Map<string, Map<string, Identity>>();
   const reports: SecurityReport[] = [];
   const unfinished: Unfinished[] = [];
   const notScanned: Unfinished[] = [];
@@ -202,7 +256,19 @@ export async function scanCatalogSecurity(options: Options): Promise<{ counts: S
     for (const pin of source.pins.slice(-1)) {
       const git = new GitProvider({
         dir: options.cache,
-        repositories: [{ info: { id: source.id, fullName: source.repository, defaultBranch: source.defaultBranch, private: false, htmlUrl: `https://github.com/${source.repository}` }, refs: { [pin.ref]: pin.commit } }],
+        repositories: [
+          {
+            info: {
+              id: source.id,
+              fullName: source.repository,
+              defaultBranch: source.defaultBranch,
+              private: false,
+              htmlUrl: `https://github.com/${source.repository}`,
+            },
+            refs: { [pin.ref]: pin.commit },
+          },
+        ],
+        remote: options.remote,
       });
       const scan = await scanRepository({ provider: git, repository: source.repository, ref: pin.ref });
       if (scan.coverage.state !== 'complete') {
@@ -213,12 +279,30 @@ export async function scanCatalogSecurity(options: Options): Promise<{ counts: S
       // A blocked skill has no closure to scan at this commit. It is recorded, never left out silently.
       for (const module of scan.modules.filter((item) => item.status === 'blocked')) {
         const issue = module.issues[0];
-        notScanned.push({ skill: module.id, repository: source.repository, reason: `blocked at the pinned commit: ${issue ? `${issue.code}: ${issue.message}` : 'no reason recorded'}` });
+        notScanned.push({
+          skill: module.id,
+          repository: source.repository,
+          reason: `blocked at the pinned commit: ${issue ? fixedReason(issue.code).code : 'no reason recorded'}`,
+        });
       }
       for (const skill of skills) {
         counts.skills += 1;
         options.log(`start ${skill.id}`);
-        const done = await withLimit((signal) => scanSkill(git, source.repository, pin.ref, skill.id, providers, stored, options.output, signal), options.skillTimeoutMs);
+        const done = await withLimit(
+          (signal) =>
+            scanSkill(
+              git,
+              source.repository,
+              pin.ref,
+              skill.id,
+              providers,
+              stored,
+              options.output,
+              signal,
+              currentByPair,
+            ),
+          options.skillTimeoutMs,
+        );
         if (done === null) {
           unfinished.push({ skill: skill.id, repository: source.repository, reason: 'scan did not finish' });
           options.log(`did not finish ${skill.id} within ${options.skillTimeoutMs} ms`);
@@ -232,18 +316,28 @@ export async function scanCatalogSecurity(options: Options): Promise<{ counts: S
       options.log(`${source.repository} ${scan.revision.commit.slice(0, 7)}: ${skills.length} skills`);
     }
   }
-  return { counts, reports, unfinished, notScanned };
+  return { counts, reports, unfinished, notScanned, currentByPair };
 }
 
 type Listing = { id: string; digest: string | null; closureDigest: string | null };
-type Entry = { digest: string; closureDigest: string; security: Array<{ provider: string; state: string; reasons: string[] }> };
+type Entry = {
+  digest: string;
+  closureDigest: string;
+  security: Array<{ provider: string; state: string; reasons: string[] }>;
+};
 
 /**
  * Coverage per listing and per distinct skill digest. The built-in checks and
  * SkillSpector are counted apart, and every listing that is not complete is named
  * with its state and reason.
  */
-export function coverageOf(listed: Listing[], entries: Entry[], excludedFromPublic: number, unfinished: Unfinished[], notScanned: Unfinished[]) {
+export function coverageOf(
+  listed: Listing[],
+  entries: Entry[],
+  excludedFromPublic: number,
+  unfinished: Unfinished[],
+  notScanned: Unfinished[],
+) {
   const byKey = new Map(entries.map((entry) => [`${entry.digest}\0${entry.closureDigest}`, entry]));
   const distinct = [...new Map(listed.map((item) => [item.digest, item])).values()];
   const stateOf = (item: Listing, provider: string): string => {
@@ -254,7 +348,10 @@ export function coverageOf(listed: Listing[], entries: Entry[], excludedFromPubl
   const tally = (provider: string) => {
     const counts: Record<string, { listings: number; distinctSkills: number }> = {};
     for (const state of ['complete', 'partial', 'failed', 'unavailable', 'not-run']) {
-      counts[state] = { listings: listed.filter((item) => stateOf(item, provider) === state).length, distinctSkills: distinct.filter((item) => stateOf(item, provider) === state).length };
+      counts[state] = {
+        listings: listed.filter((item) => stateOf(item, provider) === state).length,
+        distinctSkills: distinct.filter((item) => stateOf(item, provider) === state).length,
+      };
     }
     return counts;
   };
@@ -264,18 +361,34 @@ export function coverageOf(listed: Listing[], entries: Entry[], excludedFromPubl
       const state = stateOf(item, provider);
       if (state === 'complete' || state === 'not-run') continue;
       const entry = byKey.get(`${item.digest}\0${item.closureDigest}`);
-      incomplete.push({ skill: item.id, provider, state, reasons: entry?.security.find((report) => report.provider === provider)?.reasons ?? [] });
+      incomplete.push({
+        skill: item.id,
+        provider,
+        state,
+        reasons: entry?.security.find((report) => report.provider === provider)?.reasons ?? [],
+      });
     }
   }
   const blockedIds = new Map(notScanned.map((item) => [item.skill, item.reason]));
   const notRun = listed
     .filter((item) => stateOf(item, 'dbg-static') === 'not-run' && stateOf(item, 'skillspector') === 'not-run')
-    .map((item) => ({ skill: item.id, reason: blockedIds.get(item.id) ?? 'no scan result was produced for this listing' }));
+    .map((item) => ({
+      skill: item.id,
+      reason: blockedIds.get(item.id) ?? 'no scan result was produced for this listing',
+    }));
   return {
     listings: listed.length,
     distinctSkills: distinct.length,
-    securityComplete: { meaning: 'SkillSpector complete (headline)', listings: listed.filter((item) => stateOf(item, 'skillspector') === 'complete').length, distinctSkills: distinct.filter((item) => stateOf(item, 'skillspector') === 'complete').length },
-    builtinComplete: { meaning: 'built-in checks (dbg-static) complete', listings: listed.filter((item) => stateOf(item, 'dbg-static') === 'complete').length, distinctSkills: distinct.filter((item) => stateOf(item, 'dbg-static') === 'complete').length },
+    securityComplete: {
+      meaning: 'SkillSpector complete (headline)',
+      listings: listed.filter((item) => stateOf(item, 'skillspector') === 'complete').length,
+      distinctSkills: distinct.filter((item) => stateOf(item, 'skillspector') === 'complete').length,
+    },
+    builtinComplete: {
+      meaning: 'built-in checks (dbg-static) complete',
+      listings: listed.filter((item) => stateOf(item, 'dbg-static') === 'complete').length,
+      distinctSkills: distinct.filter((item) => stateOf(item, 'dbg-static') === 'complete').length,
+    },
     byProvider: { 'dbg-static': tally('dbg-static'), skillspector: tally('skillspector') },
     notRun,
     incomplete,
@@ -297,13 +410,16 @@ async function main(): Promise<number> {
       'skill-timeout': { type: 'string' },
     },
   });
-  const list = parseCuratedSources(JSON.parse(await readFile(resolve(values.sources ?? join(ROOT, 'catalog', 'sources.json')), 'utf8')));
+  const list = parseCuratedSources(
+    JSON.parse(await readFile(resolve(values.sources ?? join(ROOT, 'catalog', 'sources.json')), 'utf8')),
+  );
   const timeoutSeconds = values['skill-timeout'] === undefined ? 120 : Number(values['skill-timeout']);
-  if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0) throw new Error('--skill-timeout must be a number of seconds above zero.');
+  if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0)
+    throw new Error('--skill-timeout must be a number of seconds above zero.');
   const work = await mkdtemp(join(tmpdir(), 'dbg-security-'));
   try {
     const output = resolve(values.output ?? join(ROOT, 'dist', 'security-reports'));
-    const { counts, reports, unfinished, notScanned } = await scanCatalogSecurity({
+    const { counts, reports, unfinished, notScanned, currentByPair } = await scanCatalogSecurity({
       list,
       cache: resolve(values.cache ?? join(work, 'git')),
       output,
@@ -312,18 +428,45 @@ async function main(): Promise<number> {
       skillTimeoutMs: timeoutSeconds * 1000,
       log: (line) => console.log(line),
     });
-    await writeFile(join(output, 'unfinished.json'), `${JSON.stringify({ schemaVersion: 'dbg.security-unfinished/v1', skills: unfinished, notScanned }, null, 2)}\n`, 'utf8');
+    await writeFile(
+      join(output, 'unfinished.json'),
+      `${JSON.stringify({ schemaVersion: 'dbg.security-unfinished/v1', skills: unfinished, notScanned }, null, 2)}\n`,
+      'utf8',
+    );
+    // The current identity of each skill version and provider. The build reads it with --identities.
+    const identities = [...currentByPair.entries()]
+      .map(([key, map]) => {
+        const [skillDigest, closureDigest] = key.split('|');
+        return { skillDigest, closureDigest, identities: [...map.values()] };
+      })
+      .sort((a, b) => compareStrings(`${a.skillDigest}|${a.closureDigest}`, `${b.skillDigest}|${b.closureDigest}`));
+    await writeFile(join(output, 'identities.json'), `${JSON.stringify(identities, null, 2)}\n`, 'utf8');
     console.log(JSON.stringify({ ...counts, unfinished: unfinished.length }));
     if (values.public) {
       const snapshot = values.snapshot ? JSON.parse(await readFile(resolve(values.snapshot), 'utf8')) : null;
       const key = (digest: string | null, closure: string | null) => `${digest}\0${closure}`;
       const listed = (snapshot?.skills ?? []) as Array<{ digest: string | null; closureDigest: string | null }>;
       const allowed = new Set(listed.map((item) => key(item.digest, item.closureDigest)));
-      const inSnapshot = snapshot === null ? reports : reports.filter((report) => allowed.has(key(report.subject.skillDigest, report.subject.closureDigest)));
-      const file = publicSecurityFile(inSnapshot);
-      const coverage = coverageOf(snapshot?.skills ?? [], file.entries, reports.length - inSnapshot.length, unfinished, notScanned);
+      const inSnapshot =
+        snapshot === null
+          ? reports
+          : reports.filter((report) => allowed.has(key(report.subject.skillDigest, report.subject.closureDigest)));
+      const file = publicSecurityFile(inSnapshot, Date.now(), (pair) =>
+        currentByPair.get(`${pair.digest}|${pair.closureDigest}`),
+      );
+      const coverage = coverageOf(
+        snapshot?.skills ?? [],
+        file.entries,
+        reports.length - inSnapshot.length,
+        unfinished,
+        notScanned,
+      );
       // The raw lists let a later merge of shards rebuild the coverage without rescanning.
-      await writeFile(resolve(values.public), `${JSON.stringify({ ...file, coverage, records: { unfinished, notScanned } }, null, 2)}\n`, 'utf8');
+      await writeFile(
+        resolve(values.public),
+        `${JSON.stringify({ ...file, coverage, records: { unfinished, notScanned } }, null, 2)}\n`,
+        'utf8',
+      );
       console.log(`Wrote the public security file: ${resolve(values.public)}`);
     }
     return 0;
@@ -333,10 +476,13 @@ async function main(): Promise<number> {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().then((code) => {
-    process.exit(code);
-  }, (error: unknown) => {
-    console.error(error instanceof Error ? error.message : 'The security scan failed.');
-    process.exitCode = 1;
-  });
+  main().then(
+    (code) => {
+      process.exit(code);
+    },
+    (error: unknown) => {
+      console.error(error instanceof Error ? error.message : 'The security scan failed.');
+      process.exitCode = 1;
+    },
+  );
 }

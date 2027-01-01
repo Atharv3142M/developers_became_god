@@ -10,7 +10,7 @@ import { compareStrings, sha256Hex } from '../scanner/hash.ts';
 import { parseRepository } from '../scanner/input.ts';
 import type { ModuleRecord } from '../scanner/types.ts';
 import type { SecurityReport } from '../security/types.ts';
-import { groupBySkill, securityFor } from './security.ts';
+import { groupBySkill, type Identity, securityFor } from './security.ts';
 import { clip } from './text.ts';
 import { topicsOf } from './topics.ts';
 import {
@@ -41,6 +41,11 @@ export interface ExportOptions {
   /** By source id. A source without an entry has unknown freshness. */
   checks?: ReadonlyMap<string, SourceCheck>;
   security?: readonly SecurityReport[];
+  /** The configuration each provider runs with for a listing. Required when there are reports for it. */
+  currentFor?: (skill: {
+    digest: string | null;
+    closureDigest: string | null;
+  }) => ReadonlyMap<string, Identity> | undefined;
   /** Skills that must not be listed, by registry id. */
   omit?: ReadonlySet<string>;
   /** The time that freshness is judged at, in milliseconds. Without it nothing is called fresh. */
@@ -54,6 +59,12 @@ const HOSTS: CatalogHost['host'][] = ['claude-code', 'codex'];
 type Detail = NonNullable<ReturnType<CatalogQuery['skill']>>;
 
 export function exportCatalog(registry: Registry, options: ExportOptions = {}): Catalog {
+  if ((options.security?.length ?? 0) > 0 && options.currentFor === undefined) {
+    throw new ScanError(
+      'invalid-input',
+      'Security reports need the current configuration of each provider (currentFor).',
+    );
+  }
   const query = new CatalogQuery(registry);
   const omit = options.omit ?? new Set<string>();
   const shown = query.shown();
@@ -112,7 +123,12 @@ export function exportCatalog(registry: Registry, options: ExportOptions = {}): 
         scan.recipe && scan.dependencies.some((edge) => edge.from === hit.id && edge.basis === 'recipe')
           ? scan.recipe
           : null;
-      const security = securityFor(detail, reports.get(hit.id) ?? []);
+      const security = securityFor(
+        detail,
+        reports.get(hit.id) ?? [],
+        options.asOf ?? 0,
+        options.currentFor?.(detail) ?? new Map(),
+      );
       const review = detail.review && {
         decision: detail.review.decision,
         reviewedBy: clip(detail.review.reviewedBy, LIMITS.name) || 'not named',

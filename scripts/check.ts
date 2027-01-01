@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chooseBase } from './check-base.ts';
 import { scanFiles } from './secret-scan.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,8 +75,12 @@ function git(args: string[]): string | null {
 
 // Files that differ from the merge base with main, including uncommitted and
 // untracked files. Returns null when git cannot answer, so the caller runs everything.
+// The comparison branch is set once in main(): origin/main, or DBG_CHECK_BASE.
+let compareBase: { ref: string | null } = { ref: null };
+
 function changedFiles(): string[] | null {
-  const base = git(['merge-base', 'HEAD', 'origin/main']) ?? git(['merge-base', 'HEAD', 'main']);
+  if (compareBase.ref === null) return null;
+  const base = git(['merge-base', 'HEAD', compareBase.ref]);
   if (base === null) return null;
   const tracked = git(['diff', '--name-only', '--no-renames', base.trim()]);
   const untracked = git(['ls-files', '--others', '--exclude-standard']);
@@ -230,6 +235,18 @@ function summarize(): boolean {
 
 if (mode !== 'fast' && mode !== 'full') usage(`unknown mode "${mode}"`);
 requireSetup();
+const choice = chooseBase(process.env.DBG_CHECK_BASE, git);
+if (choice.kind === 'refused') {
+  console.error(`check: ${choice.problem}`);
+  console.error('Use a branch or commit that exists here, for example DBG_CHECK_BASE=origin/website.');
+  process.exit(2);
+}
+compareBase = { ref: choice.ref };
+console.log(
+  choice.ref === null
+    ? 'check base: none found (no origin/main or main), so every test runs'
+    : `check base: ${choice.ref} (${choice.sha?.slice(0, 12)}, from ${choice.source})`,
+);
 console.log(`check ${mode} on Node.js ${process.versions.node}`);
 if (mode === 'fast') runFast();
 else runFull();

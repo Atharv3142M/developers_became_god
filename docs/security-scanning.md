@@ -180,3 +180,73 @@ Catalog counts, kept apart on purpose:
 - `catalog/security.json` `coverage` gives the same numbers per listing and per distinct skill, by provider, and names every listing that is not complete with its state and reason. A listing with no result says why: blocked at the pinned commit, or timed out.
 
 `no-blocking-findings` is not an approval. A skill with no findings is still not guaranteed safe.
+
+## Public file v2 (planned)
+
+**Status:** the scanner still writes `dbg.catalog-security/v1`. This section defines v2, which the scanner will write after the website accepts it. The validator already checks v2 (`src/catalog/security-v2.ts`), and `docs/examples/security-v2.example.json` is a valid example.
+
+### Fields
+
+| Field | Required | Meaning |
+|---|---|---|
+| `schemaVersion` | yes | `dbg.catalog-security/v2` |
+| `generatedAt` | yes | When the file was written (ISO time) |
+| `scanner` | yes | The script that wrote the file (`name`, `version`). It is not a provider. |
+| `snapshot` | yes | `digest` and `takenAt` of the catalog snapshot the file was made for. `takenAt` may be null. |
+| `providers` | yes | One item per provider used: `name`, exact `version`, `rules` (rule set version, or null), `config` (sha256 of its settings), `policy` (policy version). |
+| `changes` | yes | What changed since the previous snapshot. See below. |
+| `entries` | yes | One item per skill version (digest and closure pair), with its `security` reports. Same fields as v1. |
+| `coverage` | yes | Counts by provider and state, **recomputed from `entries`**. The validator rejects a file whose numbers differ. |
+| `run` | yes | Facts of the run that made the file. See below. |
+
+Every object refuses fields it does not list. `providers` allows only `dbg-static` and `skillspector`, each once. Versions, rule versions and the change reason have strict patterns or a fixed list, and a length limit.
+
+A v1 file is still accepted, so the website can take both versions while the scanner moves to v2.
+
+### Snapshot digest
+
+`snapshot.digest` is computed from the listings, not from the sources file: the same sources can give a different catalog later, and the site has every listing.
+
+The hashed bytes: one line per listing, `<digest> <closureDigest>` and a newline. Both digests are written exactly as the files hold them, with the `sha256:` prefix. A listing with no closure digest writes `-` in its place. The lines are sorted by code point, and duplicate listings are kept. The text is UTF-8 with no byte order mark. The value is `sha256:` and 64 lowercase hex digits of the SHA-256 of those bytes.
+
+Test values:
+
+- No listings: the bytes are empty, and the value is `sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+- Four listings, with `a`, `b`, `c` and `d` standing for 64-character hex runs (so `sha256:aaaa…` is `sha256:` and 64 `a`): `(b, c)`, `(a, d)`, `(a, c)` and `(a, -)`. Their sorted bytes are `sha256:aaa… -\n`, `sha256:aaa… sha256:ccc…\n`, `sha256:aaa… sha256:ddd…\n` and `sha256:bbb… sha256:ccc…\n`, and the value is `sha256:6e018ae909da6ab9c7230bde53cda70064b7e94eafa500ca2f969dc84797b86c`.
+- The example file has one listing, `sha256:` and 64 `1`s with `sha256:` and 64 `2`s. Its bytes are `sha256:111… sha256:222…` and a newline, and its value is `sha256:b8bac2e02192a7b4bf167606c0ca9ea3db285cc76c7a7edbed539c0902404cfa`.
+
+`snapshot.sourcesDigest` may hold the SHA-256 of `catalog/sources.json` as committed. It is optional and is not used to check the snapshot.
+
+### Changes
+
+Every count in `changes` counts **entries** (digest and closure pairs), not listings or findings.
+
+- `previous` is the previous snapshot's `digest` and `takenAt`, or null when there is none.
+- `added`: entries in this snapshot that were not in the previous one.
+- `updated`: entries whose skill has a new digest or closure, under the same source path.
+- `removed`: entries in the previous snapshot that are gone.
+- `newlyFound`: entries that have a complete report now and had none before.
+- `expired`: entries whose reports have passed `expiresAt`.
+
+When `previous` is null, `reason` says why (for example "no previous snapshot"), and every count is **null**, not 0, because nothing was compared.
+
+### Run
+
+`run` counts what happened in the run that made the file. They cannot be recomputed from entries, so the validator checks that `scanned + reused + timedOut + blocked + notRun` equals `listings`, that `coverage.entries` and `outOfDate` do not exceed the listings and entries, and that `newFindings` is null exactly when there is no previous snapshot.
+
+| Count | Meaning |
+|---|---|
+| `listings` | Listings the run was asked to cover |
+| `scanned` | Entries the run scanned |
+| `reused` | Entries the run reused from earlier reports that still match |
+| `timedOut` | Listings stopped by the time limit. No entry is made for them. |
+| `blocked` | Listings the scanner could not read at the pinned commit. No entry is made for them. |
+| `notRun` | Listings the run did not reach |
+| `outOfDate` | Entries whose reports no longer match their skill or closure |
+| `newFindings` | Findings that were not in the previous snapshot; null when there is none |
+
+A failed scan is not in `run`. It is an entry whose provider `state` is `failed`, so it is counted in `coverage`. `timedOut` is separate from `failed`, so a time limit is never reported as a failure.
+
+### Example
+
+`docs/examples/security-v2.example.json` has one entry and a run of one listing. Its `snapshot.digest` is all zeros, because the example does not come from a real `catalog/sources.json`.

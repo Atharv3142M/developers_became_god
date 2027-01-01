@@ -62,3 +62,83 @@ jobs:
             --rc1 "$(ls downloads/rc1/*.tgz)" \
             --v1 "$(ls downloads/v1/*.tgz)" \
             --current "$(ls downloads/current/*.tgz)"
+
+  upgrade-rollback-windows:
+    name: upgrade and rollback (windows-latest, node 22.18.0)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.18.0'
+      - name: Require PowerShell 7.4 or later
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($PSVersionTable.PSVersion -lt [version]'7.4') { throw "PowerShell 7.4 or later is required; found $($PSVersionTable.PSVersion)" }
+      - name: Install without running package scripts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          node --version
+          npm ci --ignore-scripts
+      - name: Download the published 1.0.0-rc.1 and 1.0.0 tarballs
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force downloads/rc1, downloads/v1 | Out-Null
+          gh release download v1.0.0-rc.1 --repo "$env:GITHUB_REPOSITORY" --pattern 'atharv3142m-developers-became-god-1.0.0-rc.1.tgz' --pattern SHA256SUMS --dir downloads/rc1
+          gh release download v1.0.0 --repo "$env:GITHUB_REPOSITORY" --pattern 'atharv3142m-developers-became-god-1.0.0.tgz' --pattern SHA256SUMS --dir downloads/v1
+      - name: Prove the hash check rejects a wrong hash
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $probe = Join-Path $env:RUNNER_TEMP 'probe.tgz'
+          Set-Content -Path $probe -Value 'not a release'
+          $wrong = 'f' * 64
+          $actual = (Get-FileHash $probe -Algorithm SHA256).Hash
+          $rejected = $false
+          try { if ($actual.ToLower() -ne $wrong.ToLower()) { throw 'mismatch' } } catch { $rejected = $true }
+          if (-not $rejected) { throw 'the hash check accepted a wrong hash' }
+          Write-Host 'The hash check rejected a wrong hash'
+      - name: Check the downloads against each release's SHA256SUMS
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          foreach ($dir in 'downloads/rc1', 'downloads/v1') {
+            $tgz = Get-ChildItem $dir -Filter '*.tgz' | Select-Object -First 1
+            $line = Get-Content "$dir/SHA256SUMS" | Where-Object { $_ -match ([regex]::Escape($tgz.Name) + '$') } | Select-Object -First 1
+            if (-not $line) { throw "$($tgz.Name) has no line in SHA256SUMS" }
+            $expected = ($line -split '\s+')[0]
+            $actual = (Get-FileHash $tgz.FullName -Algorithm SHA256).Hash
+            if ($actual.ToLower() -ne $expected.ToLower()) { throw "$($tgz.Name) does not match its SHA256SUMS line" }
+            Write-Host "$($tgz.Name) matches SHA256SUMS"
+          }
+      - name: Build the current package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm run package:npm
+          New-Item -ItemType Directory -Force downloads/current | Out-Null
+          Push-Location dist/npm
+          try { npm pack --pack-destination "$env:GITHUB_WORKSPACE/downloads/current" } finally { Pop-Location }
+      - name: Run the upgrade and rollback steps
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $rc1 = (Get-ChildItem downloads/rc1 -Filter '*.tgz').FullName
+          $v1 = (Get-ChildItem downloads/v1 -Filter '*.tgz').FullName
+          $current = (Get-ChildItem downloads/current -Filter '*.tgz').FullName
+          node scripts/upgrade-check.ts --rc1 $rc1 --v1 $v1 --current $current

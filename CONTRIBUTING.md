@@ -35,6 +35,8 @@ npm run check
 
 `npm run check` is the command to run before every push. It type-checks and runs the tests that your change can affect. A small change often finishes in well under a minute, and a full test run takes longer. `npm run check:full` runs the checks that CI runs on Linux. One of its steps, `npm audit`, contacts the npm registry. Windows, macOS and the Node.js version matrix run only in CI.
 
+The changed-file checks compare with `origin/main`. On the `website` branch, set `DBG_CHECK_BASE=origin/website` before `npm run check`, so the lint step checks only your changes. The script prints the base it used, and it refuses a value that is not a commit in your clone.
+
 The [architecture overview](docs/architecture.md) explains the design, and [formats](docs/formats.md) lists the published data contracts. Those contracts are versioned, such as `dbg.scan/v1`. Changing what a field means needs a new version.
 
 [AGENTS.md](AGENTS.md) lists the project rules. They apply to people as well as to coding agents. The most important ones:
