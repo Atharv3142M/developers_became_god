@@ -57,4 +57,4 @@ Any other static host works too. Serve `404.html` for unknown addresses. Files u
 
 ## Security evidence
 
-`node scripts/sync-security.ts --from <commit on main>` copies `catalog/security.json` from that exact commit into `site/catalog.json`. It refuses a file with another schema, a file made for another snapshot, an entry for an unknown skill, or a "scanned" entry without complete reports. A partial file works: each skill it leaves out shows as not scanned. Run it on the clean snapshot, not on a copy that was already synced.
+`node scripts/sync-security.ts --from <commit on main>` copies `catalog/security.json` from that exact commit into `site/catalog.json`. The file has no snapshot hash, so it is tied to the catalog by its digest pairs: an entry that matches no listing, a file with another schema, or a file whose stated counts differ from counts recomputed from its entries is refused, and nothing is written. A partial file works: each listing it leaves out shows as not scanned. Run it on the clean snapshot, not on a copy that was already synced.

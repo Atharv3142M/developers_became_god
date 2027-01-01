@@ -13,66 +13,119 @@
 // as not scanned. Evidence whose digests do not match the skill's current version is
 // ignored, so a new version is never shown as scanned.
 
-import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+
 export const SECURITY_FILE_SCHEMA = 'dbg.catalog-security/v1';
+
+const PROVIDERS = ['dbg-static', 'skillspector'] as const;
+const STATES = ['complete', 'partial', 'failed', 'unavailable', 'not-run'] as const;
 
 export interface SyncResult {
   catalogText: string;
-  /** Skills that got a report for their current version. */
+  /** Listings that got reports from the file. */
   applied: number;
-  /** Skills that have no evidence and show as not scanned. */
+  /** Listings that have no entry in the file and show as not scanned. */
   notScanned: number;
 }
 
-interface SecurityEntry {
-  skill: string;
+interface Listing {
+  slug: string;
   digest: string | null;
   closureDigest: string | null;
-  scanned: boolean;
-  security: Array<{ state: string }>;
+  security: Array<{ provider: string; state: string }>;
+  [key: string]: unknown;
 }
 
-/** Applies a security file to the text of a catalog snapshot. Throws on any refusal. */
+interface Entry {
+  digest: string;
+  closureDigest: string;
+  security: Array<{ provider: string; state: string }>;
+}
+
+/**
+ * Applies a security file to the text of a catalog snapshot. Throws on any refusal, with nothing written.
+ *
+ * The file holds no snapshot hash and no skill names. Each entry is matched to listings by its digest pair,
+ * so an entry that matches no listing means the file was made for another catalog. The counts the file states
+ * are recomputed from its entries and must match, or the file is refused.
+ */
 export function applySecurityFile(catalogText: string, fileText: string): SyncResult {
   const file = parse(fileText, 'The security file');
   if (file.schemaVersion !== SECURITY_FILE_SCHEMA) throw new Error(`The security file must use ${SECURITY_FILE_SCHEMA}, not ${String(file.schemaVersion)}.`);
-  const snapshot = createHash('sha256').update(catalogText).digest('hex');
-  if (file.catalogSha256 !== snapshot) throw new Error('The security file was made for another catalog snapshot. Refusing it.');
   if (!Array.isArray(file.entries)) throw new Error('The security file has no entries list.');
+  if (!file.coverage || typeof file.coverage !== 'object') throw new Error('The security file has no coverage.');
 
   const catalog = parse(catalogText, 'The catalog');
   if (!Array.isArray(catalog.skills)) throw new Error('The catalog has no skills list.');
-  const skills = new Map<string, { slug: string; digest: string | null; closureDigest: string | null; security: unknown[] }>(catalog.skills.map((skill: { slug: string }) => [skill.slug, skill]));
-  // Everything starts as not scanned, so a partial file leaves the rest honest.
-  for (const skill of skills.values()) skill.security = [];
+  const listings: Listing[] = catalog.skills;
 
-  let applied = 0;
-  for (const entry of file.entries as SecurityEntry[]) {
-    const skill = skills.get(entry.skill);
-    if (!skill) throw new Error(`The security file has an entry for an unknown skill: ${String(entry.skill).slice(0, 120)}`);
-    if (!Array.isArray(entry.security)) throw new Error(`${entry.skill} has no security list.`);
-    if (typeof entry.digest !== 'string' || typeof entry.closureDigest !== 'string') throw new Error(`${entry.skill} has no digest, so it cannot be matched to a version. Refusing the file.`);
-    if (entry.scanned === true && (entry.security.length === 0 || entry.security.some((report) => report.state !== 'complete'))) {
-      throw new Error(`${entry.skill} says it was scanned, but its reports are not complete. Refusing the file.`);
+  const byDigest = new Map<string, Listing[]>();
+  for (const listing of listings) {
+    if (typeof listing.digest !== 'string' || typeof listing.closureDigest !== 'string') continue;
+    const key = `${listing.digest}|${listing.closureDigest}`;
+    byDigest.set(key, [...(byDigest.get(key) ?? []), listing]);
+  }
+
+  const evidence = new Map<Listing, Entry>();
+  const seen = new Set<string>();
+  for (const raw of file.entries as Entry[]) {
+    if (typeof raw.digest !== 'string' || typeof raw.closureDigest !== 'string') throw new Error('An entry has no digest pair, so it cannot be matched to a listing. Refusing the file.');
+    if (!Array.isArray(raw.security)) throw new Error('An entry has no security list. Refusing the file.');
+    const key = `${raw.digest}|${raw.closureDigest}`;
+    if (seen.has(key)) throw new Error('Two entries have the same digest pair. Refusing the file.');
+    seen.add(key);
+    const matched = byDigest.get(key);
+    if (!matched) throw new Error('An entry matches no listing in this catalog, so the file was made for another catalog. Refusing it.');
+    for (const listing of matched) evidence.set(listing, raw);
+  }
+
+  const expected = coverageOf(listings, evidence);
+  const stated = file.coverage as Record<string, any>;
+  const mismatches: string[] = [];
+  const check = (name: string, computed: number, claimed: unknown) => {
+    if (computed !== claimed) mismatches.push(`${name}: file says ${String(claimed)}, entries give ${computed}`);
+  };
+  check('listings', expected.listings, stated.listings);
+  check('securityComplete.listings', expected.securityComplete, stated.securityComplete?.listings);
+  check('builtinComplete.listings', expected.builtinComplete, stated.builtinComplete?.listings);
+  for (const provider of PROVIDERS) {
+    for (const state of STATES) {
+      check(`byProvider.${provider}.${state}.listings`, expected.byProvider[provider][state], stated.byProvider?.[provider]?.[state]?.listings);
     }
-    // Evidence for another version of the skill is not shown for this one.
-    if (entry.digest !== skill.digest || entry.closureDigest !== skill.closureDigest) continue;
-    skill.security = entry.security;
-    applied += 1;
   }
+  if (mismatches.length > 0) throw new Error(`The security file's counts do not match its entries. Refusing it:\n  ${mismatches.join('\n  ')}`);
 
+  for (const listing of listings) listing.security = evidence.get(listing)?.security ?? [];
   const counts = catalog.counts as Record<string, number> | undefined;
-  // The same rules as the catalog's own counts: SkillSpector and the built-in checks are counted apart.
-  const complete = (provider: string) => catalog.skills.filter((skill: { security: Array<{ provider: string; state: string }> }) => skill.security.some((report) => report.provider === provider && report.state === 'complete')).length;
   if (counts) {
-    counts.securityComplete = complete('skillspector');
-    counts.builtinComplete = complete('dbg-static');
+    counts.securityComplete = expected.securityComplete;
+    counts.builtinComplete = expected.builtinComplete;
   }
-  return { catalogText: `${JSON.stringify(catalog, null, 2)}\n`, applied, notScanned: skills.size - applied };
+  const applied = evidence.size;
+  return { catalogText: `${JSON.stringify(catalog, null, 2)}\n`, applied, notScanned: listings.length - applied };
+}
+
+/** The counts the file must state, computed from its entries. A listing without an entry is not-run for each provider. */
+function coverageOf(listings: Listing[], evidence: Map<Listing, Entry>) {
+  const byProvider = Object.fromEntries(PROVIDERS.map((provider) => [provider, Object.fromEntries(STATES.map((state) => [state, 0]))])) as Record<string, Record<string, number>>;
+  for (const listing of listings) {
+    const reports = evidence.get(listing)?.security ?? [];
+    for (const provider of PROVIDERS) {
+      const report = reports.find((item) => item.provider === provider);
+      const state = report ? report.state : 'not-run';
+      if (!(state in byProvider[provider])) throw new Error(`A ${provider} report has an unknown state: ${String(state)}.`);
+      byProvider[provider][state] += 1;
+    }
+  }
+  return {
+    listings: listings.length,
+    securityComplete: byProvider.skillspector.complete,
+    builtinComplete: byProvider['dbg-static'].complete,
+    byProvider,
+  };
 }
 
 function parse(text: string, what: string): any {
