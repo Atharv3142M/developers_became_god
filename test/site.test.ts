@@ -357,6 +357,35 @@ test('the default build has no privacy or terms page and no link to one', async 
   assert.match(text(off.files, 'privacy/index.html'), /noindex/);
 });
 
+test('the Security page counts agree with security.json and the snapshot', async () => {
+  const catalogText = await readFile(join(ROOT, 'site', 'catalog.json'), 'utf8');
+  const duplicates = await readFile(join(ROOT, 'site', 'duplicates.json'), 'utf8');
+  const security = JSON.parse(await readFile(join(ROOT, 'catalog', 'security.json'), 'utf8'));
+  const catalog = JSON.parse(catalogText);
+  const { coverage } = security;
+  // The snapshot's own counts are the same numbers as the security file's coverage.
+  assert.equal(catalog.counts.skills, coverage.listings);
+  assert.equal(catalog.counts.securityComplete, coverage.securityComplete.listings);
+  assert.equal(catalog.counts.builtinComplete, coverage.byProvider['dbg-static'].complete.listings);
+  assert.equal(coverage.byProvider.skillspector.complete.listings, coverage.securityComplete.listings);
+  const site = await buildSite({ catalog: catalogText, duplicates, notices, base });
+  const page = text(site.files, 'security/index.html');
+  // The headline numbers appear in the summary, out of the listings total.
+  assert.match(page, new RegExp(`${coverage.securityComplete.listings} of ${coverage.listings}`));
+  assert.match(page, new RegExp(`${coverage.byProvider['dbg-static'].complete.listings} of ${coverage.listings}`));
+  // Every listing is in exactly one scan state, so the states add up to the total.
+  const from = page.indexOf('Scan states, counted');
+  assert.ok(from >= 0, 'the states table is on the page');
+  const table = page.slice(from, page.indexOf('</table>', from));
+  const rows = [...table.matchAll(/<tr><(?:th|td)[^>]*>(?:<a[^>]*>)?([^<]+?)(?:<\/a>)?<\/(?:th|td)><td>([\d,]+)<\/td><td>([\d,]+)<\/td>/g)];
+  const listed = rows.filter((row) => row[1] !== 'Total').reduce((sum, row) => sum + Number(row[2].replaceAll(',', '')), 0);
+  const total = rows.find((row) => row[1] === 'Total');
+  assert.ok(total, 'the states table has a total row');
+  assert.equal(listed, coverage.listings);
+  assert.equal(Number(total[2].replaceAll(',', '')), coverage.listings);
+  assert.equal(Number(total[3].replaceAll(',', '')), coverage.distinctSkills);
+});
+
 test('a build replaces its own folder and nothing else', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'dbg-site-'));
   try {

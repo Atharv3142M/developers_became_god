@@ -4,7 +4,7 @@ import type { CatalogSecurity } from '../../src/catalog/types.ts';
 import { html, sitePath, type Markup } from '../client/html.js';
 import type { CatalogSkill } from '../../src/catalog/types.ts';
 import { count, NEEDS, PROVIDER_STATE, PROVIDERS, SCAN, SEVERITIES, type ScanKey } from '../client/words.js';
-import { scanKey } from '../model.ts';
+import { distinctIn, scanKey } from '../model.ts';
 import { command, crumbs, REPO, skillLink, sourceLink, sourceOf, table, type Page, type Site } from '../ui.ts';
 import { feed } from './catalog.ts';
 import { OVERALL, overallOf } from '../client/status.js';
@@ -25,8 +25,8 @@ export function security(site: Site): Page {
 ${summary(site, keys, reports)}
 <p class="lead">A skill is text that tells an agent what to do, and sometimes scripts for it to run. No scan can prove one safe. This page shows which checks ran, what they found and what they can’t see.</p>
 <p class="hint">These results are newer than DBG 1.0.0, whose release notes keep their published limits. “Complete” means that a scan finished. It never means that a skill is safe.</p>
-<section><h2>Scan results in this snapshot</h2>
-${reports.length === 0 ? html`<p class="note">No security scan is recorded for any of the ${count(catalog.skills.length, 'skill')} yet. Read a skill before you use it.</p>` : html`${table(['State', 'Skills', 'What it means'], states.map(([key, n]) => [html`<a href="${sitePath(base, 'explore')}?scan=${key}">${SCAN[key].label}</a>`, n, SCAN[key].why]), 'Scan states')}
+<section id="scan-results"><h2>Scan results in this snapshot</h2>
+${reports.length === 0 ? html`<p class="note">No security scan is recorded for any of the ${count(catalog.skills.length, 'skill')} yet. Read a skill before you use it.</p>` : html`${table(['State', 'Listings', 'Distinct skills', 'What it means'], [...states.map(([key, n]) => [html`<a href="${sitePath(base, 'explore')}?scan=${key}">${SCAN[key].label}</a>`, n, distinctIn(site.model, catalog.skills.filter((skill) => keys.get(skill.id) === key)).length, SCAN[key].why]), ['Total', catalog.skills.length, distinctIn(site.model, catalog.skills).length, 'Every listing is in exactly one state above.']], 'Scan states, counted per listing and per distinct skill. The states add up to the total.')}
 <details><summary>Results by scanner</summary>
 ${table(['Scanner', ...Object.values(PROVIDER_STATE).map((state) => state.label), ...SEVERITIES.map((severity) => `${severity[0].toUpperCase()}${severity.slice(1)}`)], providers.map((provider) => {
       const own = reports.filter((item) => item.report.provider === provider).map((item) => item.report);
@@ -87,15 +87,19 @@ function dependencyRisks(site: Site): Markup {
 function summary(site: Site, keys: Map<string, ScanKey>, reports: Array<{ skill: CatalogSkill; report: CatalogSecurity }>): Markup {
   const { model: { catalog } } = site;
   const tally = (key: ScanKey) => [...keys.values()].filter((value) => value === key).length;
+  const distinct = (key: ScanKey) => distinctIn(site.model, catalog.skills.filter((skill) => keys.get(skill.id) === key)).length;
   const risks = catalog.skills.filter((skill) => skill.dependency.status === 'blocked' || skill.dependency.status === 'needs-review').length;
   const bySeverity = SEVERITIES.map((severity) => [severity, reports.reduce((sum, item) => sum + item.report.counts[severity], 0)] as const);
-  const cell = (href: string, n: number, label: string) => html`<a class="sec-cell" href="${href}"><strong>${n.toLocaleString('en-US')}</strong><span>${label}</span></a>`;
+  const cell = (href: string, value: number | string, label: string) => html`<a class="sec-cell" href="${href}"><strong>${typeof value === 'number' ? value.toLocaleString('en-US') : value}</strong><span>${label}</span></a>`;
+  const of = (n: number) => `${n.toLocaleString('en-US')} of ${catalog.skills.length.toLocaleString('en-US')}`;
   return html`<section class="sec-summary" aria-label="Summary of scans">
 <div class="sec-cells">
-${cell(`${sitePath(site.base, 'explore')}?scan=complete`, tally('complete'), 'skills with a complete scan and nothing blocking')}
-${cell(sitePath(site.base, 'security', 'flagged'), tally('needs-review') + tally('blocked'), 'skills with findings to review or blocked')}
-${cell(`${sitePath(site.base, 'explore')}?scan=none`, tally('none'), 'skills not scanned')}
-${cell('#dependency-risks', risks, 'skills whose dependencies stop a plan')}
+${cell('#scan-results', of(catalog.counts.securityComplete), 'listings with a complete SkillSpector scan')}
+${cell('#scan-results', of(catalog.counts.builtinComplete), 'listings with complete built-in checks')}
+${cell(`${sitePath(site.base, 'explore')}?scan=complete`, tally('complete'), `listings with a finished scan and nothing blocking (${distinct('complete')} distinct skills)`)}
+${cell(sitePath(site.base, 'security', 'flagged'), tally('needs-review') + tally('blocked'), `listings with findings to review or blocked (${distinct('needs-review') + distinct('blocked')} distinct skills)`)}
+${cell(`${sitePath(site.base, 'explore')}?scan=none`, tally('none'), `listings not scanned (${distinct('none')} distinct skills)`)}
+${cell('#dependency-risks', risks, 'listings whose dependencies stop a plan')}
 </div>
 <p class="quiet">Findings by severity, across all reports: ${bySeverity.map(([severity, n], i) => html`${i > 0 ? ', ' : ''}${n.toLocaleString('en-US')} ${severity}`)}. A clean result is not a claim of safety.</p>
 </section>`;
