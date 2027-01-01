@@ -56,25 +56,26 @@ function dependencyCheck(skill: CatalogSkill): Check {
 function findingsDetail(site: Site, skill: CatalogSkill): Markup {
   if (skill.security.length === 0) return html`<p class="hint">No scanner result is recorded for this version.</p>`;
   const expired = skill.security.some((report) => isExpired(report.expiresAt, site.model.catalog));
+  // The stored message can quote the skill's own text, so it is never shown. Only the rule, category and severity are.
   const rows = skill.security.flatMap((report) => report.findings.map((finding) => ({ provider: report.provider, ...finding })));
   const shown = rows.slice(0, 5);
   return html`${skill.security.map((report) => html`<p class="hint">${report.provider === 'skillspector' ? 'SkillSpector' : 'DBG static checks'} ${report.providerVersion ?? 'version not recorded'}, analyzed ${report.analyzedAt}. Files analyzed: ${report.files.analyzed ?? 'not recorded'} of ${report.files.total}.${expired ? ' Expired.' : ''}</p>`)}
-${shown.length === 0 ? html`<p class="hint">No findings were reported under the checks that ran.</p>` : html`<ul class="hint">${shown.map((finding) => html`<li><strong>${finding.severity}</strong> ${finding.rule}: ${finding.message}</li>`)}</ul>`}
+${shown.length === 0 ? html`<p class="hint">No findings were reported under the checks that ran.</p>` : html`<ul class="hint">${shown.map((finding) => html`<li><strong>${finding.severity}</strong> ${finding.rule}${finding.category ? html` (${finding.category})` : ''}</li>`)}</ul>`}
 ${rows.length > shown.length ? html`<p class="hint">${rows.length - shown.length} more are in the scan report summary.</p>` : ''}`;
 }
 
-/** How many findings the checks that ran reported for this version. Null when no check finished. */
-function findingCount(skill: CatalogSkill): number | null {
+/** Findings of the finished reports for this version. "No findings" only when the scan is complete and current. */
+function findingsCheck(site: Site, skill: CatalogSkill): Check {
   const finished = skill.security.filter((report) => report.state === 'complete' || report.state === 'partial');
-  if (finished.length === 0) return null;
-  return finished.reduce((sum, report) => sum + Object.values(report.counts).reduce((a, b) => a + b, 0), 0);
-}
-
-function findingsCheck(skill: CatalogSkill): Check {
-  const count = findingCount(skill);
-  const key = count === null ? 'unknown' : count > 0 ? 'found' : 'none';
-  const tone: Tone = key === 'found' ? (skill.security.some((report) => report.decision === 'blocked') ? 'bad' : 'attention') : key === 'none' ? 'neutral' : 'unknown';
-  return { label: 'Findings', tone, word: FINDINGS[key].label, why: FINDINGS[key].why };
+  const count = finished.reduce((sum, report) => sum + Object.values(report.counts).reduce((a, b) => a + b, 0), 0);
+  const key = scanKey(skill, site.model.catalog);
+  let state: 'found' | 'none' | 'incomplete' | 'unknown';
+  if (finished.length === 0) state = 'unknown';
+  else if (key === 'complete') state = count > 0 ? 'found' : 'none';
+  else if (count > 0 && (key === 'blocked' || key === 'needs-review')) state = 'found';
+  else state = 'incomplete';
+  const tone: Tone = state === 'found' ? (key === 'blocked' ? 'bad' : 'attention') : state === 'none' ? 'neutral' : state === 'incomplete' ? 'attention' : 'unknown';
+  return { label: 'Findings', tone, word: FINDINGS[state].label, why: FINDINGS[state].why };
 }
 
 function securityCheck(site: Site, skill: CatalogSkill): Check {
@@ -161,8 +162,8 @@ export function passport(site: Site, skill: CatalogSkill, { compact = false, onS
   const scan = scanKey(skill, site.model.catalog);
   const ready = readiness(skill, scan);
   const checks: Check[] = compact
-    ? [dependencyCheck(skill), securityCheck(site, skill), findingsCheck(skill)]
-    : [dependencyCheck(skill), securityCheck(site, skill), findingsCheck(skill), licenseCheck(skill), hostsCheck(skill), reviewCheck(skill), historyCheck(skill)];
+    ? [dependencyCheck(skill), securityCheck(site, skill), findingsCheck(site, skill)]
+    : [dependencyCheck(skill), securityCheck(site, skill), findingsCheck(site, skill), licenseCheck(skill), hostsCheck(skill), reviewCheck(skill), historyCheck(skill)];
   const license = skill.license ? LICENSE[skill.license.status].label : LICENSE['not-recorded'].label;
   // Keyed by skill, so several cards can share one page without duplicate ids.
   const id = `passport-${compact ? 'compact' : 'full'}-${skill.slug.replace(/[^a-z0-9]+/gi, '-')}`;

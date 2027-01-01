@@ -33,6 +33,7 @@ export const SCAN = {
 export const FINDINGS = {
   found: { label: 'Findings detected', why: 'The checks that ran reported at least one finding for this version. Read them on the skill page.' },
   none: { label: 'No findings under the checks that ran', why: 'The checks that ran reported no findings. Checks that did not run, or files they did not cover, are not part of this.' },
+  incomplete: { label: 'Findings may be incomplete', why: 'Not every check finished, or the evidence has expired, so there may be more findings than are shown. Nothing here says the skill is clean.' },
   unknown: { label: 'Findings not assessed', why: 'No finished check reported on this version, so nothing can be said about its findings.' },
 };
 

@@ -11,7 +11,7 @@ export type ScanKey = 'blocked' | 'needs-review' | 'complete' | 'builtin' | 'par
 export const NEEDS: Record<DependencyStatus, Word>;
 export const LICENSE: Record<LicenseStatus | 'not-recorded', Word>;
 export const SCAN: Record<ScanKey, Word>;
-export type FindingsKey = 'found' | 'none' | 'unknown';
+export type FindingsKey = 'found' | 'none' | 'incomplete' | 'unknown';
 export const FINDINGS: Record<FindingsKey, Word>;
 export const VERSION: Record<VersionState, Word>;
 export const FRESHNESS: Record<CatalogSource['freshness'], Word>;
