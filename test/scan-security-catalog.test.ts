@@ -63,13 +63,61 @@ describe('report reuse in the catalog security scan', () => {
     }
   });
 
-  it('never reuses a partial, failed or unavailable report', () => {
+  it('never reuses a failed or unavailable report, or a partial one with no reason', () => {
     for (const state of ['partial', 'failed', 'unavailable'] as const) {
       const stored = report((r) => {
         r.state = state;
       });
       assert.equal(matchesAt(stored, current(stored)), false);
     }
+  });
+
+  it('reuses a partial report whose reasons all come from the skill content', () => {
+    const stored = report((r) => {
+      r.state = 'partial';
+      r.reasons = [{ code: 'files-not-analyzed', message: 'Some files were not analyzed.' }];
+    });
+    assert.equal(matchesAt(stored, current(stored)), true);
+    const kept = report((r) => {
+      r.state = 'partial';
+      r.reasons = [
+        { code: 'check-incomplete', message: 'Some of its checks did not finish.' },
+        { code: 'incomplete', message: 'SkillSpector says that its analysis is incomplete.' },
+      ];
+    });
+    assert.equal(matchesAt(kept, current(kept)), true);
+  });
+
+  it('scans again a partial report with a temporary reason, and a partial one with an unknown code', () => {
+    for (const code of ['aborted', 'provider-error', 'count-mismatch', 'timeout', 'network']) {
+      const stored = report((r) => {
+        r.state = 'partial';
+        r.reasons = [{ code, message: 'A temporary problem.' }];
+      });
+      assert.equal(matchesAt(stored, current(stored)), false, code);
+    }
+    const mixed = report((r) => {
+      r.state = 'partial';
+      r.reasons = [
+        { code: 'files-not-analyzed', message: 'Some files were not analyzed.' },
+        { code: 'aborted', message: 'The analysis was stopped.' },
+      ];
+    });
+    assert.equal(matchesAt(mixed, current(mixed)), false);
+  });
+
+  it('does not reuse a permanent partial report with changed settings or after it expired', () => {
+    const stored = report((r) => {
+      r.state = 'partial';
+      r.reasons = [{ code: 'files-not-analyzed', message: 'Some files were not analyzed.' }];
+    });
+    const changed = report((r) => {
+      r.state = 'partial';
+      r.reasons = [{ code: 'files-not-analyzed', message: 'Some files were not analyzed.' }];
+      r.provider.rules = '2';
+    });
+    assert.equal(matchesAt(stored, current(changed)), false);
+    assert.equal(matches(stored, current(stored), Date.parse('2027-03-01T00:00:00.000Z')), false);
   });
 
   it('never reuses a report for a skill whose closure could not be made', () => {

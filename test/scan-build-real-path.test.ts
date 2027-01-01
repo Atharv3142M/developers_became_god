@@ -136,8 +136,8 @@ describe('scan then publish, on a local repository', () => {
 
     // The names are the ones the scan writes now, so a second run reuses the two complete reports.
     const again = await scanCatalogSecurity(options);
-    assert.equal(again.counts.reused, 2, 'the two complete reports are reused, not scanned again');
-    assert.equal(again.counts.scanned, 1, 'only the partial report is scanned again');
+    assert.equal(again.counts.reused, 3, 'the complete reports and the partial one with a permanent reason are reused');
+    assert.equal(again.counts.scanned, 0, 'nothing is scanned again');
   });
 
   // Windows cannot create a file whose name has a colon, so these old names exist only on other systems.
@@ -174,8 +174,12 @@ describe('scan then publish, on a local repository', () => {
     const names = (await readdir(out)).filter((name) => name.endsWith('.json') && !name.includes('.partial.'));
     for (const name of names) await rename(join(out, name), join(out, name.replace('-sha256-', '-sha256:')));
     const again = await scanCatalogSecurity(options);
-    assert.equal(again.counts.reused, 2, 'reports saved under the old names are reused');
-    assert.equal(again.counts.scanned, 1, 'only the partial report is scanned again');
+    assert.equal(
+      again.counts.reused,
+      3,
+      'reports saved under the old names, and the partial one with a permanent reason, are reused',
+    );
+    assert.equal(again.counts.scanned, 0, 'nothing is scanned again');
   });
 
   it('the build accepts the scan manifest when the reports keep the old names', {

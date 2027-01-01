@@ -43,6 +43,11 @@ import { GitProvider, type GitProviderOptions } from './git-provider.ts';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 interface Options {
+  /**
+   * Skill id to digest, as the published catalog lists them. When given, other skills are not scanned: they are
+   * left out on purpose. A listed skill whose digest differs from the pin is recorded as "catalog and pin disagree".
+   */
+  listed?: ReadonlyMap<string, string | null>;
   /** The one time the whole run uses for expiry: reuse, and the public file. */
   now: number;
   list: CuratedSources;
@@ -139,10 +144,32 @@ async function existing(output: string): Promise<Map<string, SecurityReport>> {
  */
 export function matches(report: SecurityReport, identity: Identity, now: number): boolean {
   return (
-    report.state === 'complete' &&
+    (report.state === 'complete' || (report.state === 'partial' && permanentlyPartial(report))) &&
     report.subject.closureDigest !== null &&
     sameIdentity(identityOf(report), identity) &&
     !isExpired(report, now)
+  );
+}
+
+/**
+ * Reasons that come from the content of the skill, so the same input and settings give the same result.
+ * A partial report with only these reasons is reused. Any other reason (a timeout, a network error, a
+ * provider failure, an unknown code) is not permanent, so the skill is scanned again.
+ */
+const PERMANENT_REASONS = new Set([
+  'files-not-analyzed',
+  'check-incomplete',
+  'incomplete',
+  'unknown-path',
+  'not-analyzed',
+  'unread-files',
+  'too-many-findings',
+]);
+
+export function permanentlyPartial(report: SecurityReport): boolean {
+  const reasons = report.reasons ?? [];
+  return (
+    report.state === 'partial' && reasons.length > 0 && reasons.every((reason) => PERMANENT_REASONS.has(reason.code))
   );
 }
 
@@ -191,7 +218,9 @@ async function scanSkill(
     configuration.set(identity.provider, identity);
     const name = `${reportStem(identity.provider, closure.subject.closureDigest)}.json`;
     const previous =
-      stored.get(name) ?? stored.get(legacyReportName(identity.provider, closure.subject.closureDigest ?? ''));
+      stored.get(name) ??
+      stored.get(legacyReportName(identity.provider, closure.subject.closureDigest ?? '')) ??
+      stored.get(`${reportStem(identity.provider, closure.subject.closureDigest)}.partial.json`);
     if (previous && matches(previous, identity, now)) {
       result.reused += 1;
       result.reports.push(previous);
@@ -307,9 +336,19 @@ export async function scanCatalogSecurity(options: Options): Promise<{
         continue;
       }
       const prior: PriorScan = { repository: source.repository, commit: pin.commit, scan, tree: listing.tree() };
-      const skills = scan.modules.filter((module) => module.status === 'indexed' && module.digest !== null);
+      const wanted = (id: string) => options.listed === undefined || options.listed.has(id);
+      const indexed = scan.modules.filter(
+        (module) => module.status === 'indexed' && module.digest !== null && wanted(module.id),
+      );
+      const agrees = (module: { id: string; digest: string | null }) =>
+        options.listed === undefined || options.listed.get(module.id) === module.digest;
+      // The catalog and the pin must agree on the digest. A mismatch is recorded, never scanned silently.
+      for (const module of indexed.filter((item) => !agrees(item))) {
+        notScanned.push({ skill: module.id, repository: source.repository, reason: 'catalog and pin disagree' });
+      }
+      const skills = indexed.filter((module) => agrees(module));
       // A blocked skill has no closure to scan at this commit. It is recorded, never left out silently.
-      for (const module of scan.modules.filter((item) => item.status === 'blocked')) {
+      for (const module of scan.modules.filter((item) => item.status === 'blocked' && wanted(item.id))) {
         const issue = module.issues[0];
         notScanned.push({
           skill: module.id,
@@ -443,6 +482,8 @@ async function main(): Promise<number> {
       public: { type: 'string' },
       snapshot: { type: 'string' },
       'skill-timeout': { type: 'string' },
+      catalog: { type: 'string' },
+      'all-skills': { type: 'boolean' },
     },
   });
   const list = parseCuratedSources(
@@ -456,8 +497,22 @@ async function main(): Promise<number> {
     const output = resolve(values.output ?? join(ROOT, 'dist', 'security-reports'));
     // One time for the whole run: expiry in the reuse rule and in the public file agree.
     const now = Date.now();
+    // The skills the published catalog lists. Left-out skills are not scanned.
+    const catalogPath =
+      values['all-skills'] === true ? undefined : resolve(values.catalog ?? join(ROOT, 'catalog', 'catalog.json'));
+    const listed =
+      catalogPath === undefined
+        ? undefined
+        : new Map(
+            (
+              JSON.parse(await readFile(catalogPath, 'utf8')) as {
+                skills: Array<{ id: string; digest: string | null }>;
+              }
+            ).skills.map((skill) => [skill.id, skill.digest] as const),
+          );
     const { counts, reports, unfinished, notScanned, currentByPair } = await scanCatalogSecurity({
       now,
+      listed,
       list,
       cache: resolve(values.cache ?? join(work, 'git')),
       output,
