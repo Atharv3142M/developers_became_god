@@ -16,7 +16,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { scanRepository } from '../src/scanner/scan.ts';
-import { fixedReason, selectClosure, type Closure } from '../src/security/closure.ts';
+import { fixedReason, selectClosure, type Closure, type PriorScan } from '../src/security/closure.ts';
+import { remembering } from '../src/scanner/license.ts';
 import { defaultAnalysisCache } from '../src/security/cache.ts';
 import { NATIVE_PROVIDER, nativeProvider } from '../src/security/native.ts';
 import { POLICY_VERSION } from '../src/security/policy.ts';
@@ -170,9 +171,11 @@ async function scanSkill(
   signal: AbortSignal,
   current: Map<string, Map<string, Identity>>,
   now: number,
+  prior: PriorScan,
 ): Promise<SkillResult> {
   const result: SkillResult = { refused: false, scanned: 0, reused: 0, reports: [] };
-  const closure: Closure = await selectClosure({ provider: git, repository, ref, skill });
+  // The repository is scanned once per pinned commit, in the caller. Every skill of that commit reuses the scan.
+  const closure: Closure = await selectClosure({ provider: git, repository, ref, skill, prior });
   if (closure.subject.closureDigest === null) return { ...result, refused: true };
   const configuration = new Map<string, Identity>();
   current.set(`${closure.subject.skillDigest}|${closure.subject.closureDigest}`, configuration);
@@ -277,7 +280,9 @@ export async function scanCatalogSecurity(options: Options): Promise<{
         ],
         remote: options.remote,
       });
-      const scan = await scanRepository({ provider: git, repository: source.repository, ref: pin.ref });
+      const listing = remembering(git);
+      const scan = await scanRepository({ provider: listing, repository: source.repository, ref: pin.ref });
+      const prior: PriorScan = { scan, tree: listing.tree() };
       if (scan.coverage.state !== 'complete') {
         options.log(`${source.repository}: not read completely, skipped`);
         continue;
@@ -308,6 +313,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{
               signal,
               currentByPair,
               options.now,
+              prior,
             ),
           options.skillTimeoutMs,
         );

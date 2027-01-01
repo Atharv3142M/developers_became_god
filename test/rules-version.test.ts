@@ -29,9 +29,9 @@ const LEFT_OUT = new Set(['src/security/skillspector.ts']);
 /** The code digest, with the reason it was accepted, for the current version. */
 const RECORDED_CODE = {
   version: 1,
-  digest: 'sha256:dea0c70c84a1a2aeb83d4f3685a67c95cf35b64bb5de50a94062eca060a0430f',
+  digest: 'sha256:d3f51d3e1ee23a28394791bde53d1d8d645d66d150ab984cee72e713abe6767a',
   reason:
-    'PR 125 fixed failure codes (closure.ts, report.ts) and the manifest file-list check (manifest.ts); sample results unchanged, refused text is never saved',
+    'closure.ts takes the repository scan and tree from the caller; the 58 sample reports are identical before and after',
 };
 
 /** The sample results for each rules version. */

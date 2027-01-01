@@ -10,6 +10,13 @@ import { remembering } from '../scanner/license.ts';
 import { unsafeModeReason, unsafePathReason } from '../scanner/paths.ts';
 import { planSelection } from '../scanner/plan.ts';
 import { scanRepository } from '../scanner/scan.ts';
+import type { ScanResult, TreeListing } from '../scanner/types.ts';
+
+/** A repository scan and its tree, as one caller got them, so a closure can be selected without scanning again. */
+export interface PriorScan {
+  scan: ScanResult;
+  tree: TreeListing;
+}
 import {
   DEFAULT_LIMITS,
   type ModuleRecord,
@@ -47,6 +54,12 @@ export const STAGE_LIMITS: StageLimits = { maxFiles: 1_000, maxBytes: 16_777_216
 
 export interface ClosureOptions {
   provider: SourceProvider;
+  /**
+   * The repository scan of this commit and its tree, when the caller already has them. They must come from the same
+   * repository and commit with the default recipe and limits; the caller keeps that promise. Without them the
+   * repository is scanned here.
+   */
+  prior?: PriorScan;
   repository: string;
   ref: string;
   skill: string;
@@ -59,13 +72,15 @@ export async function selectClosure(options: ClosureOptions): Promise<Closure> {
   const provider = remembering(options.provider);
   const limits: ScanLimits = { ...DEFAULT_LIMITS, ...options.limits };
   const stage: StageLimits = { ...STAGE_LIMITS, ...options.stageLimits };
-  const scan = await scanRepository({
-    provider,
-    repository: options.repository,
-    ref: options.ref,
-    recipe: options.recipe,
-    limits: options.limits,
-  });
+  const scan =
+    options.prior?.scan ??
+    (await scanRepository({
+      provider,
+      repository: options.repository,
+      ref: options.ref,
+      recipe: options.recipe,
+      limits: options.limits,
+    }));
   const plan = planSelection(scan, [options.skill]);
   const byId = new Map(scan.modules.map((module) => [module.id, module]));
   const ids = [...plan.modules]
@@ -100,7 +115,8 @@ export async function selectClosure(options: ClosureOptions): Promise<Closure> {
   if (pathCollision(paths)) refuse('path-collision');
 
   const [owner, name] = scan.source.alias.split('/');
-  const entries = new Map(provider.tree().entries.map((entry) => [entry.path, entry]));
+  const listing = options.prior?.tree ?? provider.tree();
+  const entries = new Map(listing.entries.map((entry) => [entry.path, entry]));
   if (closure.refused.length === 0) {
     for (const file of plan.files) {
       const entry = entries.get(file.path);
