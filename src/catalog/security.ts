@@ -119,7 +119,7 @@ export function publicSecurityFile(reports: readonly SecurityReport[]): { schema
  */
 export function attachSecurity<T extends { skills: Array<Pick<CatalogSkill, 'digest' | 'closureDigest' | 'security'>>; counts: { securityComplete: number; builtinComplete: number } }>(catalog: T, file: unknown): T {
   const value = file as { schemaVersion?: unknown; entries?: unknown };
-  if (value?.schemaVersion !== PUBLIC_SECURITY_SCHEMA || !Array.isArray(value.entries)) throw new ScanError('invalid-input', `The security file is not a ${PUBLIC_SECURITY_SCHEMA} document.`);
+  if ((value?.schemaVersion !== PUBLIC_SECURITY_SCHEMA && value?.schemaVersion !== 'dbg.catalog-security/v2') || !Array.isArray(value.entries)) throw new ScanError('invalid-input', `The security file is not a ${PUBLIC_SECURITY_SCHEMA} document.`);
   const byKey = new Map<string, CatalogSecurity[]>();
   for (const entry of value.entries as PublicSecurityEntry[]) byKey.set(`${entry.digest}\0${entry.closureDigest}`, entry.security);
   for (const skill of catalog.skills) {
