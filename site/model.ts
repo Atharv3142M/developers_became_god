@@ -95,10 +95,9 @@ export interface SecurityFile {
   run: SecurityRunView | null;
 }
 
-/** Reads catalog/security.json. Accepts the current file and one with the newer optional fields. */
 /**
- * Reads catalog/security.json. A v2 file must be checked against the catalog's listings: its
- * snapshot digest and its run count must match them, or it is refused. Pass the catalog's skills.
+ * Reads catalog/security.json. Accepts v1 and v2. A v2 file must be checked against the catalog's
+ * listings: its snapshot digest and its run count must match them, or it is refused. Pass the catalog's skills.
  */
 export function readSecurityFile(
   text: string,
