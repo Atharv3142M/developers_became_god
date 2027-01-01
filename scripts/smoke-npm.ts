@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { hostname, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sha256Hex } from '../src/scanner/hash.ts';
@@ -147,6 +147,30 @@ async function project(from?: string): Promise<string> {
   if (from) await cp(from, dir, { recursive: true });
   else await mkdir(dir);
   return dir;
+}
+
+/**
+ * The lock a killed run left names its process. Windows can still answer for that process for a
+ * moment after the kill, so a run started at once is refused as busy. That refusal is the
+ * fail-closed path, not what this check is about. Wait until the owner is really gone, and fail
+ * if it is not gone after 20 seconds. The check itself is not loosened.
+ */
+async function waitForOwnerGone(dir: string): Promise<void> {
+  const lock = join(dir, '.dbg-skills', 'apply.lock');
+  if (!existsSync(lock)) return;
+  const owner = JSON.parse(await readFile(lock, 'utf8')) as { pid: number; host: string };
+  if (owner.host !== hostname()) return;
+  const deadline = Date.now() + 20_000;
+  while (Date.now() < deadline) {
+    try {
+      process.kill(owner.pid, 0);
+    } catch (error) {
+      // Only ESRCH means the process is gone. Any other error, such as EPERM, is not proof of that.
+      if ((error as NodeJS.ErrnoException).code === 'ESRCH') return;
+    }
+    await new Promise((done) => setTimeout(done, 50));
+  }
+  throw new Error(`the killed owner ${owner.pid} still answers 20 seconds after the kill`);
 }
 
 const text = (dir: string, path: string) => readFile(join(dir, path), 'utf8');
@@ -449,9 +473,12 @@ try {
       const seen = new Set<string>();
       const attempt = async (at: number): Promise<boolean> => {
         const crashed = await project(origin);
+        await waitForOwnerGone(crashed);
         const result = await run(crashed, [...args], { env: { SMOKE_KILL_AT: String(at) } });
         if (result.code === 0) return false;
         assert.equal(result.err, 'killed', `step ${at}`);
+        // The killed run left its lock in this folder. Wait for its owner before any follow-up call.
+        await waitForOwnerGone(crashed);
         // Killed while it replaced the lock file of a dead process. The message names
         // that file and points to the recovery steps, which cover it.
         const takeover = join(crashed, '.dbg-skills', 'apply.lock.takeover');
