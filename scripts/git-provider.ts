@@ -232,9 +232,12 @@ export class CatFileBatch {
   private chain: Promise<unknown> = Promise.resolve();
 
   private readonly folder: string;
+  private readonly launch: { command: string; args: string[] } | null;
 
-  constructor(folder: string) {
+  /** launch replaces the git command, so a test can use a process that never answers. */
+  constructor(folder: string, launch: { command: string; args: string[] } | null = null) {
     this.folder = folder;
+    this.launch = launch;
   }
 
   /** Reads one blob. A blob larger than limit is refused, and its bytes are drained so the next read is in step. */
@@ -299,7 +302,11 @@ export class CatFileBatch {
   private start(): Session {
     if (this.session && this.session.child.exitCode === null && this.session.child.signalCode === null)
       return this.session;
-    const child = spawn('git', [...settingsFor('file'), '-C', this.folder, 'cat-file', '--batch'], {
+    const command = this.launch ?? {
+      command: 'git',
+      args: [...settingsFor('file'), '-C', this.folder, 'cat-file', '--batch'],
+    };
+    const child = spawn(command.command, command.args, {
       env: environment(),
       stdio: ['pipe', 'pipe', 'ignore'],
       windowsHide: true,

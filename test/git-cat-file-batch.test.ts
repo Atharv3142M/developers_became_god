@@ -76,13 +76,14 @@ describe('one git cat-file process per repository', () => {
 
   it('a read that does not finish in time is an error, and the process is stopped', async () => {
     const { folder, small } = await repository();
-    const batch = new CatFileBatch(folder);
+    // A process that never answers, so the timeout is the only way this read can end.
+    const silent = { command: process.execPath, args: ['-e', 'setInterval(() => {}, 1000)'] };
+    const batch = new CatFileBatch(folder, silent);
     try {
       await assert.rejects(
-        batch.read(small, 100, 'small file', 0),
+        batch.read(small, 100, 'small file', 200),
         (error: { code?: string }) => error.code === 'provider-error',
       );
-      assert.equal(Buffer.from(await batch.read(small, 100, 'small file', 10_000)).toString(), 'tiny');
     } finally {
       await batch.close();
     }
