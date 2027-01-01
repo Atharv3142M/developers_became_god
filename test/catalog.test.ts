@@ -6,9 +6,16 @@ import { after, test } from 'node:test';
 import { readSecurityReports, seedCatalog } from '../scripts/build-catalog.ts';
 import { syntheticCatalog } from '../scripts/make-synthetic-catalog.ts';
 import { exportCatalog, type ExportOptions } from '../src/catalog/export.ts';
-import { parseSecurityReport } from '../src/catalog/security.ts';
+import { identityOf, type Identity, parseSecurityReport } from '../src/catalog/security.ts';
 import type { Catalog, CatalogSkill } from '../src/catalog/types.ts';
-import { LIMITS, parseCatalog, readCatalog, serializeCatalog, validateCatalog, writeCatalog } from '../src/catalog/validate.ts';
+import {
+  LIMITS,
+  parseCatalog,
+  readCatalog,
+  serializeCatalog,
+  validateCatalog,
+  writeCatalog,
+} from '../src/catalog/validate.ts';
 import { FixtureProvider, textBytes } from '../src/providers/fixture.ts';
 import { Registry } from '../src/registry/store.ts';
 import { ANCESTRY_SCHEMA_VERSION, REVIEW_SCHEMA_VERSION, type AncestryEvidence } from '../src/registry/types.ts';
@@ -34,8 +41,10 @@ async function folder(): Promise<string> {
   return dir;
 }
 
-const skillText = (name: string, description: string, body = 'Do the work.') => `---\nname: ${name}\ndescription: ${description}\n---\n\n${body}\n`;
-const filesFrom = (texts: Record<string, string>) => new Map(Object.entries(texts).map(([path, text]) => [path, textBytes(text)]));
+const skillText = (name: string, description: string, body = 'Do the work.') =>
+  `---\nname: ${name}\ndescription: ${description}\n---\n\n${body}\n`;
+const filesFrom = (texts: Record<string, string>) =>
+  new Map(Object.entries(texts).map(([path, text]) => [path, textBytes(text)]));
 
 const FILES = {
   'skills/alpha/SKILL.md': skillText('alpha', 'Test a parser.'),
@@ -48,12 +57,27 @@ async function history(id = ID, fullName = ALIAS) {
   let last: string | null = null;
   const provider = new FixtureProvider({ id, fullName });
   const [owner, name] = fullName.split('/');
-  const add = async (texts: Record<string, string>, options: { truncated?: boolean; recipe?: Recipe; ancestry?: boolean } = {}): Promise<ScanResult> => {
-    const commit = provider.addCommit({ files: filesFrom(texts), committedAt: '2026-12-01T00:00:00Z', parents: last ? [last] : [], truncated: options.truncated });
+  const add = async (
+    texts: Record<string, string>,
+    options: { truncated?: boolean; recipe?: Recipe; ancestry?: boolean } = {},
+  ): Promise<ScanResult> => {
+    const commit = provider.addCommit({
+      files: filesFrom(texts),
+      committedAt: '2026-12-01T00:00:00Z',
+      parents: last ? [last] : [],
+      truncated: options.truncated,
+    });
     provider.setBranch('main', commit);
     const scan = await scanRepository({ provider, repository: fullName, ref: 'main', recipe: options.recipe ?? null });
-    const ancestry: AncestryEvidence | null = last === null || options.ancestry === false ? null
-      : { schemaVersion: ANCESTRY_SCHEMA_VERSION, source: `github:${id}`, ...(await provider.compareCommits({ owner, name }, last, commit)), via: 'fixture' };
+    const ancestry: AncestryEvidence | null =
+      last === null || options.ancestry === false
+        ? null
+        : {
+            schemaVersion: ANCESTRY_SCHEMA_VERSION,
+            source: `github:${id}`,
+            ...(await provider.compareCommits({ owner, name }, last, commit)),
+            via: 'fixture',
+          };
     await registry.ingestScan(scan, { ancestry });
     if (!options.truncated) last = commit;
     return scan;
@@ -61,15 +85,38 @@ async function history(id = ID, fullName = ALIAS) {
   return { registry, provider, add };
 }
 
-const checked = (options: ExportOptions = {}): ExportOptions => ({ checks: new Map([[SOURCE, { checkedAt: CHECKED, stars: 7 }]]), asOf: NOW, ...options });
+const checked = (options: ExportOptions = {}): ExportOptions => ({
+  checks: new Map([[SOURCE, { checkedAt: CHECKED, stars: 7 }]]),
+  asOf: NOW,
+  ...options,
+});
 const bySlug = (catalog: Catalog, slug: string) => catalog.skills.find((skill) => skill.slug === slug) as CatalogSkill;
+
+/** The build passes the configuration each provider runs with. Here it is the one the reports were made with. */
+function withCurrent(security: SecurityReport[]): ExportOptions {
+  const currentFor = (pair: { digest: string | null; closureDigest: string | null }) => {
+    const map = new Map<string, Identity>();
+    for (const item of security)
+      if (item.subject.skillDigest === pair.digest && item.subject.closureDigest === pair.closureDigest)
+        map.set(item.provider.name, identityOf(item));
+    return map.size > 0 ? map : undefined;
+  };
+  return { security, currentFor };
+}
 
 function report(skill: CatalogSkill, changes: Partial<SecurityReport> = {}): SecurityReport {
   return {
     schemaVersion: SECURITY_SCHEMA_VERSION,
     id: `sha256:${sha256Hex(skill.id)}`,
     provider: { name: 'dbg-static', version: '1.0.0', rules: null, config: '0'.repeat(64), usedModel: false },
-    subject: { source: SOURCE, alias: ALIAS, commit: skill.revision.commit, skill: skill.id, skillDigest: skill.digest, closureDigest: skill.closureDigest },
+    subject: {
+      source: SOURCE,
+      alias: ALIAS,
+      commit: skill.revision.commit,
+      skill: skill.id,
+      skillDigest: skill.digest,
+      closureDigest: skill.closureDigest,
+    },
     scope: { skills: [skill.id], files: 1, bytes: 10, analyzed: 1, omitted: [] },
     state: 'complete',
     reasons: [],
@@ -92,7 +139,10 @@ test('the bundled seed exports the same bytes twice, and they survive a round tr
   assert.equal(serializeCatalog(catalog), first);
   assert.equal(catalog.counts.sources, 3);
   assert.equal(catalog.checked, null);
-  assert.ok(catalog.sources.every((source) => source.freshness === 'unknown' && source.stars === null), 'nothing is called fresh without a recorded check');
+  assert.ok(
+    catalog.sources.every((source) => source.freshness === 'unknown' && source.stars === null),
+    'nothing is called fresh without a recorded check',
+  );
   assert.ok(catalog.skills.every((skill) => skill.hosts.every((host) => host.evidence === 'untested')));
 });
 
@@ -121,36 +171,150 @@ test('synthetic data says so, and shows partial and unchecked sources', async ()
 test('a damaged snapshot is refused', async () => {
   const good = await seedCatalog();
   assert.doesNotThrow(() => validateCatalog(structuredClone(good)));
+  // A test damages a copy of the file in ways the type does not allow, so the parameter is left untyped.
+  // biome-ignore lint/suspicious/noExplicitAny: see the comment above
   const damage: Array<[string, (catalog: any) => void]> = [
-    ['missing field', (c) => { delete c.skills[0].license; }],
-    ['extra field', (c) => { c.skills[0].safe = true; }],
-    ['other version', (c) => { c.schemaVersion = 'dbg.catalog/v2'; }],
-    ['wrong total', (c) => { c.counts.skills += 1; }],
-    ['wrong count of a source', (c) => { c.sources[0].skills += 1; }],
-    ['skill dropped', (c) => { c.skills.pop(); }],
-    ['same skill twice', (c) => { c.skills.splice(1, 0, c.skills[0]); }],
-    ['wrong order', (c) => { c.skills.reverse(); }],
-    ['short commit', (c) => { c.skills[0].revision.commit = 'abc'; }],
-    ['link to another site', (c) => { c.skills[0].sourceUrl = 'https://example.com/'; }],
-    ['script link', (c) => { c.sources[0].url = 'javascript:alert(1)'; }],
-    ['link to another repository', (c) => { c.skills[0].sourceUrl = 'https://github.com/other/repo'; }],
-    ['slug that climbs', (c) => { c.skills[0].slug = '../../etc'; }],
-    ['long text', (c) => { c.skills[0].description = 'x'.repeat(LIMITS.text + 1); }],
-    ['hidden character', (c) => { c.skills[0].description = 'a\u202eb'; }],
-    ['fresh without a check', (c) => { c.sources[0].freshness = 'fresh'; }],
-    ['gaps on a complete scan', (c) => { c.sources[0].revision.gaps = ['x']; }],
-    ['unknown required skill', (c) => { c.skills[0].dependency.requires = [{ skill: 'github:1:x', name: 'x', reason: 'x' }]; }],
-    ['blocked without a reason', (c) => { c.skills[0].dependency.status = 'blocked'; c.skills[0].attention = []; }],
-    ['unknown source', (c) => { c.skills[0].source = 'github:1'; }],
-    ['list instead of an object', (c) => { c.skills[0] = []; }],
-    ['prototype key', (c) => { c.skills[0].files = [JSON.parse('{"path":"a","size":1,"sha256":null,"executable":false,"__proto__":{}}')]; }],
+    [
+      'missing field',
+      (c) => {
+        delete c.skills[0].license;
+      },
+    ],
+    [
+      'extra field',
+      (c) => {
+        c.skills[0].safe = true;
+      },
+    ],
+    [
+      'other version',
+      (c) => {
+        c.schemaVersion = 'dbg.catalog/v2';
+      },
+    ],
+    [
+      'wrong total',
+      (c) => {
+        c.counts.skills += 1;
+      },
+    ],
+    [
+      'wrong count of a source',
+      (c) => {
+        c.sources[0].skills += 1;
+      },
+    ],
+    [
+      'skill dropped',
+      (c) => {
+        c.skills.pop();
+      },
+    ],
+    [
+      'same skill twice',
+      (c) => {
+        c.skills.splice(1, 0, c.skills[0]);
+      },
+    ],
+    [
+      'wrong order',
+      (c) => {
+        c.skills.reverse();
+      },
+    ],
+    [
+      'short commit',
+      (c) => {
+        c.skills[0].revision.commit = 'abc';
+      },
+    ],
+    [
+      'link to another site',
+      (c) => {
+        c.skills[0].sourceUrl = 'https://example.com/';
+      },
+    ],
+    [
+      'script link',
+      (c) => {
+        c.sources[0].url = 'javascript:alert(1)';
+      },
+    ],
+    [
+      'link to another repository',
+      (c) => {
+        c.skills[0].sourceUrl = 'https://github.com/other/repo';
+      },
+    ],
+    [
+      'slug that climbs',
+      (c) => {
+        c.skills[0].slug = '../../etc';
+      },
+    ],
+    [
+      'long text',
+      (c) => {
+        c.skills[0].description = 'x'.repeat(LIMITS.text + 1);
+      },
+    ],
+    [
+      'hidden character',
+      (c) => {
+        c.skills[0].description = 'a\u202eb';
+      },
+    ],
+    [
+      'fresh without a check',
+      (c) => {
+        c.sources[0].freshness = 'fresh';
+      },
+    ],
+    [
+      'gaps on a complete scan',
+      (c) => {
+        c.sources[0].revision.gaps = ['x'];
+      },
+    ],
+    [
+      'unknown required skill',
+      (c) => {
+        c.skills[0].dependency.requires = [{ skill: 'github:1:x', name: 'x', reason: 'x' }];
+      },
+    ],
+    [
+      'blocked without a reason',
+      (c) => {
+        c.skills[0].dependency.status = 'blocked';
+        c.skills[0].attention = [];
+      },
+    ],
+    [
+      'unknown source',
+      (c) => {
+        c.skills[0].source = 'github:1';
+      },
+    ],
+    [
+      'list instead of an object',
+      (c) => {
+        c.skills[0] = [];
+      },
+    ],
+    [
+      'prototype key',
+      (c) => {
+        c.skills[0].files = [JSON.parse('{"path":"a","size":1,"sha256":null,"executable":false,"__proto__":{}}')];
+      },
+    ],
   ];
   for (const [name, change] of damage) {
     const copy = structuredClone(good);
     change(copy);
     assert.throws(() => validateCatalog(copy), { code: 'invalid-input' }, name);
   }
-  for (const text of ['', '{', 'null', '[]', '1']) assert.throws(() => parseCatalog(text), { code: 'invalid-input' }, text);
+  for (const text of ['', '{', 'null', '[]', '1'])
+    assert.throws(() => parseCatalog(text), { code: 'invalid-input' }, text);
 });
 
 test('the last good snapshot stays when a build fails', async () => {
@@ -213,7 +377,10 @@ test('a withdrawn source is gone, and only its number is left in the changes', a
   await registry.setWithdrawn(SOURCE, true, 'The publisher asked. private-note');
   const catalog = exportCatalog(registry, checked());
   assert.deepEqual([catalog.sources, catalog.skills, catalog.packs], [[], [], []]);
-  assert.deepEqual(catalog.changes.map((change) => change.type), ['withdrawn']);
+  assert.deepEqual(
+    catalog.changes.map((change) => change.type),
+    ['withdrawn'],
+  );
   const json = serializeCatalog(catalog);
   for (const hidden of ['Fixture', 'alpha', 'private-note']) assert.ok(!json.includes(hidden), hidden);
   await registry.setWithdrawn(SOURCE, false, 'Back.');
@@ -231,9 +398,15 @@ test('a removed skill keeps its last version and is marked', async () => {
   assert.ok(beta.attention[0].includes('removed'));
   assert.ok(beta.versions.every((version) => !version.current));
   const alpha = bySlug(catalog, 'fixture/kit/alpha');
-  assert.deepEqual(alpha.versions.map((version) => version.current), [false, true]);
+  assert.deepEqual(
+    alpha.versions.map((version) => version.current),
+    [false, true],
+  );
   assert.deepEqual(alpha.versions[1].changes?.files.changed, ['skills/alpha/SKILL.md']);
-  assert.deepEqual(catalog.changes.map((change) => change.type), ['version-changed', 'skill-removed', 'source-added']);
+  assert.deepEqual(
+    catalog.changes.map((change) => change.type),
+    ['version-changed', 'skill-removed', 'source-added'],
+  );
 });
 
 test('a renamed repository keeps its ids and gets its new address', async () => {
@@ -244,9 +417,21 @@ test('a renamed repository keeps its ids and gets its new address', async () => 
   provider.setBranch('main', provider.addCommit({ files: filesFrom(FILES), committedAt: '2026-12-01T00:00:00Z' }));
   await registry.ingestScan(await scanRepository({ provider, repository: 'New-Owner/Kit2', ref: 'main' }));
   const catalog = exportCatalog(registry);
-  assert.deepEqual(catalog.skills.map((skill) => skill.id), before.skills.map((skill) => skill.id));
-  assert.deepEqual(catalog.sources.map((source) => [source.id, source.alias, source.slug]), [[SOURCE, 'New-Owner/Kit2', 'new-owner/kit2']]);
-  assert.ok(catalog.skills.every((skill) => skill.slug.startsWith('new-owner/kit2/') && skill.sourceUrl.startsWith('https://github.com/New-Owner/Kit2/tree/')));
+  assert.deepEqual(
+    catalog.skills.map((skill) => skill.id),
+    before.skills.map((skill) => skill.id),
+  );
+  assert.deepEqual(
+    catalog.sources.map((source) => [source.id, source.alias, source.slug]),
+    [[SOURCE, 'New-Owner/Kit2', 'new-owner/kit2']],
+  );
+  assert.ok(
+    catalog.skills.every(
+      (skill) =>
+        skill.slug.startsWith('new-owner/kit2/') &&
+        skill.sourceUrl.startsWith('https://github.com/New-Owner/Kit2/tree/'),
+    ),
+  );
 });
 
 test('skills with one name get separate addresses', async () => {
@@ -256,7 +441,10 @@ test('skills with one name get separate addresses', async () => {
     'two/tool/SKILL.md': skillText('same-name', 'Second.'),
     'other/SKILL.md': skillText('other', 'Third.'),
   });
-  assert.deepEqual(exportCatalog(registry).skills.map((skill) => skill.slug), ['fixture/kit/one/tool', 'fixture/kit/other', 'fixture/kit/two/tool']);
+  assert.deepEqual(
+    exportCatalog(registry).skills.map((skill) => skill.slug),
+    ['fixture/kit/one/tool', 'fixture/kit/other', 'fixture/kit/two/tool'],
+  );
 });
 
 test('folders that would share an address get a part of the id hash', async () => {
@@ -273,7 +461,10 @@ test('folders that would share an address get a part of the id hash', async () =
 test('hostile names, descriptions and paths stay bounded text', async () => {
   const { registry, add } = await history();
   await add({
-    'skills/x/SKILL.md': skillText('"<img src=x onerror=alert(1)>"', `"</script><script>alert(1)</script> \u202e hidden \u200b ${'long '.repeat(300)}"`),
+    'skills/x/SKILL.md': skillText(
+      '"<img src=x onerror=alert(1)>"',
+      `"</script><script>alert(1)</script> \u202e hidden \u200b ${'long '.repeat(300)}"`,
+    ),
     'skills/y/SKILL.md': skillText('"../../../etc/passwd"', 'Climbs.'),
     'skills/日本語/SKILL.md': skillText('"日本語"', 'Not Latin.'),
     [`skills/${'n'.repeat(150)}/SKILL.md`]: skillText('long', 'Long name.'),
@@ -293,7 +484,10 @@ test('hostile names, descriptions and paths stay bounded text', async () => {
 
 test('nothing in the snapshot quotes the body of a skill', async () => {
   const { registry, add } = await history();
-  await add({ ...FILES, 'skills/alpha/SKILL.md': skillText('alpha', 'Test a parser.', 'SECRET-BODY-LINE then use `beta`.') });
+  await add({
+    ...FILES,
+    'skills/alpha/SKILL.md': skillText('alpha', 'Test a parser.', 'SECRET-BODY-LINE then use `beta`.'),
+  });
   assert.ok(!serializeCatalog(exportCatalog(registry)).includes('SECRET-BODY-LINE'));
 });
 
@@ -305,13 +499,21 @@ test('a skill that is left out is named nowhere as a link, and its dependents sa
     id: 'kit',
     reviewedBy: 'tester',
     source: { repositoryId: ID },
-    edges: [{ from: 'skills/alpha', to: 'skills/beta', type: 'requires', scope: 'same-commit', note: 'It hands over.' }],
+    edges: [
+      { from: 'skills/alpha', to: 'skills/beta', type: 'requires', scope: 'same-commit', note: 'It hands over.' },
+    ],
   };
   await add(texts, { recipe });
   const beta = `${SOURCE}:skills/beta`;
-  assert.deepEqual(exportCatalog(registry).skills[0].dependency.requires.map((item) => item.skill), [beta]);
+  assert.deepEqual(
+    exportCatalog(registry).skills[0].dependency.requires.map((item) => item.skill),
+    [beta],
+  );
   const catalog = exportCatalog(registry, { omit: new Set([beta]) });
-  assert.deepEqual(catalog.skills.map((skill) => skill.name), ['alpha']);
+  assert.deepEqual(
+    catalog.skills.map((skill) => skill.name),
+    ['alpha'],
+  );
   assert.deepEqual(catalog.skills[0].dependency.requires, []);
   assert.ok(catalog.skills[0].attention.some((text) => text.includes('"beta"') && text.includes('leaves out')));
   assert.ok(catalog.changes.every((change) => !change.skills.includes(beta)));
@@ -322,20 +524,40 @@ test('a security report counts only for the same digest and closure', async () =
   await add(FILES);
   const alpha = bySlug(exportCatalog(registry), 'fixture/kit/alpha');
   const other = `sha256:${'1'.repeat(64)}`;
-  const shown = (...security: SecurityReport[]) => exportCatalog(registry, { security });
+  const shown = (...security: SecurityReport[]) => exportCatalog(registry, withCurrent(security));
 
   assert.equal(shown(report(alpha)).counts.builtinComplete, 1);
-  assert.equal(shown(report(alpha, { subject: { ...report(alpha).subject, skillDigest: other } })).counts.builtinComplete, 0);
-  assert.equal(shown(report(alpha, { subject: { ...report(alpha).subject, closureDigest: other } })).counts.builtinComplete, 0);
-  assert.equal(shown(report(alpha, { subject: { ...report(alpha).subject, closureDigest: null } })).counts.builtinComplete, 0);
+  assert.equal(
+    shown(report(alpha, { subject: { ...report(alpha).subject, skillDigest: other } })).counts.builtinComplete,
+    0,
+  );
+  assert.equal(
+    shown(report(alpha, { subject: { ...report(alpha).subject, closureDigest: other } })).counts.builtinComplete,
+    0,
+  );
+  assert.equal(
+    shown(report(alpha, { subject: { ...report(alpha).subject, closureDigest: null } })).counts.builtinComplete,
+    0,
+  );
 
-  const skillspector = report(alpha, { provider: { name: 'skillspector', version: '2.14.0', rules: null, config: '0'.repeat(64), usedModel: false } });
+  const skillspector = report(alpha, {
+    provider: { name: 'skillspector', version: '2.14.0', rules: null, config: '0'.repeat(64), usedModel: false },
+  });
   assert.equal(shown(skillspector).counts.securityComplete, 1, 'the headline counts SkillSpector only');
   assert.equal(shown(skillspector).counts.builtinComplete, 0, 'a SkillSpector report is not a built-in one');
 
-  const failed = report(alpha, { state: 'failed', reasons: [{ code: 'x', message: 'It stopped.' }], policy: { version: 1, decision: 'needs-review', reasons: [] }, time: { startedAt: CHECKED, finishedAt: '2026-12-30T07:00:00Z', expiresAt: null } });
+  const failed = report(alpha, {
+    state: 'failed',
+    reasons: [{ code: 'x', message: 'It stopped.' }],
+    policy: { version: 1, decision: 'needs-review', reasons: [] },
+    time: { startedAt: CHECKED, finishedAt: '2026-12-30T07:00:00Z', expiresAt: null },
+  });
   const latest = shown(failed, report(alpha));
-  assert.equal(latest.counts.builtinComplete, 1, 'a later failure that agrees does not replace the complete report; it asks for a rescan');
+  assert.equal(
+    latest.counts.builtinComplete,
+    1,
+    'a later failure that agrees does not replace the complete report; it asks for a rescan',
+  );
   assert.equal(bySlug(latest, alpha.slug).security[0].state, 'complete');
 });
 
@@ -343,14 +565,30 @@ test('findings are shown without excerpts, and a blocking one needs attention', 
   const { registry, add } = await history();
   await add(FILES);
   const alpha = bySlug(exportCatalog(registry), 'fixture/kit/alpha');
-  const finding = { rule: 'hidden-comment', category: null, severity: 'critical' as const, path: 'skills/alpha/SKILL.md', line: 3, message: 'Found \u202e it.', excerpt: 'token=SECRET-EXCERPT' };
-  const catalog = exportCatalog(registry, { security: [report(alpha, {
-    findings: [{ ...finding, rule: 'hidden-characters', severity: 'low' }, finding],
-    suppressed: [{ finding, by: 'provider', reason: 'known' }],
-    policy: { version: 1, decision: 'blocked', reasons: ['A critical finding.'] },
-  })] });
+  const finding = {
+    rule: 'hidden-comment',
+    category: null,
+    severity: 'critical' as const,
+    path: 'skills/alpha/SKILL.md',
+    line: 3,
+    message: 'Found \u202e it.',
+    excerpt: 'token=SECRET-EXCERPT',
+  };
+  const catalog = exportCatalog(
+    registry,
+    withCurrent([
+      report(alpha, {
+        findings: [{ ...finding, rule: 'hidden-characters', severity: 'low' }, finding],
+        suppressed: [{ finding, by: 'provider', reason: 'known' }],
+        policy: { version: 1, decision: 'blocked', reasons: ['A critical finding.'] },
+      }),
+    ]),
+  );
   const shown = bySlug(catalog, alpha.slug);
-  assert.deepEqual(shown.security[0].findings.map((item) => item.rule), ['hidden-comment', 'hidden-characters']);
+  assert.deepEqual(
+    shown.security[0].findings.map((item) => item.rule),
+    ['hidden-comment', 'hidden-characters'],
+  );
   assert.equal(shown.security[0].suppressed, 1);
   assert.ok(shown.attention.some((text) => text.includes('security check')));
   assert.ok(!serializeCatalog(catalog).includes('SECRET-EXCERPT'));
@@ -361,8 +599,19 @@ test('a damaged security report stops the build', async () => {
   await add(FILES);
   const good = report(exportCatalog(registry).skills[0]);
   assert.equal(parseSecurityReport(good), good);
-  const bad: unknown[] = [null, {}, [], { ...good, schemaVersion: 'dbg.security/v2' }, { ...good, state: 'clean' }, { ...good, state: 'partial', reasons: [] }, { ...good, policy: { ...good.policy, decision: 'safe' } }, { ...good, findings: [null] }, { ...good, scope: { ...good.scope, files: -1 } }];
-  for (const value of bad) assert.throws(() => parseSecurityReport(value), { code: 'invalid-input' }, JSON.stringify(value));
+  const bad: unknown[] = [
+    null,
+    {},
+    [],
+    { ...good, schemaVersion: 'dbg.security/v2' },
+    { ...good, state: 'clean' },
+    { ...good, state: 'partial', reasons: [] },
+    { ...good, policy: { ...good.policy, decision: 'safe' } },
+    { ...good, findings: [null] },
+    { ...good, scope: { ...good.scope, files: -1 } },
+  ];
+  for (const value of bad)
+    assert.throws(() => parseSecurityReport(value), { code: 'invalid-input' }, JSON.stringify(value));
   const dir = await folder();
   await writeFile(join(dir, 'a.json'), JSON.stringify(good));
   assert.equal((await readSecurityReports([dir])).length, 1);
@@ -374,7 +623,17 @@ test('a review counts only for the digest it names', async () => {
   const { registry, add } = await history();
   const scan = await add(FILES);
   const module = scan.modules.find((item) => item.id === `${SOURCE}:skills/alpha`) as ScanResult['modules'][number];
-  await registry.recordReview({ schemaVersion: REVIEW_SCHEMA_VERSION, id: 'review-1', module: module.id, digest: module.digest as string, decision: 'rejected', reviewedBy: 'tester', distribution: 'repo-owned', notes: 'No.', tryIt: null });
+  await registry.recordReview({
+    schemaVersion: REVIEW_SCHEMA_VERSION,
+    id: 'review-1',
+    module: module.id,
+    digest: module.digest as string,
+    decision: 'rejected',
+    reviewedBy: 'tester',
+    distribution: 'repo-owned',
+    notes: 'No.',
+    tryIt: null,
+  });
   const rejected = exportCatalog(registry);
   assert.equal(rejected.counts.reviewed, 1);
   assert.ok(bySlug(rejected, 'fixture/kit/alpha').attention.some((text) => text.includes('rejected')));

@@ -17,7 +17,12 @@ export function parseSecurityReport(value: unknown): SecurityReport {
   const count = (item: unknown) => Number.isSafeInteger(item) && (item as number) >= 0;
   const time = (item: unknown) => text(item) && !Number.isNaN(Date.parse(item as string));
   const finding = (item: SecurityReport['findings'][number] | null) =>
-    text(item?.rule) && text(item?.message) && textOrNull(item?.category) && textOrNull(item?.path) && (item?.line === null || count(item?.line)) && SEVERITIES.includes(item?.severity as Severity);
+    text(item?.rule) &&
+    text(item?.message) &&
+    textOrNull(item?.category) &&
+    textOrNull(item?.path) &&
+    (item?.line === null || count(item?.line)) &&
+    SEVERITIES.includes(item?.severity as Severity);
   const ok =
     report?.schemaVersion === SECURITY_SCHEMA_VERSION &&
     text(report.id) &&
@@ -29,16 +34,20 @@ export function parseSecurityReport(value: unknown): SecurityReport {
     count(report.scope?.files) &&
     (report.scope.analyzed === null || count(report.scope.analyzed)) &&
     ['complete', 'partial', 'failed', 'unavailable'].includes(report.state) &&
-    Array.isArray(report.reasons) && report.reasons.every((item) => text(item?.message)) &&
+    Array.isArray(report.reasons) &&
+    report.reasons.every((item) => text(item?.message)) &&
     (report.state === 'complete' || report.reasons.length > 0) &&
-    Array.isArray(report.findings) && report.findings.every(finding) &&
+    Array.isArray(report.findings) &&
+    report.findings.every(finding) &&
     Array.isArray(report.suppressed) &&
     ['checked', 'not-checked', 'partial'].includes(report.advisories?.state) &&
     ['blocked', 'needs-review', 'no-blocking-findings'].includes(report.policy?.decision) &&
-    Array.isArray(report.policy.reasons) && report.policy.reasons.every(text) &&
+    Array.isArray(report.policy.reasons) &&
+    report.policy.reasons.every(text) &&
     time(report.time?.finishedAt) &&
     (report.time.expiresAt === null || time(report.time.expiresAt));
-  if (!ok) throw new ScanError('invalid-input', `A security report is not a valid ${SECURITY_SCHEMA_VERSION} document.`);
+  if (!ok)
+    throw new ScanError('invalid-input', `A security report is not a valid ${SECURITY_SCHEMA_VERSION} document.`);
   return report;
 }
 
@@ -84,10 +93,13 @@ export function identityOf(report: SecurityReport): Identity {
   };
 }
 
-const sameIdentity = (a: Identity, b: Identity) => JSON.stringify(a) === JSON.stringify(b);
-const finishedOrder = (a: SecurityReport, b: SecurityReport) => Date.parse(a.time.finishedAt) - Date.parse(b.time.finishedAt) || compareStrings(a.id, b.id);
-const isExpired = (report: SecurityReport, now: number) => report.time.expiresAt !== null && Date.parse(report.time.expiresAt) <= now;
-const findingKeys = (report: SecurityReport) => new Set(report.findings.map((item) => JSON.stringify([item.rule, item.severity, item.path, item.line])));
+export const sameIdentity = (a: Identity, b: Identity) => JSON.stringify(a) === JSON.stringify(b);
+const finishedOrder = (a: SecurityReport, b: SecurityReport) =>
+  Date.parse(a.time.finishedAt) - Date.parse(b.time.finishedAt) || compareStrings(a.id, b.id);
+const isExpired = (report: SecurityReport, now: number) =>
+  report.time.expiresAt !== null && Date.parse(report.time.expiresAt) <= now;
+const findingKeys = (report: SecurityReport) =>
+  new Set(report.findings.map((item) => JSON.stringify([item.rule, item.severity, item.path, item.line])));
 
 /**
  * Chooses one report of one provider for one skill version, from the reports made with the
@@ -101,21 +113,28 @@ const findingKeys = (report: SecurityReport) => new Set(report.findings.map((ite
  * 5. With no report of the current configuration, the newest report of another one is out of date.
  * Ties: finish time, then id. Nothing depends on file order, except through `now`.
  */
-export function chooseReport(candidates: readonly SecurityReport[], now: number, current?: Identity): ReportChoice | null {
+export function chooseReport(
+  candidates: readonly SecurityReport[],
+  now: number,
+  current: Identity,
+): ReportChoice | null {
   if (candidates.length === 0) return null;
   const all = [...candidates].sort(finishedOrder);
-  const matching = current === undefined ? all : all.filter((item) => sameIdentity(identityOf(item), current));
+  const matching = all.filter((item) => sameIdentity(identityOf(item), current));
   if (matching.length === 0) return { report: all[all.length - 1], needsRescan: true, outOfDate: true };
   const complete = matching.filter((item) => item.state === 'complete');
   const fresh = complete.filter((item) => !isExpired(item, now));
-  const best = fresh.length > 0 ? fresh[fresh.length - 1] : complete[complete.length - 1] ?? null;
+  const best = fresh.length > 0 ? fresh[fresh.length - 1] : (complete[complete.length - 1] ?? null);
   if (best === null) {
     const newest = matching[matching.length - 1];
     return { report: newest, needsRescan: true, outOfDate: isExpired(newest, now) };
   }
   const known = findingKeys(best);
-  const newer = matching.filter((item) => item.state !== 'complete' && (best === null || finishedOrder(item, best) > 0));
-  const disagrees = (item: SecurityReport) => item.policy.decision === 'blocked' || [...findingKeys(item)].some((key) => !known.has(key));
+  const newer = matching.filter(
+    (item) => item.state !== 'complete' && (best === null || finishedOrder(item, best) > 0),
+  );
+  const disagrees = (item: SecurityReport) =>
+    item.policy.decision === 'blocked' || [...findingKeys(item)].some((key) => !known.has(key));
   const stricter = newer.filter(disagrees);
   if (stricter.length > 0) {
     const report = stricter[stricter.length - 1];
@@ -126,12 +145,17 @@ export function chooseReport(candidates: readonly SecurityReport[], now: number,
 }
 
 /**
- * The current choice of each provider for a skill version. `current` gives the configuration
- * each provider is running now; without it the newest report of each provider is taken as the
- * configuration, which is not a real check. `now` is the build time.
+ * The current choice of each provider for a skill version. `current` holds the configuration each
+ * provider runs with for this skill version, as the build computes it. A provider with reports but
+ * no current configuration is an error: nothing is published from an unknown configuration.
  * Out-of-date choices are not published as evidence, because the public file cannot show them as out of date.
  */
-export function securityFor(skill: Pick<CatalogSkill, 'digest' | 'closureDigest'>, reports: readonly SecurityReport[], now: number, current?: ReadonlyMap<string, Identity>): CatalogSecurity[] {
+export function securityFor(
+  skill: Pick<CatalogSkill, 'digest' | 'closureDigest'>,
+  reports: readonly SecurityReport[],
+  now: number,
+  current: ReadonlyMap<string, Identity>,
+): CatalogSecurity[] {
   if (skill.digest === null || skill.closureDigest === null) return [];
   const byProvider = new Map<string, SecurityReport[]>();
   for (const report of reports) {
@@ -140,17 +164,52 @@ export function securityFor(skill: Pick<CatalogSkill, 'digest' | 'closureDigest'
   }
   const chosen: SecurityReport[] = [];
   for (const [name, candidates] of byProvider) {
-    const choice = chooseReport(candidates, now, current?.get(name));
+    const configuration = current.get(name);
+    if (configuration === undefined)
+      throw new ScanError(
+        'invalid-input',
+        `No current configuration is known for ${name} on ${skill.digest}. Nothing is published for it.`,
+      );
+    const choice = chooseReport(candidates, now, configuration);
     if (choice !== null && !choice.outOfDate) chosen.push(choice.report);
   }
   return chosen.sort((a, b) => compareStrings(a.provider.name, b.provider.name)).map(publicForm);
+}
+
+/** Fails when the build has no current configuration for a skill version that has reports. */
+function missingConfiguration(digest: string, closureDigest: string): Map<string, Identity> {
+  throw new ScanError(
+    'invalid-input',
+    `No current configuration is known for ${digest} with ${closureDigest}. Nothing is published for it.`,
+  );
 }
 
 /** The only shape a public finding message may take: DBG's own rule text, plus a line count. */
 const LINE_NOTE = / Also on \d{1,4} more lines?\.$/;
 const PATH = /^[A-Za-z0-9._@+ -]{1,80}(\/[A-Za-z0-9._@+ -]{1,80}){0,7}$/;
 /** The categories SkillSpector assigns. Any other label is dropped, because it could be upstream text. */
-const CATEGORIES = new Set(['MCP Rug Pull', 'Data Exfiltration', 'Privilege Escalation', 'analysis-evasion', 'Excessive Agency', 'Agent Snooping', 'Tool Misuse', 'Dangerous Code Execution', 'Supply Chain', 'Rogue Agent', 'MCP Least Privilege', 'Prompt Injection', 'YARA Match', 'Anti-Refusal', 'Data Flow', 'Trigger Abuse', 'System Prompt Leakage', 'Memory Poisoning', 'Output Handling', 'Server-Side Request Forgery']);
+const CATEGORIES = new Set([
+  'MCP Rug Pull',
+  'Data Exfiltration',
+  'Privilege Escalation',
+  'analysis-evasion',
+  'Excessive Agency',
+  'Agent Snooping',
+  'Tool Misuse',
+  'Dangerous Code Execution',
+  'Supply Chain',
+  'Rogue Agent',
+  'MCP Least Privilege',
+  'Prompt Injection',
+  'YARA Match',
+  'Anti-Refusal',
+  'Data Flow',
+  'Trigger Abuse',
+  'System Prompt Leakage',
+  'Memory Poisoning',
+  'Output Handling',
+  'Server-Side Request Forgery',
+]);
 
 /** SkillSpector's rule codes are short: two to four capitals, then one or two digits. */
 const SKILLSPECTOR_RULE = /^[A-Z]{1,4}\d{1,2}$/;
@@ -208,10 +267,22 @@ export function publicCategory(category: string | null): string | null {
 }
 
 export function publicForm(report: SecurityReport): CatalogSecurity {
-  const counts = Object.fromEntries(SEVERITIES.map((name) => [name, report.findings.filter((item) => item.severity === name).length])) as Record<Severity, number>;
-  const findings = [...report.findings].sort((a, b) =>
-    SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || compareStrings(a.path ?? '', b.path ?? '') || (a.line ?? 0) - (b.line ?? 0) || compareStrings(a.rule, b.rule) || compareStrings(a.message, b.message));
-  const reasons = new Set([...report.reasons.map((item) => item.message), ...report.policy.reasons].map((item) => clip(item, LIMITS.text)).filter(isFixedReason));
+  const counts = Object.fromEntries(
+    SEVERITIES.map((name) => [name, report.findings.filter((item) => item.severity === name).length]),
+  ) as Record<Severity, number>;
+  const findings = [...report.findings].sort(
+    (a, b) =>
+      SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) ||
+      compareStrings(a.path ?? '', b.path ?? '') ||
+      (a.line ?? 0) - (b.line ?? 0) ||
+      compareStrings(a.rule, b.rule) ||
+      compareStrings(a.message, b.message),
+  );
+  const reasons = new Set(
+    [...report.reasons.map((item) => item.message), ...report.policy.reasons]
+      .map((item) => clip(item, LIMITS.text))
+      .filter(isFixedReason),
+  );
   return {
     provider: report.provider.name,
     providerVersion: report.provider.version === null ? null : clip(report.provider.version, 100) || null,
@@ -228,7 +299,9 @@ export function publicForm(report: SecurityReport): CatalogSecurity {
         path: publicPath(item.path),
         line: item.line,
         // Upstream text can be quoted in a message, so only DBG's own fixed text is kept.
-        message: isFixedMessage(report.provider.name, rule, item.message) ? item.message : fixedMessage(report.provider.name, rule),
+        message: isFixedMessage(report.provider.name, rule, item.message)
+          ? item.message
+          : fixedMessage(report.provider.name, rule),
       };
     }),
     suppressed: report.suppressed.length,
@@ -252,14 +325,28 @@ export interface PublicSecurityEntry {
  * The excerpt-free file that the site build reads. It keeps only the newest
  * report of each provider for each skill digest and closure digest pair.
  */
-export function publicSecurityFile(reports: readonly SecurityReport[], now: number): { schemaVersion: string; entries: PublicSecurityEntry[] } {
+export function publicSecurityFile(
+  reports: readonly SecurityReport[],
+  now: number,
+  currentFor: (pair: { digest: string; closureDigest: string }) => Map<string, Identity> | undefined,
+): { schemaVersion: string; entries: PublicSecurityEntry[] } {
   const pairs = new Map<string, { digest: string; closureDigest: string }>();
   for (const report of reports) {
     const { skillDigest, closureDigest } = report.subject;
-    if (skillDigest !== null && closureDigest !== null) pairs.set(`${skillDigest}\0${closureDigest}`, { digest: skillDigest, closureDigest });
+    if (skillDigest !== null && closureDigest !== null)
+      pairs.set(`${skillDigest}\0${closureDigest}`, { digest: skillDigest, closureDigest });
   }
   const entries = [...pairs.values()]
-    .map(({ digest, closureDigest }) => ({ digest, closureDigest, security: securityFor({ digest, closureDigest }, reports, now) }))
+    .map(({ digest, closureDigest }) => ({
+      digest,
+      closureDigest,
+      security: securityFor(
+        { digest, closureDigest },
+        reports,
+        now,
+        currentFor({ digest, closureDigest }) ?? missingConfiguration(digest, closureDigest),
+      ),
+    }))
     .filter((entry) => entry.security.length > 0)
     .sort((a, b) => compareStrings(a.digest, b.digest) || compareStrings(a.closureDigest, b.closureDigest));
   return { schemaVersion: PUBLIC_SECURITY_SCHEMA, entries };
@@ -269,9 +356,15 @@ export function publicSecurityFile(reports: readonly SecurityReport[], now: numb
  * Puts the public evidence on each skill whose digests match an entry, and
  * recounts the skills with a complete scan. Entries for other versions are ignored.
  */
-export function attachSecurity<T extends { skills: Array<Pick<CatalogSkill, 'digest' | 'closureDigest' | 'security'>>; counts: { securityComplete: number; builtinComplete: number } }>(catalog: T, file: unknown): T {
+export function attachSecurity<
+  T extends {
+    skills: Array<Pick<CatalogSkill, 'digest' | 'closureDigest' | 'security'>>;
+    counts: { securityComplete: number; builtinComplete: number };
+  },
+>(catalog: T, file: unknown): T {
   const value = file as { schemaVersion?: unknown; entries?: unknown };
-  if (value?.schemaVersion !== PUBLIC_SECURITY_SCHEMA || !Array.isArray(value.entries)) throw new ScanError('invalid-input', `The security file is not a ${PUBLIC_SECURITY_SCHEMA} document.`);
+  if (value?.schemaVersion !== PUBLIC_SECURITY_SCHEMA || !Array.isArray(value.entries))
+    throw new ScanError('invalid-input', `The security file is not a ${PUBLIC_SECURITY_SCHEMA} document.`);
   const byKey = new Map<string, CatalogSecurity[]>();
   for (const entry of value.entries as PublicSecurityEntry[]) {
     for (const security of entry.security ?? []) {
@@ -279,10 +372,17 @@ export function attachSecurity<T extends { skills: Array<Pick<CatalogSkill, 'dig
         if (!isFixedReason(reason)) throw new ScanError('invalid-input', 'A public reason is not a fixed text.');
       }
       for (const item of security.findings ?? []) {
-        if (publicRule(security.provider, item.rule) !== item.rule) throw new ScanError('invalid-input', 'A public finding has a rule name that is not allowed.');
-        if (!isFixedMessage(security.provider, item.rule, item.message)) throw new ScanError('invalid-input', `A public finding for ${item.rule} carries text that is not a fixed message.`);
-        if (publicPath(item.path) !== item.path) throw new ScanError('invalid-input', `A public finding for ${item.rule} has a path that is not allowed.`);
-        if (publicCategory(item.category) !== item.category) throw new ScanError('invalid-input', `A public finding for ${item.rule} has a category that is not allowed.`);
+        if (publicRule(security.provider, item.rule) !== item.rule)
+          throw new ScanError('invalid-input', 'A public finding has a rule name that is not allowed.');
+        if (!isFixedMessage(security.provider, item.rule, item.message))
+          throw new ScanError(
+            'invalid-input',
+            `A public finding for ${item.rule} carries text that is not a fixed message.`,
+          );
+        if (publicPath(item.path) !== item.path)
+          throw new ScanError('invalid-input', `A public finding for ${item.rule} has a path that is not allowed.`);
+        if (publicCategory(item.category) !== item.category)
+          throw new ScanError('invalid-input', `A public finding for ${item.rule} has a category that is not allowed.`);
       }
     }
     byKey.set(`${entry.digest}\0${entry.closureDigest}`, entry.security);
@@ -291,7 +391,11 @@ export function attachSecurity<T extends { skills: Array<Pick<CatalogSkill, 'dig
     if (skill.digest === null || skill.closureDigest === null) continue;
     skill.security = byKey.get(`${skill.digest}\0${skill.closureDigest}`) ?? [];
   }
-  catalog.counts.securityComplete = catalog.skills.filter((skill) => skill.security.some((report) => report.provider === 'skillspector' && report.state === 'complete')).length;
-  catalog.counts.builtinComplete = catalog.skills.filter((skill) => skill.security.some((report) => report.provider === 'dbg-static' && report.state === 'complete')).length;
+  catalog.counts.securityComplete = catalog.skills.filter((skill) =>
+    skill.security.some((report) => report.provider === 'skillspector' && report.state === 'complete'),
+  ).length;
+  catalog.counts.builtinComplete = catalog.skills.filter((skill) =>
+    skill.security.some((report) => report.provider === 'dbg-static' && report.state === 'complete'),
+  ).length;
   return catalog;
 }
