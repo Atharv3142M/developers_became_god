@@ -4,7 +4,7 @@
 
 [Report it privately on GitHub](https://github.com/Atharv3142M/developers_became_god/security/advisories/new). Only the maintainer can read the report. **Don't open a public issue for it.**
 
-Fixes go to `main` and the newest release. 1.0.0-rc.1 is a preview: a fix may come only in the next version.
+Fixes go to `main` and the newest release. The preview 1.0.0-rc.1 gets no fixes; upgrade to 1.0.0.
 
 ## What DBG protects against
 

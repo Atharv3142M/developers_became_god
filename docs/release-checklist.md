@@ -5,9 +5,10 @@
 These block a public release. Nobody else can settle them.
 
 - [x] License: Apache-2.0, chosen by the owner on 2026-12-29.
-- [ ] Publisher name, support contact, icon, terms and [privacy text](privacy.md) for store listings. The icon and the privacy text are drafts.
+- [ ] Publisher name, support contact, icon, terms and [privacy text](privacy.md) for store listings. The privacy text is a draft. The icon is the Pinned D mark, awaiting owner approval.
 - [x] Private vulnerability reporting is on, and `SECURITY.md` points to it.
 - [x] A GitHub pre-release, 1.0.0-rc.1. The owner approved it on 2026-12-31. npm and the plugin directories are not approved.
+- [ ] The 1.0.0 tag and release. These wait for the owner's approval of the release readiness report.
 - [ ] The dependency graph, on the same page. CI can then use GitHub's dependency review as well as `npm audit`.
 - [ ] Who may publish tags, and which versions get fixes.
 
