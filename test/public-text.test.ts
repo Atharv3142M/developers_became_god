@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GENERAL_SENTENCE, GENERAL_TARGET, plainValue, publicSentence, publicTarget } from '../src/catalog/public-text.ts';
+import {
+  GENERAL_SENTENCE,
+  GENERAL_TARGET,
+  plainValue,
+  publicSentence,
+  publicTarget,
+} from '../src/catalog/public-text.ts';
 
 describe('public catalog text', () => {
   it('keeps the fixed sentences', () => {
@@ -8,8 +14,16 @@ describe('public catalog text', () => {
   });
 
   it('keeps a template when its values are plain', () => {
-    assert.equal(publicSentence('Link target skills/alpha/ref.md does not exist at this commit.'), 'Link target skills/alpha/ref.md does not exist at this commit.');
-    assert.equal(publicSentence('Mentions "alpha-skill" at skills/beta/SKILL.md line 12. The target exists at this commit. A reviewed recipe declares this required edge but it is pending.'), 'Mentions "alpha-skill" at skills/beta/SKILL.md line 12. The target exists at this commit. A reviewed recipe declares this required edge but it is pending.');
+    assert.equal(
+      publicSentence('Link target skills/alpha/ref.md does not exist at this commit.'),
+      'Link target skills/alpha/ref.md does not exist at this commit.',
+    );
+    assert.equal(
+      publicSentence(
+        'Mentions "alpha-skill" at skills/beta/SKILL.md line 12. The target exists at this commit. A reviewed recipe declares this required edge but it is pending.',
+      ),
+      'Mentions "alpha-skill" at skills/beta/SKILL.md line 12. The target exists at this commit. A reviewed recipe declares this required edge but it is pending.',
+    );
   });
 
   it('replaces a sentence whose value is not plain, and never shows the value', () => {
