@@ -205,28 +205,6 @@ jobs:
             echo "No change in the committed files. Nothing pushed." >> "$GITHUB_STEP_SUMMARY"
             echo "skip=true" >> "$GITHUB_ENV"
           fi
-      - name: Skip the push while a maintenance pull request is open
-        if: env.skip != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          open="$(gh pr list --head "$BRANCH" --state open --json number,createdAt --jq '.[0] // empty')"
-          if [ -n "$open" ]; then
-            number="$(printf '%s' "$open" | node -e "process.stdout.write(String(JSON.parse(require('node:fs').readFileSync(0,'utf8')).number))")"
-            created="$(printf '%s' "$open" | node -e "process.stdout.write(JSON.parse(require('node:fs').readFileSync(0,'utf8')).createdAt)")"
-            days=$(( ( $(date -u +%s) - $(date -u -d "$created" +%s) ) / 86400 ))
-            {
-              echo "## Catalog maintenance: push skipped"
-              echo
-              echo "Pull request #$number from \`$BRANCH\` is open, and it was opened $days days ago. The branch was left alone, so that its reviewed head does not change."
-              echo "Merge it or close it to let the next daily run update the branch."
-            } >> "$GITHUB_STEP_SUMMARY"
-            if [ "$days" -gt 7 ]; then
-              echo "::warning::Catalog maintenance pull request #$number has been open for $days days and blocks the daily update."
-            fi
-            echo "skip=true" >> "$GITHUB_ENV"
-          fi
       - name: Commit on the maintenance branch
         if: env.skip != 'true'
         run: |
@@ -242,23 +220,92 @@ jobs:
 
           Co-Authored-By: Claude <noreply@anthropic.com>
           EOF
-      - name: Push the maintenance branch
+      - name: Push with a lease, unless a maintenance pull request is open
         if: env.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # The branch belongs to this workflow and is rebuilt from main on every run
-          # that finds no open pull request. Hand edits on it are replaced.
           AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
-          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
-            git push --force origin "HEAD:refs/heads/$BRANCH"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
+          # The head the branch has now. The push succeeds only if it still has this value,
+          # so a push that another run or a person made in between is refused, not overwritten.
+          remote_sha="$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)"
+          open_pull_request() {
+            gh pr list --head "$BRANCH" --state open --json number,createdAt --jq '.[0] // empty'
+          }
+          open="$(open_pull_request)"
+          if [ -n "$open" ]; then
+            number="$(printf '%s' "$open" | node -e "process.stdout.write(String(JSON.parse(require('node:fs').readFileSync(0,'utf8')).number))")"
+            created="$(printf '%s' "$open" | node -e "process.stdout.write(JSON.parse(require('node:fs').readFileSync(0,'utf8')).createdAt)")"
+            days=$(( ( $(date -u +%s) - $(date -u -d "$created" +%s) ) / 86400 ))
+            {
+              echo "## Catalog maintenance: push skipped"
+              echo
+              echo "Pull request #$number from \`$BRANCH\` is open, and it was opened $days days ago. The branch was left alone, so that its reviewed head does not change."
+              echo "Merge it or close it to let the next daily run update the branch."
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "$days" -gt 7 ]; then
+              echo "::warning::Catalog maintenance pull request #$number has been open for $days days and blocks the daily update."
+            fi
+            echo "skip=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          # A push replaces the remote branch. Replace it only when that branch holds nothing a person wrote:
+          # it is absent, or already part of main, or it is exactly one commit on top of main that carries
+          # this workflow's subject and changes only the five committed catalog files. Otherwise skip and say why.
+          if [ -n "$remote_sha" ]; then
+            git fetch --quiet --no-tags origin "refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+            base="$(git rev-parse HEAD~1)"
+            reason=""
+            if ! git merge-base --is-ancestor "$remote_sha" "$base"; then
+              outside="$(git rev-list "$base..$remote_sha")"
+              count="$(printf '%s\n' "$outside" | grep -c . || true)"
+              if [ "$count" != 1 ]; then
+                reason="the remote branch holds $count commits that are not in main"
+              else
+                parent="$(git rev-parse "$remote_sha^")"
+                subject="$(git log -1 --format=%s "$remote_sha")"
+                other=""
+                while IFS= read -r f; do
+                  case "$f" in
+                    catalog/sources.json|catalog/catalog.json|catalog/evidence.json|catalog/duplicates.json|catalog/NOTICES.md) ;;
+                    *) other="$f" ;;
+                  esac
+                done < <(git diff --name-only "$parent" "$remote_sha")
+                if ! git merge-base --is-ancestor "$parent" "$base"; then
+                  reason="the remote commit does not sit on main"
+                elif [ "$subject" != "Refresh curated catalog from pinned sources" ]; then
+                  reason="the remote commit has a subject this workflow does not write"
+                elif [ -n "$other" ]; then
+                  reason="the remote commit changes $other, which is not one of the five catalog files"
+                fi
+              fi
+            fi
+            if [ -n "$reason" ]; then
+              {
+                echo "## Catalog maintenance: push skipped"
+                echo
+                echo "The push was skipped because $reason. The branch was left as it is, so nothing that a person wrote is replaced."
+                echo "Move that work to another branch, or delete the branch, and the next daily run will rebuild it."
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::Catalog maintenance push skipped: $reason."
+              echo "skip=true" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          fi
+          git push --force-with-lease="refs/heads/$BRANCH:$remote_sha" origin "HEAD:refs/heads/$BRANCH"
+          pushed="$(git rev-parse --short HEAD)"
           {
             echo "## Catalog maintenance branch"
             echo
-            echo "Pushed \`$BRANCH\` at \`$(git rev-parse --short HEAD)\`. No pull request was opened. Nothing merges automatically: a person or the integration thread must confirm every check on the exact head before merging."
-            echo
-            echo '```text'
+            echo "Pushed \`$BRANCH\` at \`$pushed\`. No pull request was opened. Nothing merges automatically: a person or the integration thread must confirm every check on the exact head before merging."
             echo "Checksums verified for the five committed files."
-            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # A pull request can be opened between the check above and the push. Its head then moved under a review, so say so loudly.
+          late="$(open_pull_request)"
+          if [ -n "$late" ]; then
+            late_number="$(printf '%s' "$late" | node -e "process.stdout.write(String(JSON.parse(require('node:fs').readFileSync(0,'utf8')).number))")"
+            echo "::warning::Pull request #$late_number from $BRANCH was opened while this run pushed. Check its head before it is reviewed."
+            echo "A pull request #$late_number was opened during this run's push. Check its head." >> "$GITHUB_STEP_SUMMARY"
+          fi
