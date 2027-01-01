@@ -91,7 +91,7 @@ ${demos.length > 0 ? passportDemos(site, demos) : ''}
 <div><dt>Distinct skills</dt><dd>${distinct ? distinct.distinct.toLocaleString('en-US') : 'Not recorded'}</dd></div>
 <div><dt>Packs</dt><dd>${counts.packs.toLocaleString('en-US')}</dd></div>
 <div><dt>Repositories read</dt><dd>${counts.sources.toLocaleString('en-US')}</dd></div>
-<div><dt>Security scans completed</dt><dd>${distinctIn(model, catalog.skills.filter((skill) => scanKey(skill, catalog) === 'complete')).length.toLocaleString('en-US')} of ${distinctIn(model, catalog.skills).length.toLocaleString('en-US')}</dd></div>
+<div><dt>SkillSpector scans complete</dt><dd>${counts.securityComplete.toLocaleString('en-US')} of ${counts.skills.toLocaleString('en-US')} listings</dd></div><div><dt>Built-in checks complete</dt><dd>${counts.builtinComplete.toLocaleString('en-US')} of ${counts.skills.toLocaleString('en-US')} listings</dd></div>
 </dl>
 <p class="hint">${distinct ? html`${distinct.listed.toLocaleString('en-US')} listings hold ${distinct.distinct.toLocaleString('en-US')} distinct skills. ` : ''}<a href="${sitePath(base, 'security')}">What the scan counts mean</a></p>
 </section>

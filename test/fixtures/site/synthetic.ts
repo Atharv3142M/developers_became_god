@@ -217,7 +217,8 @@ export function syntheticCatalog(size = 0): Catalog {
     counts: {
       sources: sources.length, skills: skills.length, packs: packs.length,
       completeScans: skills.filter((skill) => skill.revision.coverage === 'complete').length,
-      securityComplete: skills.filter((skill) => skill.security.some((report) => report.state === 'complete')).length,
+      securityComplete: skills.filter((skill) => skill.security.some((report) => report.provider === 'skillspector' && report.state === 'complete')).length,
+      builtinComplete: skills.filter((skill) => skill.security.some((report) => report.provider === 'dbg-static' && report.state === 'complete')).length,
       reviewed: skills.filter((skill) => skill.review).length,
     },
     sources: sources.sort(bySlug),

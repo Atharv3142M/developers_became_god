@@ -24,6 +24,7 @@ export function security(site: Site): Page {
 <h1>Security</h1>
 ${summary(site, keys, reports)}
 <p class="lead">A skill is text that tells an agent what to do, and sometimes scripts for it to run. No scan can prove one safe. This page shows which checks ran, what they found and what they can’t see.</p>
+<p class="hint">These results are newer than DBG 1.0.0, whose release notes keep their published limits. “Complete” means that a scan finished. It never means that a skill is safe.</p>
 <section><h2>Scan results in this snapshot</h2>
 ${reports.length === 0 ? html`<p class="note">No security scan is recorded for any of the ${count(catalog.skills.length, 'skill')} yet. Read a skill before you use it.</p>` : html`${table(['State', 'Skills', 'What it means'], states.map(([key, n]) => [html`<a href="${sitePath(base, 'explore')}?scan=${key}">${SCAN[key].label}</a>`, n, SCAN[key].why]), 'Scan states')}
 <details><summary>Results by scanner</summary>

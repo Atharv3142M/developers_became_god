@@ -54,7 +54,7 @@ export function readCatalog(text: string): Catalog {
   oneOf(root.data, ['registry', 'synthetic'], 'data');
   if (root.checked !== null) for (const key of ['oldest', 'newest']) time(object(root.checked, 'checked')[key], `checked.${key}`);
   const counts = object(root.counts, 'counts');
-  for (const key of ['sources', 'skills', 'packs', 'completeScans', 'securityComplete', 'reviewed']) whole(counts[key], `counts.${key}`);
+  for (const key of ['sources', 'skills', 'packs', 'completeScans', 'securityComplete', 'builtinComplete', 'reviewed']) whole(counts[key], `counts.${key}`);
 
   const sources = new Set<string>();
   const sourceSlugs = new Set<string>();
@@ -172,7 +172,7 @@ export function readCatalog(text: string): Catalog {
   const catalog = value as Catalog;
   const { counts: said } = catalog;
   if (said.sources !== sources.size || said.skills !== skills.size || said.packs !== packs.size) fail('its counts differ from its lists.');
-  for (const [name, n] of Object.entries({ completeScans: said.completeScans, securityComplete: said.securityComplete, reviewed: said.reviewed })) if (n > skills.size) fail(`counts.${name} is larger than the number of skills.`);
+  for (const [name, n] of Object.entries({ completeScans: said.completeScans, securityComplete: said.securityComplete, builtinComplete: said.builtinComplete, reviewed: said.reviewed })) if (n > skills.size) fail(`counts.${name} is larger than the number of skills.`);
   return catalog;
 }
 

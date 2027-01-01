@@ -10,7 +10,8 @@
     "skills": 22,
     "packs": 2,
     "completeScans": 18,
-    "securityComplete": 10,
+    "securityComplete": 0,
+    "builtinComplete": 10,
     "reviewed": 3
   },
   "sources": [
