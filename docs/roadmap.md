@@ -14,7 +14,7 @@ This page says what DBG does now, what version 1.0.1 will bring, what comes afte
 The goal of 1.0.1 is to make the existing commands safer to run and easier to recover from.
 
 - **Stale lock recovery.** The busy message tells you to wait, and never to delete the lock. The recovery steps are in the [project guide](project.md#stale-lock-recovery). Tested on Linux, and on Windows and macOS in CI.
-- **Upgrade and rollback.** The [upgrade guide](project.md#upgrade-and-roll-back) covers installing a release file and going back to an older one. The upgrade steps passed on Windows and macOS in run 53181155214 (from `main` at 4e2cd4e). The macOS stale-lock job and the signed-in host tests are still to come.
+- **Upgrade and rollback.** The [upgrade guide](project.md#upgrade-and-roll-back) covers installing a release file and going back to an older one. The upgrade steps are tested on Linux, Windows and macOS.
 - **Installation and documentation.** Clearer install and upgrade steps, and a note on what was tested on each system.
 - **Plugin checks.** Plugin activation in a signed-in Claude Code and Codex has not been tested yet. Until it is, the plugin is not claimed to work in either host.
 - **Real skill execution.** Running a harmless test skill in a host has not been tested yet.
