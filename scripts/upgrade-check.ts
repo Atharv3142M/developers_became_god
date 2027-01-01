@@ -8,10 +8,10 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sha256Hex } from '../src/scanner/hash.ts';
 import { REPO, startFakeGitHub } from './support/fake-github.ts';
@@ -23,7 +23,7 @@ const PINS = {
 } as const;
 
 const TOKEN = 'upgrade-token-that-must-not-leak';
-const PACKAGE = join('node_modules', '@atharv3142m', 'developers-became-god');
+const PACKAGE_NAME = '@atharv3142m/developers-became-god';
 
 /** Loaded into the installed CLI, the same way as in the npm smoke test. */
 const PRELOAD = `
@@ -57,28 +57,55 @@ const npmCli: string = npm;
 const fake = await startFakeGitHub(TOKEN);
 const base = await realpath(await mkdtemp(join(tmpdir(), 'dbg-upgrade-')));
 const home = join(base, 'home');
-const app = join(base, 'app');
+const prefix = join(base, 'global');
+const npmCache = join(base, 'npm-cache');
 const project = join(base, 'project');
 const preload = join(base, 'preload.mjs');
 await mkdir(home);
-await mkdir(app);
+await mkdir(prefix);
+await mkdir(npmCache);
 await mkdir(project);
 await writeFile(preload, PRELOAD);
 const say = (text: string) => process.stdout.write(`${text}\n`);
 
-/** Installs one package over the same folder. Every version uses the same global path. */
-function install(tarball: string): void {
-  execFileSync(
-    process.execPath,
-    [npmCli, 'install', '--offline', '--no-audit', '--no-fund', '--ignore-scripts', '--prefix', app, tarball],
-    { cwd: app, stdio: 'pipe' },
+/** The folder npm links global commands into on this system. */
+const binDir = () => (process.platform === 'win32' ? prefix : join(prefix, 'bin'));
+
+/** Where npm put the package, read from the installed copy, not from this script. */
+function installedPackage(): { root: string; bin: string } {
+  const root = join(
+    prefix,
+    process.platform === 'win32' ? 'node_modules' : join('lib', 'node_modules'),
+    ...PACKAGE_NAME.split('/'),
   );
-  say(`installed ${tarball.split('/').pop()}`);
+  const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { bin: Record<string, string> };
+  assert.ok(manifest.bin['dbg-skills'], 'the installed package has no dbg-skills command');
+  return { root, bin: join(binDir(), process.platform === 'win32' ? 'dbg-skills.cmd' : 'dbg-skills') };
 }
 
-const cliPath = () => join(app, PACKAGE, 'src', 'cli.js');
+/**
+ * Installs one release the way the docs say: npm install --global ./<file>.tgz.
+ * npm's global prefix and cache are set to throwaway folders, so the machine's own global install is not touched.
+ */
+function install(tarball: string): void {
+  execFileSync(process.execPath, [npmCli, 'install', '--global', `./${basename(tarball)}`], {
+    cwd: dirname(tarball),
+    stdio: 'pipe',
+    env: {
+      ...process.env,
+      npm_config_prefix: prefix,
+      npm_config_cache: npmCache,
+      npm_config_update_notifier: 'false',
+      npm_config_fund: 'false',
+      npm_config_audit: 'false',
+    },
+  });
+  const linked = installedPackage().bin;
+  assert.ok(existsSync(linked), `npm did not link ${linked}`);
+  say(`installed ${basename(tarball)} globally; linked dbg-skills`);
+}
 
-/** Runs the installed dbg-skills in the project. Returns the exit code and what it printed. */
+/** Runs the globally linked dbg-skills command in the project. Returns the exit code and what it printed. */
 function run(args: string[]): Promise<{ code: number; out: string; err: string }> {
   const env: Record<string, string> = {
     HOME: home,
@@ -87,15 +114,17 @@ function run(args: string[]): Promise<{ code: number; out: string; err: string }
     DBG_TRUST_FILE: join(home, 'trust.json'),
     GITHUB_TOKEN: TOKEN,
     SMOKE_SERVER: fake.url,
+    NODE_OPTIONS: `--import ${pathToFileURL(preload).href}`,
   };
   for (const name of ['PATH', 'Path', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR'])
     if (process.env[name]) env[name] = process.env[name];
   return new Promise((done, fail) => {
-    const child = spawn(
-      process.execPath,
-      ['--import', pathToFileURL(preload).href, cliPath(), ...args, '--project', project],
-      { cwd: project, env, timeout: 120_000 },
-    );
+    const child = spawn(installedPackage().bin, [...args, '--project', project], {
+      cwd: project,
+      env,
+      timeout: 120_000,
+      shell: process.platform === 'win32',
+    });
     let out = '';
     let err = '';
     child.stdout.on('data', (chunk) => (out += chunk));
