@@ -78,6 +78,7 @@ describe('report reuse in the catalog security scan', () => {
       r.reasons = [{ code: 'files-not-analyzed', message: 'Some files were not analyzed.' }];
     });
     assert.equal(matchesAt(stored, current(stored)), true);
+    // An analyzer that failed or ran out of time gives the same codes as a real gap, so they are scanned again.
     const kept = report((r) => {
       r.state = 'partial';
       r.reasons = [
@@ -85,7 +86,7 @@ describe('report reuse in the catalog security scan', () => {
         { code: 'incomplete', message: 'SkillSpector says that its analysis is incomplete.' },
       ];
     });
-    assert.equal(matchesAt(kept, current(kept)), true);
+    assert.equal(matchesAt(kept, current(kept)), false);
   });
 
   it('scans again a partial report with a temporary reason, and a partial one with an unknown code', () => {

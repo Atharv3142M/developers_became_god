@@ -35,7 +35,8 @@ import type { SecurityReport } from '../src/security/types.ts';
 import type { ScanResult } from '../src/scanner/types.ts';
 import { identityOf, isExpired, type Identity, publicSecurityFile, sameIdentity } from '../src/catalog/security.ts';
 import { compareStrings } from '../src/scanner/hash.ts';
-import { emptyManifest, sha256Of, writeManifest } from '../src/security/manifest.ts';
+import { checkManifestFiles, emptyManifest, sha256Of, writeManifest } from '../src/security/manifest.ts';
+import { ScanError } from '../src/scanner/errors.ts';
 import { RULES_VERSION } from '../src/evidence/findings.ts';
 import { parseCuratedSources, type CuratedSources } from './catalog-sources.ts';
 import { GitProvider, type GitProviderOptions } from './git-provider.ts';
@@ -124,14 +125,48 @@ function unfinishedFileName(report: Pick<SecurityReport, 'provider' | 'subject' 
   return `${reportStem(report.provider.name, report.subject.closureDigest)}.${report.state}.json`;
 }
 
-async function existing(output: string): Promise<Map<string, SecurityReport>> {
+/**
+ * The SHA-256 of each file the last run wrote, from its manifest.json. Null when there is no usable record, which
+ * makes every saved report unusable for reuse (fail closed). A report that was added or changed after that run has
+ * no matching record, so it is scanned again.
+ */
+async function recordedFiles(output: string): Promise<Record<string, string> | null> {
+  let text: string;
+  try {
+    text = await readFile(join(output, 'manifest.json'), 'utf8');
+  } catch {
+    return null;
+  }
+  try {
+    const manifest = JSON.parse(text) as { files?: unknown };
+    return manifest.files === undefined ? null : checkManifestFiles(manifest.files);
+  } catch {
+    return null;
+  }
+}
+
+/** The SHA-256 of every report file in the folder, as the scan records them in manifest.json. */
+export async function fileDigests(output: string): Promise<Record<string, string>> {
+  const digests: Record<string, string> = {};
+  for (const name of (await readdir(output).catch(() => [])).filter(
+    (item) => item.endsWith('.json') && item !== 'manifest.json',
+  )) {
+    digests[name] = sha256Of(await readFile(join(output, name)));
+  }
+  return digests;
+}
+
+async function existing(output: string, recorded: Record<string, string> | null): Promise<Map<string, SecurityReport>> {
   const found = new Map<string, SecurityReport>();
-  for (const name of (await readdir(output).catch(() => [])).filter((item) => item.endsWith('.json'))) {
+  if (recorded === null) return found;
+  for (const name of Object.keys(recorded)) {
     try {
-      const report = JSON.parse(await readFile(join(output, name), 'utf8')) as SecurityReport;
-      found.set(name, report);
+      const text = await readFile(join(output, name), 'utf8');
+      // The bytes must be the ones the last run recorded. A changed or unrecorded file is never reused.
+      if (sha256Of(text) !== recorded[name]) continue;
+      found.set(name, JSON.parse(text) as SecurityReport);
     } catch {
-      // A damaged file is replaced by a fresh scan.
+      // A missing or damaged file is replaced by a fresh scan.
     }
   }
   return found;
@@ -158,8 +193,6 @@ export function matches(report: SecurityReport, identity: Identity, now: number)
  */
 const PERMANENT_REASONS = new Set([
   'files-not-analyzed',
-  'check-incomplete',
-  'incomplete',
   'unknown-path',
   'not-analyzed',
   'unread-files',
@@ -190,6 +223,9 @@ interface SkillResult {
 /** Fixed reasons for skills that are not scanned because their repository could not be used. */
 const REPOSITORY_INCOMPLETE = 'The repository was not read completely at this commit, so this skill was not scanned.';
 const REPOSITORY_FAILED = 'The repository could not be scanned at this commit, so its skills were not scanned.';
+/** A listed skill the pinned commit does not have. It is recorded, never dropped silently. */
+const SKILL_MISSING_AT_PIN =
+  'The catalog lists this skill, but the pinned commit does not have it, so it was not scanned.';
 const REPOSITORY_NOT_LISTED = 'The source has no GitHub id yet, so its skills were not scanned.';
 
 /** One skill with every provider. A refused closure has no reports and is not scanned. */
@@ -245,7 +281,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{
   currentByPair: Map<string, Map<string, Identity>>;
 }> {
   await mkdir(options.output, { recursive: true });
-  const stored = await existing(options.output);
+  const stored = await existing(options.output, await recordedFiles(options.output));
   const providers: { provider: SecurityProvider; identity: (closure: Closure) => Identity }[] = [
     {
       provider: nativeProvider,
@@ -347,6 +383,14 @@ export async function scanCatalogSecurity(options: Options): Promise<{
         notScanned.push({ skill: module.id, repository: source.repository, reason: 'catalog and pin disagree' });
       }
       const skills = indexed.filter((module) => agrees(module));
+      // A listed skill of this repository that the pinned commit does not have is recorded with a fixed reason.
+      if (options.listed !== undefined) {
+        const present = new Set(scan.modules.map((module) => module.id));
+        for (const id of options.listed.keys()) {
+          if (id.startsWith(`${scan.source.id}:`) && !present.has(id))
+            notScanned.push({ skill: id, repository: source.repository, reason: SKILL_MISSING_AT_PIN });
+        }
+      }
       // A blocked skill has no closure to scan at this commit. It is recorded, never left out silently.
       for (const module of scan.modules.filter((item) => item.status === 'blocked' && wanted(item.id))) {
         const issue = module.issues[0];
@@ -471,6 +515,27 @@ export function coverageOf(
   };
 }
 
+/**
+ * The catalog's skill list as id to digest. An empty list or a duplicate id is refused: an empty list would scan
+ * nothing and report success, and a duplicate would be overwritten without a trace.
+ */
+export function listedSkills(skills: unknown): Map<string, string | null> {
+  if (!Array.isArray(skills) || skills.length === 0)
+    throw new ScanError(
+      'invalid-input',
+      'The catalog lists no skills, so there is nothing to scan. Refusing an empty list.',
+    );
+  const listed = new Map<string, string | null>();
+  for (const item of skills as Array<{ id?: unknown; digest?: unknown }>) {
+    if (typeof item?.id !== 'string' || item.id.length === 0)
+      throw new ScanError('invalid-input', 'A catalog entry has no skill id.');
+    if (listed.has(item.id))
+      throw new ScanError('invalid-input', `The catalog lists ${item.id} twice. Refusing a duplicate id.`);
+    listed.set(item.id, typeof item.digest === 'string' ? item.digest : null);
+  }
+  return listed;
+}
+
 async function main(): Promise<number> {
   const { values } = parseArgs({
     options: {
@@ -503,13 +568,7 @@ async function main(): Promise<number> {
     const listed =
       catalogPath === undefined
         ? undefined
-        : new Map(
-            (
-              JSON.parse(await readFile(catalogPath, 'utf8')) as {
-                skills: Array<{ id: string; digest: string | null }>;
-              }
-            ).skills.map((skill) => [skill.id, skill.digest] as const),
-          );
+        : listedSkills((JSON.parse(await readFile(catalogPath, 'utf8')) as { skills?: unknown }).skills);
     const { counts, reports, unfinished, notScanned, currentByPair } = await scanCatalogSecurity({
       now,
       listed,
