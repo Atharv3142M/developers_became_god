@@ -1,6 +1,7 @@
 // Turns `dbg.security/v1` reports into the public form. A report counts for a
 // skill only when it was made for the same skill digest and the same closure.
 
+import { RULES } from '../evidence/findings.ts';
 import { ScanError } from '../scanner/errors.ts';
 import { PUBLIC_SECURITY_SCHEMA_V2, validatePublicFileV2 } from './security-v2.ts';
 import { compareStrings } from '../scanner/hash.ts';
@@ -59,11 +60,72 @@ export function securityFor(skill: Pick<CatalogSkill, 'digest' | 'closureDigest'
   return [...newest.values()].sort((a, b) => compareStrings(a.provider.name, b.provider.name)).map(publicForm);
 }
 
+/** The only shape a public finding message may take: DBG's own rule text, plus a line count. */
+const LINE_NOTE = / Also on \d{1,4} more lines?\.$/;
+const PATH = /^[A-Za-z0-9._@+ -]{1,80}(\/[A-Za-z0-9._@+ -]{1,80}){0,7}$/;
+/** The categories SkillSpector assigns. Any other label is dropped, because it could be upstream text. */
+const CATEGORIES = new Set(['MCP Rug Pull', 'Data Exfiltration', 'Privilege Escalation', 'analysis-evasion', 'Excessive Agency', 'Agent Snooping', 'Tool Misuse', 'Dangerous Code Execution', 'Supply Chain', 'Rogue Agent', 'MCP Least Privilege', 'Prompt Injection', 'YARA Match', 'Anti-Refusal', 'Data Flow', 'Trigger Abuse', 'System Prompt Leakage', 'Memory Poisoning', 'Output Handling', 'Server-Side Request Forgery']);
+
+/** SkillSpector's rule codes are short: two to four capitals, then one or two digits. */
+const SKILLSPECTOR_RULE = /^[A-Z]{1,4}\d{1,2}$/;
+
+/** The rule name as it may appear publicly, or null. DBG's own keys for DBG's rules; a strict code for SkillSpector's. */
+export function publicRule(provider: string, rule: string): string | null {
+  if (provider === 'dbg-static') return Object.hasOwn(RULES, rule) ? rule : null;
+  if (provider === 'skillspector') return SKILLSPECTOR_RULE.test(rule) ? rule : null;
+  return null;
+}
+
+/** Reasons DBG writes itself. Counts inside them are the only variable part. */
+const REASON_TEXTS = new Set([
+  'SkillSpector says that its analysis is incomplete.',
+  'Some files are not text, so they were not checked.',
+  'Some files were not analyzed, or only in part.',
+  'Some of its checks did not finish.',
+  'Some references to other skills or files are unresolved. What they point to was not analyzed.',
+  'The analysis failed.',
+  'The analysis is partial.',
+  'The report lists fewer findings than it counts.',
+  'The text names local files that are not in the skill.',
+  'This is not an approval. It does not prove that the skill is harmless.',
+]);
+const REASON_COUNT = /^\d{1,4} findings? (?:is|are) (?:of high or medium|critical or of unknown) severity\.$/;
+
+export function isFixedReason(text: string): boolean {
+  return REASON_TEXTS.has(text) || REASON_COUNT.test(text);
+}
+
+function nativeText(provider: string, rule: string): string | null {
+  return provider === 'dbg-static' && Object.hasOwn(RULES, rule) ? RULES[rule as keyof typeof RULES] : null;
+}
+
+/** The fixed text for a rule. Upstream wording is never published, for any rule. */
+export function fixedMessage(provider: string, rule: string): string {
+  return nativeText(provider, rule) ?? `Rule ${rule} matched. The matched text is not published.`;
+}
+
+/** True only for a message DBG itself wrote for this provider and rule. */
+export function isFixedMessage(provider: string, rule: string, message: string): boolean {
+  const base = nativeText(provider, rule);
+  if (base === null) return message === fixedMessage(provider, rule);
+  return message === base || (message.startsWith(`${base} `) && LINE_NOTE.test(message.slice(base.length)));
+}
+
+/** A path is evidence, so it stays only when it is a short, plain relative path. */
+export function publicPath(path: string | null): string | null {
+  if (path === null) return null;
+  return PATH.test(path) && !path.split('/').some((part) => part === '..' || part === '.') ? path : null;
+}
+
+export function publicCategory(category: string | null): string | null {
+  return category !== null && CATEGORIES.has(category) ? category : null;
+}
+
 export function publicForm(report: SecurityReport): CatalogSecurity {
   const counts = Object.fromEntries(SEVERITIES.map((name) => [name, report.findings.filter((item) => item.severity === name).length])) as Record<Severity, number>;
   const findings = [...report.findings].sort((a, b) =>
     SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || compareStrings(a.path ?? '', b.path ?? '') || (a.line ?? 0) - (b.line ?? 0) || compareStrings(a.rule, b.rule) || compareStrings(a.message, b.message));
-  const reasons = new Set([...report.reasons.map((item) => item.message), ...report.policy.reasons].map((item) => clip(item, LIMITS.text)));
+  const reasons = new Set([...report.reasons.map((item) => item.message), ...report.policy.reasons].map((item) => clip(item, LIMITS.text)).filter(isFixedReason));
   return {
     provider: report.provider.name,
     providerVersion: report.provider.version === null ? null : clip(report.provider.version, 100) || null,
@@ -71,15 +133,18 @@ export function publicForm(report: SecurityReport): CatalogSecurity {
     decision: report.policy.decision,
     reasons: [...reasons],
     counts,
-    findings: findings.slice(0, LIMITS.findings).map((item) => ({
-      rule: clip(item.rule, LIMITS.name) || 'unnamed',
-      category: item.category === null ? null : clip(item.category, LIMITS.text),
-      severity: item.severity,
-      path: item.path === null ? null : clip(item.path, LIMITS.path),
-      line: item.line,
-      // Upstream text can be quoted in a message. The public form keeps 160 characters at most.
-      message: clip(item.message, 160),
-    })),
+    findings: findings.slice(0, LIMITS.findings).map((item) => {
+      const rule = publicRule(report.provider.name, clip(item.rule, LIMITS.name)) ?? 'unrecognized-rule';
+      return {
+        rule,
+        category: publicCategory(item.category),
+        severity: item.severity,
+        path: publicPath(item.path),
+        line: item.line,
+        // Upstream text can be quoted in a message, so only DBG's own fixed text is kept.
+        message: isFixedMessage(report.provider.name, rule, item.message) ? item.message : fixedMessage(report.provider.name, rule),
+      };
+    }),
     suppressed: report.suppressed.length,
     files: { analyzed: report.scope.analyzed, total: report.scope.files },
     advisories: report.advisories.state,
@@ -123,7 +188,20 @@ export function attachSecurity<T extends { skills: Array<Pick<CatalogSkill, 'dig
   if (value?.schemaVersion === PUBLIC_SECURITY_SCHEMA_V2) validatePublicFileV2(value);
   if ((value?.schemaVersion !== PUBLIC_SECURITY_SCHEMA && value?.schemaVersion !== PUBLIC_SECURITY_SCHEMA_V2) || !Array.isArray(value.entries)) throw new ScanError('invalid-input', `The security file is not a ${PUBLIC_SECURITY_SCHEMA} document.`);
   const byKey = new Map<string, CatalogSecurity[]>();
-  for (const entry of value.entries as PublicSecurityEntry[]) byKey.set(`${entry.digest}\0${entry.closureDigest}`, entry.security);
+  for (const entry of value.entries as PublicSecurityEntry[]) {
+    for (const security of entry.security ?? []) {
+      for (const reason of security.reasons ?? []) {
+        if (!isFixedReason(reason)) throw new ScanError('invalid-input', 'A public reason is not a fixed text.');
+      }
+      for (const item of security.findings ?? []) {
+        if (publicRule(security.provider, item.rule) !== item.rule) throw new ScanError('invalid-input', 'A public finding has a rule name that is not allowed.');
+        if (!isFixedMessage(security.provider, item.rule, item.message)) throw new ScanError('invalid-input', `A public finding for ${item.rule} carries text that is not a fixed message.`);
+        if (publicPath(item.path) !== item.path) throw new ScanError('invalid-input', `A public finding for ${item.rule} has a path that is not allowed.`);
+        if (publicCategory(item.category) !== item.category) throw new ScanError('invalid-input', `A public finding for ${item.rule} has a category that is not allowed.`);
+      }
+    }
+    byKey.set(`${entry.digest}\0${entry.closureDigest}`, entry.security);
+  }
   for (const skill of catalog.skills) {
     if (skill.digest === null || skill.closureDigest === null) continue;
     skill.security = byKey.get(`${skill.digest}\0${skill.closureDigest}`) ?? [];
