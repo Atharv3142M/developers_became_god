@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -92,5 +92,49 @@ describe('scan then publish, on a local repository', () => {
     assert.equal(file.entries.length, 3, 'every scanned skill version is published, none is dropped');
     const published = file.entries.flatMap((entry) => entry.security.map((item) => item.state)).sort();
     assert.deepEqual(published, ['complete', 'complete', 'partial']);
+  });
+
+  it('writes names Windows allows, and reuses reports saved under the old names', async () => {
+    const { folder, commit } = await fixtureRepository();
+    const out = await mkdtemp(join(tmpdir(), 'dbg-names-out-'));
+    const cache = await mkdtemp(join(tmpdir(), 'dbg-names-cache-'));
+    scratch.push(out, cache);
+    const list = parseCuratedSources({
+      schemaVersion: 'dbg.catalog-sources/v1',
+      sources: [
+        {
+          repository: 'dbg-fixture/local',
+          id: 1,
+          defaultBranch: 'main',
+          track: 'branch:main',
+          pins: [{ ref: 'refs/heads/main', commit }],
+          checked: null,
+        },
+      ],
+    });
+    const options = {
+      list,
+      cache,
+      output: out,
+      skillspector: false,
+      skillTimeoutMs: 120_000,
+      remote: () => folder,
+      log: () => {},
+    };
+    await scanCatalogSecurity(options);
+
+    const names = (await readdir(out)).filter((name) => name.endsWith('.json'));
+    assert.equal(names.length, 3);
+    for (const name of names) {
+      assert.equal(/[<>:"/|?*]/.test(name), false, `${name} has a character Windows forbids`);
+    }
+
+    // Write the complete reports under the old names, which used the colon of sha256:.
+    for (const name of names.filter((item) => !item.includes('.partial.'))) {
+      await rename(join(out, name), join(out, name.replace('-sha256-', '-sha256:')));
+    }
+    const again = await scanCatalogSecurity(options);
+    assert.equal(again.counts.reused, 2, 'the two complete reports are reused, not scanned again');
+    assert.equal(again.counts.scanned, 1, 'only the partial report is scanned again');
   });
 });

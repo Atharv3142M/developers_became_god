@@ -87,14 +87,31 @@ export interface ScanCounts {
   refused: number;
 }
 
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
+
+/**
+ * The stem of a report file name: the provider and the closure digest. The colon of `sha256:` is written as a
+ * dash, because Windows does not allow a colon in a file name. Every file name the scan writes goes through here.
+ */
+function reportStem(provider: string, closureDigest: string | null): string {
+  if (closureDigest === null || !DIGEST.test(closureDigest))
+    throw new Error('A report needs a closure digest of sha256: followed by 64 lowercase hex characters.');
+  return `${provider}-${closureDigest.replace(':', '-')}`;
+}
+
+/** Reports saved before the dash rule used the colon. They are still found, so they are reused, not scanned again. */
+function legacyReportName(provider: string, closureDigest: string): string {
+  return `${provider}-${closureDigest}.json`;
+}
+
 /** A report file name is stable for one skill version and provider. */
 function fileName(report: Pick<SecurityReport, 'provider' | 'subject'>): string {
-  return `${report.provider.name}-${report.subject.closureDigest}.json`;
+  return `${reportStem(report.provider.name, report.subject.closureDigest)}.json`;
 }
 
 /** A partial or failed report is saved under its own name, so it never replaces a complete one. */
 function unfinishedFileName(report: Pick<SecurityReport, 'provider' | 'subject' | 'state'>): string {
-  return `${report.provider.name}-${report.subject.closureDigest}.${report.state}.json`;
+  return `${reportStem(report.provider.name, report.subject.closureDigest)}.${report.state}.json`;
 }
 
 async function existing(output: string): Promise<Map<string, SecurityReport>> {
@@ -155,8 +172,9 @@ async function scanSkill(
   for (const { provider, identity: identityOf } of providers) {
     const identity = identityOf(closure);
     configuration.set(identity.provider, identity);
-    const name = `${identity.provider}-${closure.subject.closureDigest}.json`;
-    const previous = stored.get(name);
+    const name = `${reportStem(identity.provider, closure.subject.closureDigest)}.json`;
+    const previous =
+      stored.get(name) ?? stored.get(legacyReportName(identity.provider, closure.subject.closureDigest ?? ''));
     if (previous && matches(previous, identity)) {
       result.reused += 1;
       result.reports.push(previous);
