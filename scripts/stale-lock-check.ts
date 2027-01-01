@@ -172,9 +172,15 @@ try {
   await run(['verify'], 0);
   await run(['doctor'], 0);
 
-  if (process.platform !== 'win32') await processChecks();
-
-  say('\nThe lock states and the process checks gave the results the docs describe.');
+  if (process.platform === 'win32') {
+    say(
+      '\nD. Skipped on Windows. The process checks run on Linux and macOS. The PowerShell steps were tested on a Windows PC, not in this check.',
+    );
+    say('\nThe lock states gave the results the docs describe. The process checks were not run on Windows.');
+  } else {
+    await processChecks();
+    say('\nThe lock states and the process checks gave the results the docs describe.');
+  }
 } finally {
   await rm(base, { recursive: true, force: true });
 }
