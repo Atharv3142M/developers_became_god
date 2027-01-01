@@ -329,9 +329,14 @@ test('a security report counts only for the same digest and closure', async () =
   assert.equal(shown(report(alpha, { subject: { ...report(alpha).subject, closureDigest: other } })).counts.builtinComplete, 0);
   assert.equal(shown(report(alpha, { subject: { ...report(alpha).subject, closureDigest: null } })).counts.builtinComplete, 0);
 
+  const skillspector = report(alpha, { provider: { name: 'skillspector', version: '2.14.0', rules: null, config: '0'.repeat(64), usedModel: false } });
+  assert.equal(shown(skillspector).counts.securityComplete, 1, 'the headline counts SkillSpector only');
+  assert.equal(shown(skillspector).counts.builtinComplete, 0, 'a SkillSpector report is not a built-in one');
+
   const failed = report(alpha, { state: 'failed', reasons: [{ code: 'x', message: 'It stopped.' }], policy: { version: 1, decision: 'needs-review', reasons: [] }, time: { startedAt: CHECKED, finishedAt: '2026-12-30T07:00:00Z', expiresAt: null } });
   const latest = shown(failed, report(alpha));
   assert.equal(latest.counts.builtinComplete, 0, 'a later failure replaces an earlier complete report');
+  assert.equal(latest.counts.securityComplete, 0);
   assert.equal(bySlug(latest, alpha.slug).security[0].state, 'failed');
 });
 
@@ -339,14 +344,14 @@ test('findings are shown without excerpts, and a blocking one needs attention', 
   const { registry, add } = await history();
   await add(FILES);
   const alpha = bySlug(exportCatalog(registry), 'fixture/kit/alpha');
-  const finding = { rule: 'R1', category: null, severity: 'critical' as const, path: 'skills/alpha/SKILL.md', line: 3, message: 'Found \u202e it.', excerpt: 'token=SECRET-EXCERPT' };
+  const finding = { rule: 'hidden-comment', category: null, severity: 'critical' as const, path: 'skills/alpha/SKILL.md', line: 3, message: 'Found \u202e it.', excerpt: 'token=SECRET-EXCERPT' };
   const catalog = exportCatalog(registry, { security: [report(alpha, {
-    findings: [{ ...finding, rule: 'R2', severity: 'low' }, finding],
+    findings: [{ ...finding, rule: 'hidden-characters', severity: 'low' }, finding],
     suppressed: [{ finding, by: 'provider', reason: 'known' }],
     policy: { version: 1, decision: 'blocked', reasons: ['A critical finding.'] },
   })] });
   const shown = bySlug(catalog, alpha.slug);
-  assert.deepEqual(shown.security[0].findings.map((item) => item.rule), ['R1', 'R2']);
+  assert.deepEqual(shown.security[0].findings.map((item) => item.rule), ['hidden-comment', 'hidden-characters']);
   assert.equal(shown.security[0].suppressed, 1);
   assert.ok(shown.attention.some((text) => text.includes('security check')));
   assert.ok(!serializeCatalog(catalog).includes('SECRET-EXCERPT'));

@@ -1,0 +1,342 @@
+// Scans every standalone skill in the curated sources with the built-in checks,
+// and with SkillSpector when it is installed, and writes one report per skill
+// and provider. Reports keep upstream excerpts, so they stay out of git: the
+// catalog build reads them with --security, and only the public form ships.
+//
+//   node scripts/scan-security-catalog.ts [--sources <file>] [--cache <folder>] [--output <folder>] [--skillspector] [--advisories <folder>] [--public <file>]
+//
+// --public writes the excerpt-free file that the site build reads (catalog/security.json).
+//
+// A report is reused only when its closure digest and provider version and
+// configuration match what this run would produce. Anything else is scanned again.
+
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { scanRepository } from '../src/scanner/scan.ts';
+import { selectClosure, type Closure } from '../src/security/closure.ts';
+import { defaultAnalysisCache } from '../src/security/cache.ts';
+import { NATIVE_PROVIDER, nativeProvider } from '../src/security/native.ts';
+import { POLICY_VERSION } from '../src/security/policy.ts';
+import type { SecurityProvider } from '../src/security/provider.ts';
+import { makeSecurityReport } from '../src/security/report.ts';
+import { advisoryDigest, findSkillSpector, scanTargets, skillSpectorConfig, skillSpectorProvider, skillSpectorVersion } from '../src/security/skillspector.ts';
+import type { SecurityReport } from '../src/security/types.ts';
+import { publicSecurityFile } from '../src/catalog/security.ts';
+import { parseCuratedSources, type CuratedSources } from './catalog-sources.ts';
+import { GitProvider } from './git-provider.ts';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+
+interface Options {
+  list: CuratedSources;
+  cache: string;
+  output: string;
+  skillspector: boolean;
+  advisories?: string;
+  /** The longest time one skill may take, in milliseconds, across all providers. */
+  skillTimeoutMs: number;
+  log: (line: string) => void;
+}
+
+export interface Unfinished {
+  skill: string;
+  repository: string;
+  /** Why no result exists: a timeout, or a skill the scanner blocks at this commit. */
+  reason: string;
+}
+
+/**
+ * Runs the work with at most `ms`. When the time runs out the work gets an abort
+ * signal, which stops any scanner process it started, and the result is null.
+ */
+async function withLimit<T>(work: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T | null> {
+  const stop = new AbortController();
+  const running = work(stop.signal);
+  running.catch(() => undefined);
+  let timer: NodeJS.Timeout | undefined;
+  const limit = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  try {
+    const result = await Promise.race([running, limit]);
+    if (result === null) stop.abort();
+    return result;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface ScanCounts {
+  skills: number;
+  scanned: number;
+  reused: number;
+  refused: number;
+}
+
+/** A report file name is stable for one skill version and provider. */
+function fileName(report: Pick<SecurityReport, 'provider' | 'subject'>): string {
+  return `${report.provider.name}-${report.subject.closureDigest}.json`;
+}
+
+async function existing(output: string): Promise<Map<string, SecurityReport>> {
+  const found = new Map<string, SecurityReport>();
+  for (const name of (await readdir(output).catch(() => [])).filter((item) => item.endsWith('.json'))) {
+    try {
+      const report = JSON.parse(await readFile(join(output, name), 'utf8')) as SecurityReport;
+      found.set(name, report);
+    } catch {
+      // A damaged file is replaced by a fresh scan.
+    }
+  }
+  return found;
+}
+
+/**
+ * True when a stored report was made by the same provider version and settings
+ * and the same policy. SkillSpector's settings also include the advisory snapshot,
+ * which is checked through the report's own advisories field.
+ */
+export function matches(report: SecurityReport, identity: Identity): boolean {
+  return (
+    report.state === 'complete' &&
+    (identity.skillDigest === undefined || report.subject.skillDigest === identity.skillDigest) &&
+    (identity.closureDigest === undefined || report.subject.closureDigest === identity.closureDigest) &&
+    report.provider.name === identity.name &&
+    report.provider.version === identity.version &&
+    (identity.config === undefined || report.provider.config === identity.config) &&
+    (identity.advisories === undefined || (report.advisories.snapshot?.digest ?? null) === identity.advisories) &&
+    report.policy.version === POLICY_VERSION &&
+    report.subject.closureDigest !== null
+  );
+}
+
+export interface Identity {
+  name: string;
+  version: string | null;
+  /** The skill and closure the identity was made for. A report must be for the same pair. */
+  skillDigest?: string | null;
+  closureDigest?: string | null;
+  config?: string;
+  /** The advisory snapshot digest this provider would use, or null for none. */
+  advisories?: string | null;
+}
+
+
+/** Writes under a temporary name first, then renames, so a reader never sees a half-written report. */
+async function writeFinal(folder: string, name: string, report: SecurityReport): Promise<void> {
+  const temporary = join(folder, `${name}.tmp`);
+  await writeFile(temporary, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  await rename(temporary, join(folder, name));
+}
+
+interface SkillResult {
+  refused: boolean;
+  scanned: number;
+  reused: number;
+  reports: SecurityReport[];
+}
+
+/** One skill with every provider. A refused closure has no reports and is not scanned. */
+async function scanSkill(
+  git: GitProvider,
+  repository: string,
+  ref: string,
+  skill: string,
+  providers: { provider: SecurityProvider; identity: (closure: Closure) => Identity }[],
+  stored: Map<string, SecurityReport>,
+  output: string,
+  signal: AbortSignal,
+): Promise<SkillResult> {
+  const result: SkillResult = { refused: false, scanned: 0, reused: 0, reports: [] };
+  const closure: Closure = await selectClosure({ provider: git, repository, ref, skill });
+  if (closure.subject.closureDigest === null) return { ...result, refused: true };
+  for (const { provider, identity: identityOf } of providers) {
+    const identity = identityOf(closure);
+    const name = `${identity.name}-${closure.subject.closureDigest}.json`;
+    const previous = stored.get(name);
+    if (previous && matches(previous, identity)) {
+      result.reused += 1;
+      result.reports.push(previous);
+      continue;
+    }
+    const report = await makeSecurityReport({ closure, provider, exceptions: [], signal });
+    // An abandoned scan writes nothing. A report becomes a file only when it is complete.
+    if (signal.aborted) throw new Error('The scan was stopped after its time limit.');
+    if (report.state === 'complete') await writeFinal(output, fileName(report), report);
+    result.scanned += 1;
+    result.reports.push(report);
+  }
+  return result;
+}
+
+export async function scanCatalogSecurity(options: Options): Promise<{ counts: ScanCounts; reports: SecurityReport[]; unfinished: Unfinished[]; notScanned: Unfinished[] }> {
+  await mkdir(options.output, { recursive: true });
+  const stored = await existing(options.output);
+  const providers: { provider: SecurityProvider; identity: (closure: Closure) => Identity }[] = [
+    { provider: nativeProvider, identity: (closure) => ({ name: NATIVE_PROVIDER.name, version: NATIVE_PROVIDER.version, config: NATIVE_PROVIDER.config, skillDigest: closure.subject.skillDigest, closureDigest: closure.subject.closureDigest }) },
+  ];
+  if (options.skillspector) {
+    const command = await findSkillSpector();
+    if (command === null) throw new Error('SkillSpector was not found. Set DBG_SKILLSPECTOR to its full path, or leave out --skillspector.');
+    const version = await skillSpectorVersion([command]);
+    if (version === null) throw new Error(`${command} did not report a version.`);
+    const advisories = options.advisories === undefined ? null : await advisoryDigest(options.advisories);
+    // The settings depend on the files a scan targets, so they are worked out per skill.
+    providers.push({
+      provider: skillSpectorProvider({ command: [command], advisories: options.advisories, cache: defaultAnalysisCache() }),
+      identity: (closure) => ({ name: 'skillspector', version, advisories, config: skillSpectorConfig(scanTargets(closure)), skillDigest: closure.subject.skillDigest, closureDigest: closure.subject.closureDigest }),
+    });
+  }
+  const counts: ScanCounts = { skills: 0, scanned: 0, reused: 0, refused: 0 };
+  const reports: SecurityReport[] = [];
+  const unfinished: Unfinished[] = [];
+  const notScanned: Unfinished[] = [];
+  for (const source of options.list.sources) {
+    if (source.id === null) {
+      options.log(`${source.repository}: no GitHub id recorded yet, skipped`);
+      continue;
+    }
+    for (const pin of source.pins.slice(-1)) {
+      const git = new GitProvider({
+        dir: options.cache,
+        repositories: [{ info: { id: source.id, fullName: source.repository, defaultBranch: source.defaultBranch, private: false, htmlUrl: `https://github.com/${source.repository}` }, refs: { [pin.ref]: pin.commit } }],
+      });
+      const scan = await scanRepository({ provider: git, repository: source.repository, ref: pin.ref });
+      if (scan.coverage.state !== 'complete') {
+        options.log(`${source.repository}: not read completely, skipped`);
+        continue;
+      }
+      const skills = scan.modules.filter((module) => module.status === 'indexed' && module.digest !== null);
+      // A blocked skill has no closure to scan at this commit. It is recorded, never left out silently.
+      for (const module of scan.modules.filter((item) => item.status === 'blocked')) {
+        const issue = module.issues[0];
+        notScanned.push({ skill: module.id, repository: source.repository, reason: `blocked at the pinned commit: ${issue ? `${issue.code}: ${issue.message}` : 'no reason recorded'}` });
+      }
+      for (const skill of skills) {
+        counts.skills += 1;
+        options.log(`start ${skill.id}`);
+        const done = await withLimit((signal) => scanSkill(git, source.repository, pin.ref, skill.id, providers, stored, options.output, signal), options.skillTimeoutMs);
+        if (done === null) {
+          unfinished.push({ skill: skill.id, repository: source.repository, reason: 'scan did not finish' });
+          options.log(`did not finish ${skill.id} within ${options.skillTimeoutMs} ms`);
+          continue;
+        }
+        counts.scanned += done.scanned;
+        counts.reused += done.reused;
+        if (done.refused) counts.refused += 1;
+        reports.push(...done.reports);
+      }
+      options.log(`${source.repository} ${scan.revision.commit.slice(0, 7)}: ${skills.length} skills`);
+    }
+  }
+  return { counts, reports, unfinished, notScanned };
+}
+
+type Listing = { id: string; digest: string | null; closureDigest: string | null };
+type Entry = { digest: string; closureDigest: string; security: Array<{ provider: string; state: string; reasons: string[] }> };
+
+/**
+ * Coverage per listing and per distinct skill digest. The built-in checks and
+ * SkillSpector are counted apart, and every listing that is not complete is named
+ * with its state and reason.
+ */
+export function coverageOf(listed: Listing[], entries: Entry[], excludedFromPublic: number, unfinished: Unfinished[], notScanned: Unfinished[]) {
+  const byKey = new Map(entries.map((entry) => [`${entry.digest}\0${entry.closureDigest}`, entry]));
+  const distinct = [...new Map(listed.map((item) => [item.digest, item])).values()];
+  const stateOf = (item: Listing, provider: string): string => {
+    const entry = byKey.get(`${item.digest}\0${item.closureDigest}`);
+    const found = entry?.security.find((report) => report.provider === provider);
+    return found ? found.state : 'not-run';
+  };
+  const tally = (provider: string) => {
+    const counts: Record<string, { listings: number; distinctSkills: number }> = {};
+    for (const state of ['complete', 'partial', 'failed', 'unavailable', 'not-run']) {
+      counts[state] = { listings: listed.filter((item) => stateOf(item, provider) === state).length, distinctSkills: distinct.filter((item) => stateOf(item, provider) === state).length };
+    }
+    return counts;
+  };
+  const incomplete: Array<{ skill: string; provider: string; state: string; reasons: string[] }> = [];
+  for (const item of listed) {
+    for (const provider of ['dbg-static', 'skillspector']) {
+      const state = stateOf(item, provider);
+      if (state === 'complete' || state === 'not-run') continue;
+      const entry = byKey.get(`${item.digest}\0${item.closureDigest}`);
+      incomplete.push({ skill: item.id, provider, state, reasons: entry?.security.find((report) => report.provider === provider)?.reasons ?? [] });
+    }
+  }
+  const blockedIds = new Map(notScanned.map((item) => [item.skill, item.reason]));
+  const notRun = listed
+    .filter((item) => stateOf(item, 'dbg-static') === 'not-run' && stateOf(item, 'skillspector') === 'not-run')
+    .map((item) => ({ skill: item.id, reason: blockedIds.get(item.id) ?? 'no scan result was produced for this listing' }));
+  return {
+    listings: listed.length,
+    distinctSkills: distinct.length,
+    securityComplete: { meaning: 'SkillSpector complete (headline)', listings: listed.filter((item) => stateOf(item, 'skillspector') === 'complete').length, distinctSkills: distinct.filter((item) => stateOf(item, 'skillspector') === 'complete').length },
+    builtinComplete: { meaning: 'built-in checks (dbg-static) complete', listings: listed.filter((item) => stateOf(item, 'dbg-static') === 'complete').length, distinctSkills: distinct.filter((item) => stateOf(item, 'dbg-static') === 'complete').length },
+    byProvider: { 'dbg-static': tally('dbg-static'), skillspector: tally('skillspector') },
+    notRun,
+    incomplete,
+    unfinished: unfinished.map((item) => ({ skill: item.skill, reason: item.reason })),
+    excludedFromPublic,
+  };
+}
+
+async function main(): Promise<number> {
+  const { values } = parseArgs({
+    options: {
+      sources: { type: 'string' },
+      cache: { type: 'string' },
+      output: { type: 'string' },
+      skillspector: { type: 'boolean' },
+      advisories: { type: 'string' },
+      public: { type: 'string' },
+      snapshot: { type: 'string' },
+      'skill-timeout': { type: 'string' },
+    },
+  });
+  const list = parseCuratedSources(JSON.parse(await readFile(resolve(values.sources ?? join(ROOT, 'catalog', 'sources.json')), 'utf8')));
+  const timeoutSeconds = values['skill-timeout'] === undefined ? 120 : Number(values['skill-timeout']);
+  if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0) throw new Error('--skill-timeout must be a number of seconds above zero.');
+  const work = await mkdtemp(join(tmpdir(), 'dbg-security-'));
+  try {
+    const output = resolve(values.output ?? join(ROOT, 'dist', 'security-reports'));
+    const { counts, reports, unfinished, notScanned } = await scanCatalogSecurity({
+      list,
+      cache: resolve(values.cache ?? join(work, 'git')),
+      output,
+      skillspector: values.skillspector ?? false,
+      advisories: values.advisories,
+      skillTimeoutMs: timeoutSeconds * 1000,
+      log: (line) => console.log(line),
+    });
+    await writeFile(join(output, 'unfinished.json'), `${JSON.stringify({ schemaVersion: 'dbg.security-unfinished/v1', skills: unfinished, notScanned }, null, 2)}\n`, 'utf8');
+    console.log(JSON.stringify({ ...counts, unfinished: unfinished.length }));
+    if (values.public) {
+      const snapshot = values.snapshot ? JSON.parse(await readFile(resolve(values.snapshot), 'utf8')) : null;
+      const key = (digest: string | null, closure: string | null) => `${digest}\0${closure}`;
+      const listed = (snapshot?.skills ?? []) as Array<{ digest: string | null; closureDigest: string | null }>;
+      const allowed = new Set(listed.map((item) => key(item.digest, item.closureDigest)));
+      const inSnapshot = snapshot === null ? reports : reports.filter((report) => allowed.has(key(report.subject.skillDigest, report.subject.closureDigest)));
+      const file = publicSecurityFile(inSnapshot);
+      const coverage = coverageOf(snapshot?.skills ?? [], file.entries, reports.length - inSnapshot.length, unfinished, notScanned);
+      // The raw lists let a later merge of shards rebuild the coverage without rescanning.
+      await writeFile(resolve(values.public), `${JSON.stringify({ ...file, coverage, records: { unfinished, notScanned } }, null, 2)}\n`, 'utf8');
+      console.log(`Wrote the public security file: ${resolve(values.public)}`);
+    }
+    return 0;
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().then((code) => {
+    process.exit(code);
+  }, (error: unknown) => {
+    console.error(error instanceof Error ? error.message : 'The security scan failed.');
+    process.exitCode = 1;
+  });
+}

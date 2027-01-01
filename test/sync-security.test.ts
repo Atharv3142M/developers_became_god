@@ -125,11 +125,38 @@ test('refuses a complete report with no analysis date or no counts', () => {
   assert.throws(() => applySecurityFile(fixture, file([entry(first, [noCounts])])), /no counts|unknown|not an object|missing/);
 });
 
-test('refuses text that is too long, and copies no finding message', () => {
+test('refuses text that is too long', () => {
   const long = { ...report('dbg-static'), reasons: ['x'.repeat(301)] };
   assert.throws(() => applySecurityFile(fixture, file([entry(first, [long])])), /at most 300 characters/);
-  const withMessage = { ...report('skillspector'), findings: [{ rule: 'TR2', category: null, severity: 'high', path: 'SKILL.md', line: 3, message: 'SECRET-QUOTE' }] };
-  const result = applySecurityFile(fixture, file([entry(first, [withMessage])]));
-  assert.doesNotMatch(result.catalogText, /SECRET-QUOTE/);
+});
+
+const finding = (overrides: Record<string, unknown>) => ({ rule: 'TR2', category: null, severity: 'high', path: 'SKILL.md', line: 3, message: 'Rule TR2 matched. The matched text is not published.', ...overrides });
+const withFinding = (item: Record<string, unknown>) => entry(first, [{ ...report('skillspector'), findings: [item] }]);
+
+test('a finding with DBG fixed text for a published rule is kept, and its upstream text is not', () => {
+  const result = applySecurityFile(fixture, file([withFinding(finding({ message: 'Rule TR2 matched. The matched text is not published.' }))]));
   assert.match(result.catalogText, /"rule": "TR2"/);
+  assert.doesNotMatch(result.catalogText, /Shadow Command Trigger/);
+});
+
+test('refuses a finding whose message is not DBG fixed text for its rule', () => {
+  assert.throws(() => applySecurityFile(fixture, file([withFinding(finding({ message: "Shadow Command Trigger: description clause 'x'" }))])), /not DBG's fixed text/);
+});
+
+test('refuses a finding whose rule is not published for its provider', () => {
+  assert.throws(() => applySecurityFile(fixture, file([withFinding(finding({ rule: 'not a rule!' }))])), /not a published rule/);
+});
+
+test('refuses a finding whose category is not published', () => {
+  assert.throws(() => applySecurityFile(fixture, file([withFinding(finding({ category: 'Made Up Category' }))])), /not a published category/);
+});
+
+test('refuses a finding whose path is long, traversing or odd', () => {
+  assert.throws(() => applySecurityFile(fixture, file([withFinding(finding({ path: '../../etc/passwd' }))])), /short, plain relative path/);
+  assert.throws(() => applySecurityFile(fixture, file([withFinding(finding({ path: `${'a/'.repeat(120)}x.md` }))])), /short, plain relative path/);
+});
+
+test('refuses a reason that DBG did not write', () => {
+  const odd = { ...report('dbg-static'), reasons: ['A sentence that a skill wrote itself.'] };
+  assert.throws(() => applySecurityFile(fixture, file([entry(first, [odd])])), /not one of the fixed DBG reasons/);
 });

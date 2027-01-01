@@ -17,6 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { isFixedMessage, isFixedReason, publicCategory, publicPath, publicRule } from '../src/catalog/security.ts';
 
 export const SECURITY_FILE_SCHEMA = 'dbg.catalog-security/v1';
 
@@ -85,7 +86,12 @@ export function normalizeReport(raw: unknown): Record<string, unknown> {
   const decision = oneOf(raw.decision, DECISIONS, 'A report decision');
   const advisories = oneOf(raw.advisories, ADVISORIES, 'A report advisories');
   if (!Array.isArray(raw.reasons) || raw.reasons.length > 20) throw new Error('A report reasons list is missing or too long. Refusing the file.');
-  const reasons = raw.reasons.map((reason) => text(reason, 'A report reason'));
+  // Every reason must be one DBG wrote itself. Anything else refuses the file.
+  const reasons = raw.reasons.map((reason) => {
+    const value = text(reason, 'A report reason');
+    if (!isFixedReason(value)) throw new Error('A report reason is not one of the fixed DBG reasons. Refusing the file.');
+    return value;
+  });
   if (!isDict(raw.counts)) throw new Error('A report has no counts. Refusing the file.');
   onlyKeys(raw.counts, SEVERITIES, 'A report count');
   const counts = Object.fromEntries(SEVERITIES.map((severity) => [severity, count(raw.counts && (raw.counts as Dict)[severity], `A ${severity} count`)]));
@@ -96,13 +102,24 @@ export function normalizeReport(raw: unknown): Record<string, unknown> {
   const findings = raw.findings.map((finding) => {
     if (!isDict(finding)) throw new Error('A finding is not an object. Refusing the file.');
     onlyKeys(finding, FINDING_KEYS, 'A finding');
+    const rule = text(finding.rule, 'A finding rule', 120);
+    // The rule must be a name DBG publishes for this provider. The message must be DBG's own fixed text for that rule.
+    const publishedRule = publicRule(provider, rule);
+    if (publishedRule === null) throw new Error(`A finding rule is not a published rule for ${provider}. Refusing the file.`);
+    if (!isFixedMessage(provider, rule, text(finding.message, 'A finding message'))) throw new Error("A finding message is not DBG's fixed text for its rule. Refusing the file.");
+    const rawCategory = textOrNull(finding.category, 'A finding category', 80);
+    const category = publicCategory(rawCategory);
+    if (rawCategory !== null && category === null) throw new Error('A finding category is not a published category. Refusing the file.');
+    const rawPath = textOrNull(finding.path, 'A finding path');
+    const path = publicPath(rawPath);
+    if (rawPath !== null && path === null) throw new Error('A finding path is not a short, plain relative path. Refusing the file.');
     return {
-      rule: text(finding.rule, 'A finding rule', 120),
-      category: textOrNull(finding.category, 'A finding category', 80),
+      rule: publishedRule,
+      category,
       severity: oneOf(finding.severity, SEVERITIES, 'A finding severity'),
-      path: textOrNull(finding.path, 'A finding path'),
+      path,
       line: finding.line === null ? null : count(finding.line, 'A finding line'),
-      // The stored message can quote the skill's own text. It is validated as text but never copied.
+      message: finding.message,
     };
   });
   const analyzedAt = raw.analyzedAt === undefined || raw.analyzedAt === null ? null : text(raw.analyzedAt, 'analyzedAt', 40);
