@@ -242,6 +242,6 @@ async function isStale(text: string): Promise<boolean> {
 function busy(path: string, what: string): ScanError {
   return new ScanError(
     'conflict',
-    `Another process is using ${what}. Wait for it to finish, then try again. If it seems to have stopped, do not delete ${path} yourself. Follow "Stale lock recovery" in docs/project.md first.`,
+    `Another process is using ${what}. Wait for it to finish, then try again. If it seems to have stopped, do not delete ${path} yourself. Follow "Stale lock recovery" in https://github.com/Atharv3142M/developers_became_god/blob/main/docs/project.md#stale-lock-recovery first.`,
   );
 }

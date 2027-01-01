@@ -54,7 +54,7 @@ test('a busy lock tells the reader to wait and never to delete the lock file', a
     );
     assert.match(error.message, /Wait for it to finish, then try again/);
     assert.match(error.message, /Stale lock recovery/);
-    assert.match(error.message, /docs\/project\.md/);
+    assert.match(error.message, /https:\/\/github\.com\/Atharv3142M\/developers_became_god\/blob\/main\/docs\/project\.md#stale-lock-recovery/);
     assert.doesNotMatch(error.message, /If none is running/);
     assert.doesNotMatch(error.message, /delete .* and try again/);
   } finally {
