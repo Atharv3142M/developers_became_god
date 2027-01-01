@@ -13,7 +13,6 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { parseRepository } from '../src/scanner/input.ts';
 import { KNOWN_IDS } from '../src/scanner/license.ts';
-import { ScanError } from '../src/scanner/errors.ts';
 import { SECRET_PATTERNS } from './secret-scan.ts';
 
 export const MAX_BODY_BYTES = 64 * 1024;
@@ -89,12 +88,8 @@ export function validateSubmission(body: string): Submission {
       const { owner, name } = parseRepository(repo);
       if (`${owner}/${name}` !== repo) problems.push('The repository must be written as owner/name, without a URL.');
       else result.repository = `${owner}/${name}`;
-    } catch (error) {
-      problems.push(
-        error instanceof ScanError
-          ? `The repository is not a GitHub owner/name: ${error.message}`
-          : 'The repository is not a GitHub owner/name.',
-      );
+    } catch {
+      problems.push('The repository is not a GitHub owner/name.');
     }
   }
 
@@ -110,7 +105,7 @@ export function validateSubmission(body: string): Submission {
     const id = license.split(/[,\s(]/)[0];
     if (!(KNOWN_IDS as readonly string[]).includes(id))
       problems.push(
-        `The license "${id}" is not an SPDX id that DBG records. Give the SPDX id, such as Apache-2.0 or MIT, and the file that declares it.`,
+        'The license is not an SPDX id that DBG records. Give the SPDX id, such as Apache-2.0 or MIT, and the file that declares it.',
       );
     else result.license = id;
   }
@@ -136,10 +131,11 @@ export function validateSubmission(body: string): Submission {
   return result;
 }
 
+/** Prints fixed messages only. Nothing from the issue text is echoed. */
 function report(result: Submission): string {
-  if (!result.isSubmission) return 'Not a source submission form. Nothing to check.';
+  if (!result.isSubmission) return 'Not checked: this issue does not use the source submission form.';
   if (result.problems.length === 0)
-    return `Valid submission. Repository ${result.repository}, commit ${result.commit}, license ${result.license}. Nothing was cloned or run.`;
+    return 'Form complete, not reviewed. The repository, commit, license and evidence are not checked by this step. Nothing was cloned or run.';
   return ['The submission needs changes:', ...result.problems.map((problem) => `- ${problem}`)].join('\n');
 }
 
