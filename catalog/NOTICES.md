@@ -78,9 +78,9 @@ SOFTWARE.
 
 ## Atharv3142M/developers_became_god
 
-Source: https://github.com/Atharv3142M/developers_became_god/tree/c8d47298aba45d2b3ca238e27213798db949444a
+Source: https://github.com/Atharv3142M/developers_became_god/tree/4e2cd4eaf441ef4b79901a7311910f95c4351183
 
-Its own list of third-party material: https://github.com/Atharv3142M/developers_became_god/blob/c8d47298aba45d2b3ca238e27213798db949444a/THIRD_PARTY_NOTICES.md
+Its own list of third-party material: https://github.com/Atharv3142M/developers_became_god/blob/4e2cd4eaf441ef4b79901a7311910f95c4351183/THIRD_PARTY_NOTICES.md
 
 `LICENSE`, `plugins/developers-became-god/LICENSE`: Apache License 2.0. The full text is at the end. The file names no copyright holder.
 
@@ -393,7 +393,7 @@ Source: https://github.com/mongodb/agent-skills/tree/8ac2ad547e92e29c2c4e4ceb692
 
 ## neondatabase/agent-skills
 
-Source: https://github.com/neondatabase/agent-skills/tree/9c0961b7dfac3754e731f23316cc7dea3d21ff81
+Source: https://github.com/neondatabase/agent-skills/tree/b12c0ff610d2112cb26543952fdf2f7a41cfb082
 
 `LICENSE`, `plugins/antigravity/LICENSE`: Apache License 2.0. The full text is at the end. The file names no copyright holder.
 
