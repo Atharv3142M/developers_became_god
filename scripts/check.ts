@@ -9,9 +9,10 @@
 // problem (for example node_modules is missing).
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { scanFiles } from './secret-scan.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const mode = process.argv[2] ?? 'fast';
@@ -122,18 +123,6 @@ function selectTests(changed: string[] | null): Selection {
 // reformatted yet, so checking every file would fail on code this change did not touch.
 const BIOME_FILES = /\.(ts|mjs|js|json)$/;
 
-// Patterns for credentials that must never be committed. Only the file and the
-// pattern name are printed, never the matched text.
-const SECRET_PATTERNS: [string, RegExp][] = [
-  ['GitHub token', /\bgh[pousr]_[A-Za-z0-9]{36,}\b/],
-  ['GitHub fine-grained token', /\bgithub_pat_[A-Za-z0-9_]{40,}\b/],
-  ['AWS access key id', /\bAKIA[0-9A-Z]{16}\b/],
-  ['private key', /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/],
-  ['Slack token', /\bxox[abprs]-[A-Za-z0-9-]{10,}/],
-  ['Stripe live key', /\b[sr]k_live_[0-9a-zA-Z]{16,}/],
-];
-const MAX_SCANNED_BYTES = 1_000_000;
-
 function lintChanged(changed: string[] | null): void {
   if (changed === null) {
     record('lint and format (changed files)', false, 0, 'git could not list changed files');
@@ -145,7 +134,12 @@ function lintChanged(changed: string[] | null): void {
     record('lint and format (changed files)', true, 0, 'no files');
     return;
   }
-  node('lint and format (changed files)', ['node_modules/@biomejs/biome/bin/biome', 'check', ...files]);
+  node('lint and format (changed files)', [
+    'node_modules/@biomejs/biome/bin/biome',
+    'check',
+    '--reporter=summary',
+    ...files,
+  ]);
 }
 
 function scanForSecrets(changed: string[] | null): void {
@@ -156,25 +150,15 @@ function scanForSecrets(changed: string[] | null): void {
   }
   console.log(`\n==> ${name}`);
   const started = Date.now();
-  const findings: string[] = [];
-  let scanned = 0;
-  for (const file of changed) {
-    const path = join(root, file);
-    if (!existsSync(path) || statSync(path).size > MAX_SCANNED_BYTES) continue;
-    const bytes = readFileSync(path);
-    if (bytes.includes(0)) continue; // binary
-    const text = bytes.toString('utf8');
-    scanned++;
-    for (const [label, pattern] of SECRET_PATTERNS) {
-      if (pattern.test(text)) findings.push(`${file}: looks like a ${label}`);
-    }
-  }
-  for (const finding of findings) console.log(finding);
+  const report = scanFiles(root, changed);
+  for (const finding of report.findings) console.log(finding);
+  for (const file of report.notScanned) console.log(`not scanned: ${file}`);
+  const ok = report.findings.length === 0 && report.notScanned.length === 0;
   record(
     name,
-    findings.length === 0,
+    ok,
     (Date.now() - started) / 1000,
-    `${findings.length} finding(s) in ${scanned} file(s)`,
+    `${report.findings.length} finding(s), ${report.notScanned.length} file(s) not scanned, ${report.scanned} scanned`,
   );
 }
 
