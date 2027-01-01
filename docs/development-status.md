@@ -25,7 +25,7 @@ Updated 2026-12-31. Pull request descriptions hold the test output for each chan
 - `dbg-skills impact`, `dbg-skills verify` and the verify action (#21).
 - `dbg-skills registry intake` and `withdraw`, and a faster search (#22).
 - `dbg-skills mcp`, a read-only MCP server for the local catalog (#23).
-- HTTP mode for that server, a separate plugin for a hosted catalog, a draft icon and a privacy draft (#24).
+- HTTP mode for that server, a separate plugin for a hosted catalog, the Pinned D icon and a privacy draft (#24).
 - Format rules and schemas, runbooks, an offline lifecycle demo, a release check and draft release notes (#18).
 - Notices, a provenance audit and version 1.0.0-rc.1 in every manifest (#25).
 - Seven installer fixes, and the shared types for a public catalog and for security reports (#26).
@@ -44,7 +44,7 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 - Deciding whether to run a signer for approvals and revocations.
 - Hosting the MCP server in public, which ChatGPT and Claude on the web need.
 - Paid host runs, to compare work with and without a skill.
-- Publishing to npm. The GitHub pre-release 1.0.0-rc.1 is approved.
+- Publishing to npm. The GitHub pre-release 1.0.0-rc.1 was approved and published. 1.0.0 waits for the owner's approval of the release readiness report.
 - Approving the icon and the [privacy text](privacy.md), and supplying terms and a support contact, before any store submission.
 
 ## Not verified
@@ -59,5 +59,5 @@ Older branches: `claude/project-thread-op2zvf` holds the original registry commi
 
 ## Next
 
-1. Publish v1.0.0-rc.1 as a GitHub pre-release. CI passed on its commit, `3c05013`.
-2. Toward 1.0.0: a public catalog website, which lives on the branch `website`, more curated sources, saved security reports in plans, and more host tests. The suggestions miss the goal of 70% right first. That stays a known limit for 1.0.0.
+1. The owner approves the 1.0.0 release readiness report. Then tag and release 1.0.0.
+2. The public catalog website is live at https://atharv3142m.github.io/developers_became_god/, built from the branch `website`. After 1.0.0: more curated sources, complete security scans, and more host tests. The suggestions miss the goal of 70% right first. That stays a known limit.

@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { exportCatalog, type SourceCheck } from '../src/catalog/export.ts';
+import { attachSecurity } from '../src/catalog/security.ts';
 import type { Catalog } from '../src/catalog/types.ts';
 import { serializeCatalog, writeCatalog } from '../src/catalog/validate.ts';
 import { errno, writeFileAtomic } from '../src/fs/durable.ts';
@@ -38,6 +39,8 @@ export interface BuildOptions {
   registry: string;
   /** Record the bundled demo seed first. It holds older versions and a review. */
   seed?: boolean;
+  /** The excerpt-free security file (catalog/security.json), if one is committed. */
+  security?: unknown;
   remote?: GitProviderOptions['remote'];
   log?: (line: string) => void;
 }
@@ -116,7 +119,8 @@ export async function buildCurated(list: CuratedSources, options: BuildOptions):
       options.log?.(`${source.repository} ${scan.revision.commit.slice(0, 7)}: ${listed} listed, ${leftOut.length} left out`);
     }
     const times = [...checks.values()].map((check) => Date.parse(check.checkedAt));
-    const catalog = exportCatalog(registry, { checks, omit, asOf: times.length === 0 ? null : Math.max(...times) });
+    const exported = exportCatalog(registry, { checks, omit, asOf: times.length === 0 ? null : Math.max(...times) });
+    const catalog = options.security === undefined ? exported : attachSecurity(exported, options.security);
     const apache = await readFile(join(ROOT, 'LICENSE'), 'utf8');
     return { catalog, evidence, notices: noticesText(notices, apache) };
   } finally {
@@ -147,7 +151,8 @@ async function main(): Promise<number> {
   const known = ((await readJson(join(folder, 'evidence.json'))) as { sources: SourceEvidence[] } | null)?.sources ?? [];
   const work = await mkdtemp(join(tmpdir(), 'dbg-curated-'));
   try {
-    const build = await buildCurated(list, { cache: resolve(values.cache ?? join(work, 'git')), registry: join(work, 'registry'), seed: true, log: (line) => console.log(line) });
+    const security = await readJson(join(folder, 'security.json'));
+    const build = await buildCurated(list, { cache: resolve(values.cache ?? join(work, 'git')), registry: join(work, 'registry'), seed: true, security: security ?? undefined, log: (line) => console.log(line) });
     const { counts } = build.catalog;
     console.log(`${counts.sources} sources, ${counts.skills} skills, ${counts.packs} packs.`);
     const previous = parseCuratedSources((await readJson(join(folder, 'sources.json'))) ?? list);

@@ -214,6 +214,7 @@ jobs:
     needs: [changes, test, test-macos, release-check, audit, verify-action]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions: {}
     steps:
       - name: Every core job matches the classifier's answer
         env:

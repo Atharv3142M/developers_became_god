@@ -1,8 +1,20 @@
 # Developers Became God
 
-Install coding-agent skills into a project the way a package manager installs libraries: pinned to exact bytes, shown before anything is written, the same on every machine, and easy to undo. Lists installed skills in Claude Code and Codex, on Linux, Windows and macOS. One skill was run in Claude Code, once, on Linux.
+![Developers Became God: a D with a pin, and the tagline Discover better skills. Know what you install.](brand/png/readme-banner.png)
 
-**Status: preview, version 1.0.0-rc.1.** Everything below works from a clone. There is no public catalog website and no npm package yet, and file formats can change before 1.0.0.
+Install coding-agent skills into a project the way a package manager installs libraries: pinned to exact bytes, shown before anything is written, the same on every machine, and easy to undo. Lists installed skills in Claude Code and Codex, on Linux, Windows and macOS. One skill was run in Claude Code, in a single manual run on Linux on 29 December 2026. No evidence file was saved, and that run does not show general runtime compatibility.
+
+**Status: 1.0.0 is the stable release on GitHub. It is not on npm.** See the [release notes](https://github.com/Atharv3142M/developers_became_god/releases/tag/v1.0.0). The preview 1.0.0-rc.1 is also on GitHub. Everything below works from a clone. The catalog website is live at https://atharv3142m.github.io/developers_became_god/. There is no npm package, and file formats are versioned.
+
+**Main limits:**
+
+- `recommend` is experimental: the top suggestion was right for 48% of requests with a fitting skill on held-out-4. The 70% goal is not met.
+- No security scan is complete for the catalog. A missing scan is reported as missing, never as a pass.
+- SkillSpector is optional, runs on Linux only, and has no results for the catalog.
+- Upgrades and rollbacks were not tested on macOS. A rare macOS stale lock needs the steps in the [project guide](docs/project.md#stale-lock-recovery).
+- No skill was run from the plugin files in a real host.
+
+The [release notes](docs/release-notes.md) have the full list.
 
 DBG does not tell you that a skill is safe. It shows you what a skill contains and what nobody has checked.
 
@@ -32,7 +44,7 @@ dbg-skills apply plan.json
 | See whether upstream moved | `dbg-skills check` |
 | Check the project against its lock in CI | `dbg-skills verify` |
 
-The [guide](docs/project.md) covers updates, conflicts, recovery and what was tested in each host. To watch the whole cycle offline first, run `npm run demo:lifecycle` in the clone.
+The [guide](docs/project.md) covers updates, conflicts, recovery and what was tested in each host. To upgrade or go back to an older release, see [Upgrade and roll back](docs/project.md#upgrade-and-roll-back). To watch the whole cycle offline first, run `npm run demo:lifecycle` in the clone.
 
 ## Look before you install
 
@@ -51,7 +63,7 @@ dbg-skills explain <owner/name> --ref <ref> --skill <name>
 npm run demo
 ```
 
-This opens a small local catalog at http://127.0.0.1:4173/ with 42 skills from three repositories. It needs no account and no network. After that:
+This opens a small local catalog at http://127.0.0.1:4173/ with skills from three repositories. It needs no account and no network. After that:
 
 - `dbg-skills recommend "<task>"` suggests at most two skills for a task, or none when nothing clearly fits. See [Recommendations](docs/recommendations.md).
 - `dbg-skills mcp` lets your agent search the catalog, read-only. See [MCP server](docs/mcp.md).

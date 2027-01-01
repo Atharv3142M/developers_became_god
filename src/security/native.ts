@@ -23,7 +23,7 @@ export const NATIVE_SEVERITY: Record<Rule, Severity> = {
   'network-command': 'low',
 };
 
-const PROVIDER: Analysis['provider'] = {
+export const NATIVE_PROVIDER: Analysis['provider'] = {
   name: 'dbg-static',
   version: SCANNER_VERSION,
   rules: String(RULES_VERSION),
@@ -33,7 +33,7 @@ const PROVIDER: Analysis['provider'] = {
 
 export const nativeProvider: SecurityProvider = {
   name: 'dbg-static',
-  refuse: (reasons) => emptyAnalysis(PROVIDER, 'failed', reasons, new Date().toISOString()),
+  refuse: (reasons) => emptyAnalysis(NATIVE_PROVIDER, 'failed', reasons, new Date().toISOString()),
   async analyze(closure) {
     const startedAt = new Date().toISOString();
     const findings: SecurityFinding[] = [];
@@ -54,7 +54,7 @@ export const nativeProvider: SecurityProvider = {
       }
     }
     return {
-      provider: PROVIDER,
+      provider: NATIVE_PROVIDER,
       state: omitted.length > 0 ? 'partial' : 'complete',
       reasons: omitted.length > 0 ? [{ code: 'files-not-analyzed', message: 'Some files are not text, so they were not checked.' }] : [],
       findings,

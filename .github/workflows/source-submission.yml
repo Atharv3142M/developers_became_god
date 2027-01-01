@@ -1,0 +1,38 @@
+# Checks the text of a source submission issue. Runs the repository's own
+# validator on the text only: it never clones, fetches, installs or runs the
+# repository a submission names. It has no secrets and no write permission, so
+# an outside issue cannot use it to change anything. The result is written to
+# the job summary for a maintainer to read.
+name: Source submission check
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions: {}
+
+concurrency:
+  group: source-submission-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.18.0'
+      - name: Write the issue text to a file
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: printf '%s' "$ISSUE_BODY" > "$RUNNER_TEMP/body.md"
+      - name: Check the form
+        run: |
+          status=0
+          node scripts/validate-source-submission.ts --body-file "$RUNNER_TEMP/body.md" --summary "$RUNNER_TEMP/summary.md" || status=$?
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          exit $status
