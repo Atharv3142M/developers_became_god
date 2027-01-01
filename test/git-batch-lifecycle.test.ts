@@ -98,7 +98,8 @@ describe('closing a batch whose process exited while another process kept its ou
         `import { spawn } from 'node:child_process';`,
         `import { writeFileSync } from 'node:fs';`,
         // A process that inherits this one's stdout and outlives it.
-        `const holder = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: ['ignore', 'inherit', 'ignore'] });`,
+        // Windows ends a normal child together with its parent, so the holder is detached to outlive it.
+        `const holder = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: ['ignore', 'inherit', 'ignore'] });`,
         `writeFileSync(${JSON.stringify(pidFile)}, String(holder.pid));`,
         `process.stdin.setEncoding('utf8');`,
         `let buffer = '';`,
