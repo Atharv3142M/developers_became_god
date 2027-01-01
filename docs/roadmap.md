@@ -1,36 +1,40 @@
 # Roadmap
 
-This page lists what has merged since the stable 1.0.0 release, what has been run and where, and what is still open. A step counts as done only when it has run. Each claim names the system it ran on, and anything that has not run is marked as open.
+This page says what DBG does now, what version 1.0.1 will bring, what comes after, and what is not planned. Each item says what has been tested and where. Items are not dated, and nothing here is a promise.
 
-Updated 2027-01-01. The state of `main` is commit 9bb2ea4. Its full hosted run was still running when this was written.
+## What works now (1.0.0)
 
-## Merged since 1.0.0
+- `dbg-skills` project commands: plan, apply, restore, revert, recover, verify, doctor, list, check, impact and explain. Tested on Linux, Windows and macOS.
+- A commit-pinned scanner, license evidence, Skill Passports with static checks, and a local read-only MCP server for the catalog.
+- `dbg-skills recommend`. It is experimental: about 48% top-1 on unseen tasks.
+- A public catalog site at https://atharv3142m.github.io/developers_became_god/
 
-| Change | What it does | Where it ran |
-| --- | --- | --- |
-| Formats entry for the daily catalog plan (#124) | Lists `dbg.catalog-maintenance/v1` in `docs/formats.md`, so the format test passes again | Linux, Windows and macOS in CI on `main` |
-| Upgrade and rollback check and docs (#120) | Installs the published 1.0.0-rc.1 and 1.0.0 packages and the current build with `npm install --global`, then checks every project file after each step. Adds an "Upgrade and roll back" section. | Linux only. Not run on Windows or macOS. |
-| Smoke test waits for a killed owner (#121) | Stops the smoke test from reading a lock left by a process that has not finished exiting yet | Linux, Windows and macOS in CI on the PR head |
-| Shared fake GitHub server for the smoke test (from #120) | Moves the test server into one module | Linux, with the smoke test |
-| Windows job in the manual reliability workflow (#126) | Adds a Windows run of the upgrade check, with strict PowerShell error handling and a wrong-hash self-test | Only the PowerShell steps were checked, on PowerShell 7.4.6 on Linux. The Windows job has not run yet. |
-| Catalog public text (#122), signed-in host steps and plugin checks (#104), maintenance push lease (#123), lint step fix for changed files (#127) and security file v2 format (#119) | Catalog text limits, docs for signed-in hosts, safer maintenance pushes, a fix so the changed-files lint step passes when Biome excludes every changed file, and the v2 security file format and its docs | Each PR's hosted checks passed on its head, and the full offline check passed on the merged result |
+## Version 1.0.1: reliability
 
-## Verified
+The goal of 1.0.1 is to make the existing commands safer to run and easier to recover from.
 
-- **Linux:** the full offline check (`npm run check:full`) on the merged result of each change above.
-- **Linux, Windows and macOS, hosted:** the test matrix on `main`. On `9bb2ea4` the macOS job is still running. On `a789e07` every check passed, including macOS.
-- **macOS, stale-lock check:** the manual workflow job was run from `main` at 26283ce and passed, as reported by the project coordinator. It has not been run again since.
+- **Stale lock recovery.** The busy message tells you to wait, and never to delete the lock. The recovery steps are in the [project guide](project.md#stale-lock-recovery). Tested on Linux, and on Windows and macOS in CI.
+- **Upgrade and rollback.** The [upgrade guide](project.md#upgrade-and-roll-back) covers installing a release file and going back to an older one. The upgrade steps are tested on Linux only so far. Windows and macOS runs are still to come.
+- **Installation and documentation.** Clearer install and upgrade steps, and a note on what was tested on each system.
+- **Plugin checks.** Plugin activation in a signed-in Claude Code and Codex has not been tested yet. Until it is, the plugin is not claimed to work in either host.
+- **Real skill execution.** Running a harmless test skill in a host has not been tested yet.
 
-## Open
+## Next
 
-- **Upgrade and rollback on macOS and Windows.** The macOS and Windows jobs in the manual workflow have not run from `main` since #126 merged. They must run from `main` before the docs claim either platform.
-- **Plugin activation in a signed-in Claude Code and Codex.** Not run. Needs the owner's go-ahead for each account run.
-- **Real skill execution in a host, with a harmless test skill.** Not run.
-- **Scanner reliability and resumability.** The parallel workers and resumable scans are in progress. Two scanner PRs are in the queue and not merged.
-- **Lint and formatting on changed files.** Existing findings in `src/catalog/export.ts`, `src/catalog/validate.ts` and `test/public-text.test.ts` are open. One of them is a `noAssignInExpressions` error on `main`. A cleanup PR is planned.
-- **Recommendations.** Still experimental, at about 48% top-1 on the unseen tasks. The 70% target is not reached.
-- **Website.** PR 116 is merged into `website` at 424b56f. The deploy needs the owner's Windows PC, and it has not run yet.
+- **Faster, resumable scanning.** A bounded worker pool, scans that can resume after an interruption, and reuse of reports that are still valid. The full catalog is scanned today in one pass, which is slow.
+- **Daily catalog maintenance.** A scheduled update of the catalog, run on free infrastructure, that rescans only what changed.
+- **Security Center.** Per-provider coverage of the catalog, with counts of completed, partial, failed and pending scans, and which scanner version produced them.
+- **Recommendation quality.** The target is 70% top-1 on a held-out evaluation, measured without tuning against that set. Today it is about 48%, so `recommend` stays experimental until the target is reached.
+- **Tested hosts.** More host tests, including signed-in runs, as they can be done within the accounts' existing use.
 
-## Not planned without the owner
+## Community
 
-npm publishing, marketplace submissions, paid hosting or runners, a public MCP server, and final privacy or terms text. These need a separate owner decision.
+- Contributor onboarding, source submission templates, and maintainer review guidelines are in the repository.
+- Security reports go through GitHub's private reporting.
+
+## Not planned for now
+
+- Publishing to npm.
+- Submitting to plugin marketplaces.
+- A public MCP server.
+- Paid hosting, paid runners or paid APIs.
