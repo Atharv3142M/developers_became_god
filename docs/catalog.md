@@ -42,9 +42,15 @@ A skill is listed only when its license text is recognized word for word as one 
 
 ## Curated sources
 
-`catalog/sources.json` lists the repositories. Each entry has a pinned commit and a numeric GitHub id. The id, stars and latest pin are read by `scripts/check-sources.ts`, run by the manual **Catalog sources** workflow with the job's token. A repository whose name now belongs to another id is refused.
+`catalog/sources.json` lists the repositories. Each entry has a pinned commit and a numeric GitHub id. The id, stars and latest pin are read by `scripts/check-sources.ts`, run by the daily **Catalog maintenance** workflow (`.github/workflows/catalog-maintenance.yml`) with the job's token. A repository whose name now belongs to another id is refused.
 
 `scripts/scan-catalog.ts` reads the pins with git (no checkout, no hooks) and writes `catalog.json`, `evidence.json` and `NOTICES.md`. It stops, and does not overwrite anything, when the license files of a source have changed since `evidence.json`, until someone has read them and passes `--accept-licenses`. `--check` writes nothing and fails when the committed files differ from what the pins give.
+
+## Daily maintenance
+
+The **Catalog maintenance** workflow runs every day and on manual dispatch. Its plan job reads the curated sources with `check-sources.ts`, builds the snapshot with `scan-catalog.ts`, and writes `scripts/catalog-maintenance.ts`'s plan. The plan is material when a pin moved, a source was added or withdrawn, or a license needs a reader. Check times and stars alone are not material. A material plan that may publish pushes the `chore/catalog-maintenance` branch. The workflow never opens a pull request, merges, or changes a repository setting. While a pull request from the branch is open, the daily run skips the push and says so in its job summary. A person opens the pull request from their own account, which starts the required checks. Events created with `GITHUB_TOKEN` start no new runs, so the branch gets no CI of its own. Nothing merges automatically. A person or the integration thread must confirm every check on the exact head before merging, because GitHub does not block a merge on `main` or `website` when no status check is required. The branch is rebuilt from `main` on every run, so changes added to it by hand are replaced. A license change, or a failed build, never opens a pull request. Its plan says `publish: false` until a person reads the license files and merges a reviewed change.
+
+The security scan is not part of this workflow yet. It is added once the scanner's command-line interface is on `main`.
 
 ## Addresses
 
