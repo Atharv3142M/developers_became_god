@@ -159,6 +159,8 @@ node scripts/scan-catalog.ts
 
 A stored report is reused only when its closure digest, provider version, provider settings and policy version all match the run. For SkillSpector it also must have used the same advisory snapshot (the digest of its `PyPI/all.zip` and `npm/all.zip` files). Anything else is scanned again.
 
+The run also records the digest of every report in `manifest.json`, in the same folder as the reports, so a report whose bytes changed, or that has no record, is never reused. This guards against accidents and old files, not against someone who can edit that folder.
+
 Sources without a recorded GitHub id are skipped and named in the output, because the scan needs the id that `scripts/check-sources.ts` records.
 
 Scan states the catalog shows:
