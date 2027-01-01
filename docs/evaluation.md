@@ -94,7 +94,7 @@ The 48% figure was measured on the 597 listings, with id matching. Three things 
 
 | Step | Listings | Matching | Fitting requests | Decided right | Share |
 | --- | --- | --- | --- | --- | --- |
-| Earlier measure | 597 | id | 60 | 29 | 48% |
+| Earlier measure (cannot be rerun from this repository, which does not hold the 597-listing snapshot) | 597 | id | 60 | 29 | 48% |
 | Same measure on the shipped catalog | 579 | id | 59 | 28 | 47% |
 | Copies counted as right | 579 | digest | 59 | 37 | 63% |
 
@@ -154,10 +154,11 @@ The words and limits were chosen with the two `tune` sets, so those numbers are 
 | 2026-12-31 | `held-out-2` | Written by another agent, which wrote the requests before it saw the catalog and had not seen the ranking. The ranking, the limits and the rule for choosing were committed first, then the set was measured once. |
 | 2026-12-31 | `held-out-3` | Written by an AI agent from the demo seed only, then frozen by hash. Measured once for the current limits and one candidate, which was chosen on the tuning sets. The current limits were kept. |
 | 2026-12-31 | `held-out-4` | Written by an AI agent from the 597-skill catalog's names and descriptions only, then frozen by hash. Measured once for three rankings, and the current limits were kept. |
+| 2027-01-01 | `held-out-4` | Read again for the baseline on the shipped 579 listings: one run of the current ranking, once with id matching and once with digest matching. The ranking did not change. This counts as a look, and the set stays spent. |
 
 The rule was: use the new ranking if right first, minus wrong first, minus twice the answers when nothing fits, is higher, and if it answers at most 10% of the tasks that nothing fits. It scored 11 against 0.
 
-A test holds the hash of both held-out sets, so a changed task shows up.
+A test holds the hashes of `held-out-2` and `held-out-3`, so a changed task shows up. `held-out-4` has no such test yet. Its hash is in its section above.
 
 ### How far to trust this
 
