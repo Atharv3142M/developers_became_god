@@ -181,16 +181,18 @@ A project's lock is `.dbg-skills/apply.lock`. Most stale locks clear by themselv
 
 Use these steps only when a DBG command says "Another process is using this project", and the checks below show that the lock is stale.
 
+**Stop rules.** Stop, and do not delete, in any of these cases: the lock cannot be read; its `pid` or `token` is missing; the process found by the `pid` has an empty command line; or any DBG search finds a process with an empty command line.
+
 **The rule.** Remove the lock only when its process number (`pid`) is gone, or belongs to a program that is not DBG, and no DBG command is running in this project. If either check finds a DBG process, or you are not sure, stop. A false match only makes you stop, which is safe. For a lock that names another machine, run these checks on that machine. If you cannot reach that machine, stop.
 
 1. **Stop.** Change nothing yet.
-2. **Read the lock.** `cat .dbg-skills/apply.lock` (Linux, macOS) or `Get-Content .dbg-skills\apply.lock` (Windows). Note the `host`, `pid` and `token`.
+2. **Read the lock.** `cat .dbg-skills/apply.lock` (Linux, macOS) or `Get-Content .dbg-skills\apply.lock` (Windows). Note the `host`, `pid` and `token`. If the lock cannot be read, or its `pid` or `token` is missing, stop.
 3. **Check the host.** The `host` must be this machine (`hostname`). If it names another machine, run these steps on that machine instead.
 4. **Check the process.** A DBG process can run as `dbg-skills`, or as `node .../developers-became-god/src/cli.js`. Both are matched by the pattern `dbg-skills|developers-became-god|src/cli\.(js|ts)`. On Windows, the path separator is `\`, so the pattern is `dbg-skills|developers-became-god|src[\\/]cli\.(js|ts)`.
-   - Linux, macOS, the process: `ps -p <pid> -o pid=,command=`. No output means the process is gone. Output that matches the pattern means it is a DBG process: stop.
-   - Linux, macOS, any DBG command: `pgrep -fl "dbg-skills|developers-became-god|src/cli\.(js|ts)"`. Any match that belongs to this project: stop.
-   - Windows PowerShell, the process: `Get-CimInstance Win32_Process -Filter "ProcessId=<pid>" | Select-Object ProcessId, CommandLine`. No result means the process is gone. A command line that matches the pattern means it is a DBG process: stop.
-   - Windows PowerShell, any DBG command: `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'dbg-skills|developers-became-god|src[\\/]cli\.(js|ts)' } | Select-Object ProcessId, CommandLine`. Any match that belongs to this project: stop.
+   - Linux, macOS, the process: `ps -p <pid> -o pid=,command=`. No output means the process is gone. Output that matches the pattern means it is a DBG process: stop. Output with an empty command line is not proof that the process is not DBG: stop.
+   - Linux, macOS, any DBG command: `pgrep -fl "dbg-skills|developers-became-god|src/cli\.(js|ts)"`. Any match that belongs to this project: stop. A match with an empty command line: stop.
+   - Windows PowerShell, the process: `Get-CimInstance Win32_Process -Filter "ProcessId=<pid>" | Select-Object ProcessId, CommandLine`. No result means the process is gone. A command line that matches the pattern means it is a DBG process: stop. An empty command line is not proof that the process is not DBG: stop.
+   - Windows PowerShell, any DBG command: `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'dbg-skills|developers-became-god|src[\\/]cli\.(js|ts)' } | Select-Object ProcessId, CommandLine`. Any match that belongs to this project: stop. A process in this list with an empty command line: stop.
 5. **If you must stop**, wait for the DBG process to finish, or stop that process yourself. Then go back to step 2.
 6. **Right before deleting, read the lock again.** The `pid` and `token` must match step 2. If either changed, another process took the lock: go back to step 2.
 7. **Delete `.dbg-skills/apply.lock`.** Delete only that file. Leave everything else in `.dbg-skills` alone.
