@@ -12,7 +12,9 @@ import { scanRepository } from '../src/scanner/scan.ts';
 import { selectClosure } from '../src/security/closure.ts';
 
 const scratch: string[] = [];
+const providers: GitProvider[] = [];
 after(async () => {
+  await Promise.all(providers.map((git) => git.close()));
   await Promise.all(scratch.map((folder) => rm(folder, { recursive: true, force: true })));
 });
 
@@ -63,6 +65,7 @@ describe('a prior scan is refused unless it is of the requested repository and c
       ],
       remote: () => folder,
     });
+    providers.push(git0);
     const recording = remembering(git0);
     const scan = await scanRepository({ provider: recording, repository: 'dbg-fixture/local', ref: 'refs/heads/main' });
     const prior = { repository: 'dbg-fixture/local', commit, scan, tree: recording.tree() };
