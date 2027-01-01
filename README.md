@@ -44,7 +44,7 @@ dbg-skills apply plan.json
 | See whether upstream moved | `dbg-skills check` |
 | Check the project against its lock in CI | `dbg-skills verify` |
 
-The [guide](docs/project.md) covers updates, conflicts, recovery and what was tested in each host. To watch the whole cycle offline first, run `npm run demo:lifecycle` in the clone.
+The [guide](docs/project.md) covers updates, conflicts, recovery and what was tested in each host. To upgrade or go back to an older release, see [Upgrade and roll back](docs/project.md#upgrade-and-roll-back). To watch the whole cycle offline first, run `npm run demo:lifecycle` in the clone.
 
 ## Look before you install
 
