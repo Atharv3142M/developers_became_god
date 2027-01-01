@@ -157,7 +157,8 @@ function runFull(): void {
 	node("type check", ["node_modules/typescript/bin/tsc", "-p", "."]);
 	node("package plugins", ["scripts/package-plugin.ts"]);
 	node("smoke-test npm package", ["scripts/smoke-npm.ts"]);
-	node("release check", ["scripts/release-check.ts"]);
+	// release-check needs npm_execpath, which only "npm run" sets, as in CI.
+	npm("release check", ["run", "release:check"]);
 	node("demo lifecycle", ["scripts/demo-lifecycle.ts"]);
 	npm("npm audit (lockfile)", ["audit", "--package-lock-only"]);
 }
