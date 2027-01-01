@@ -94,26 +94,26 @@ describe('scan then publish, on a local repository', () => {
     assert.deepEqual(published, ['complete', 'complete', 'partial']);
   });
 
-  it('writes names Windows allows, and reuses reports saved under the old names', async () => {
+  it('writes names Windows allows, and reuses the reports on a second run', async () => {
     const { folder, commit } = await fixtureRepository();
     const out = await mkdtemp(join(tmpdir(), 'dbg-names-out-'));
     const cache = await mkdtemp(join(tmpdir(), 'dbg-names-cache-'));
     scratch.push(out, cache);
-    const list = parseCuratedSources({
-      schemaVersion: 'dbg.catalog-sources/v1',
-      sources: [
-        {
-          repository: 'dbg-fixture/local',
-          id: 1,
-          defaultBranch: 'main',
-          track: 'branch:main',
-          pins: [{ ref: 'refs/heads/main', commit }],
-          checked: null,
-        },
-      ],
-    });
     const options = {
-      list,
+      list: parseCuratedSources({
+        schemaVersion: 'dbg.catalog-sources/v1',
+        sources: [
+          {
+            repository: 'dbg-fixture/local',
+            id: 1,
+            defaultBranch: 'main',
+            track: 'branch:main',
+            pins: [{ ref: 'refs/heads/main', commit }],
+            checked: null,
+          },
+        ],
+      }),
+      now: Date.parse('2027-01-02T00:00:00Z'),
       cache,
       output: out,
       skillspector: false,
@@ -129,12 +129,47 @@ describe('scan then publish, on a local repository', () => {
       assert.equal(/[<>:"/|?*]/.test(name), false, `${name} has a character Windows forbids`);
     }
 
-    // Write the complete reports under the old names, which used the colon of sha256:.
-    for (const name of names.filter((item) => !item.includes('.partial.'))) {
-      await rename(join(out, name), join(out, name.replace('-sha256-', '-sha256:')));
-    }
+    // The names are the ones the scan writes now, so a second run reuses the two complete reports.
     const again = await scanCatalogSecurity(options);
     assert.equal(again.counts.reused, 2, 'the two complete reports are reused, not scanned again');
+    assert.equal(again.counts.scanned, 1, 'only the partial report is scanned again');
+  });
+
+  // Windows cannot create a file whose name has a colon, so these old names exist only on other systems.
+  it('reuses reports saved under the old names, which had a colon', {
+    skip: process.platform === 'win32' && 'files whose names contain a colon cannot exist on Windows',
+  }, async () => {
+    const { folder, commit } = await fixtureRepository();
+    const out = await mkdtemp(join(tmpdir(), 'dbg-legacy-out-'));
+    const cache = await mkdtemp(join(tmpdir(), 'dbg-legacy-cache-'));
+    scratch.push(out, cache);
+    const options = {
+      list: parseCuratedSources({
+        schemaVersion: 'dbg.catalog-sources/v1',
+        sources: [
+          {
+            repository: 'dbg-fixture/local',
+            id: 1,
+            defaultBranch: 'main',
+            track: 'branch:main',
+            pins: [{ ref: 'refs/heads/main', commit }],
+            checked: null,
+          },
+        ],
+      }),
+      now: Date.parse('2027-01-02T00:00:00Z'),
+      cache,
+      output: out,
+      skillspector: false,
+      skillTimeoutMs: 120_000,
+      remote: () => folder,
+      log: () => {},
+    };
+    await scanCatalogSecurity(options);
+    const names = (await readdir(out)).filter((name) => name.endsWith('.json') && !name.includes('.partial.'));
+    for (const name of names) await rename(join(out, name), join(out, name.replace('-sha256-', '-sha256:')));
+    const again = await scanCatalogSecurity(options);
+    assert.equal(again.counts.reused, 2, 'reports saved under the old names are reused');
     assert.equal(again.counts.scanned, 1, 'only the partial report is scanned again');
   });
 });
