@@ -207,9 +207,13 @@ A v1 file is still accepted, so the website can take both versions while the sca
 
 `snapshot.digest` is computed from the listings, not from the sources file: the same sources can give a different catalog later, and the site has every listing.
 
-The hashed bytes: one line per listing, `<digest> <closureDigest>` followed by a newline, where the lines are sorted by code point and duplicate listings are kept. The text is UTF-8 with no byte order mark. The value is `sha256:` and 64 lowercase hex digits.
+The hashed bytes: one line per listing, `<digest> <closureDigest>` and a newline. Both digests are written exactly as the files hold them, with the `sha256:` prefix. A listing with no closure digest writes `-` in its place. The lines are sorted by code point, and duplicate listings are kept. The text is UTF-8 with no byte order mark. The value is `sha256:` and 64 lowercase hex digits of the SHA-256 of those bytes.
 
-Test value: the three listings `(aaa…, ddd…)`, `(aaa…, ccc…)` and `(bbb…, ccc…)`, written as 64-character repetitions, give `sha256:2f1e6b2a30934117258df45887ecca013576a663143de5f845236dbd8c8c9a3b`.
+Test values:
+
+- No listings: the bytes are empty, and the value is `sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+- Four listings, with `a`, `b`, `c` and `d` standing for 64-character hex runs (so `sha256:aaaa…` is `sha256:` and 64 `a`): `(b, c)`, `(a, d)`, `(a, c)` and `(a, -)`. Their sorted bytes are `sha256:aaa… -\n`, `sha256:aaa… sha256:ccc…\n`, `sha256:aaa… sha256:ddd…\n` and `sha256:bbb… sha256:ccc…\n`, and the value is `sha256:6e018ae909da6ab9c7230bde53cda70064b7e94eafa500ca2f969dc84797b86c`.
+- The example file has one listing, `sha256:` and 64 `1`s with `sha256:` and 64 `2`s. Its bytes are `sha256:111… sha256:222…` and a newline, and its value is `sha256:b8bac2e02192a7b4bf167606c0ca9ea3db285cc76c7a7edbed539c0902404cfa`.
 
 `snapshot.sourcesDigest` may hold the SHA-256 of `catalog/sources.json` as committed. It is optional and is not used to check the snapshot.
 

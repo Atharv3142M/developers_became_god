@@ -59,16 +59,18 @@ export interface Entry {
 
 export interface Pair {
   digest: string;
-  closureDigest: string;
+  /** null when the listing has no closure digest; it is written as "-". */
+  closureDigest: string | null;
 }
 
 /**
- * The snapshot digest. Bytes hashed: one line per listing, "<digest> <closureDigest>\n",
- * sorted by digest and then closureDigest by code point, with duplicate listings kept.
- * UTF-8, no byte order mark. The site can compute it from its own listings.
+ * The snapshot digest. Bytes hashed: one line per listing, "<digest> <closureDigest>\n", where
+ * both digests are written exactly as the file holds them (with the "sha256:" prefix), and a
+ * listing with no closure digest writes "-" in its place. Lines are sorted by code point, and
+ * duplicate listings are kept. UTF-8, no byte order mark. The site can compute it from its listings.
  */
 export function snapshotDigestOf(pairs: readonly Pair[]): string {
-  const lines = pairs.map((pair) => `${pair.digest} ${pair.closureDigest}`).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const lines = pairs.map((pair) => `${pair.digest} ${pair.closureDigest ?? '-'}`).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   return `sha256:${createHash('sha256').update(lines.map((line) => `${line}\n`).join(''), 'utf8').digest('hex')}`;
 }
 

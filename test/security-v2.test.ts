@@ -93,14 +93,18 @@ describe('public security file v2', () => {
     assert.throws(() => validatePublicFileV2(entries), { code: 'invalid-input' });
   });
 
-  it('computes the snapshot digest from the sorted listing pairs, with this test value', () => {
+  it('computes the snapshot digest from the sorted listing pairs, with this test value', async () => {
     const pairs = [
       { digest: `sha256:${'b'.repeat(64)}`, closureDigest: `sha256:${'c'.repeat(64)}` },
       { digest: `sha256:${'a'.repeat(64)}`, closureDigest: `sha256:${'d'.repeat(64)}` },
       { digest: `sha256:${'a'.repeat(64)}`, closureDigest: `sha256:${'c'.repeat(64)}` },
+      { digest: `sha256:${'a'.repeat(64)}`, closureDigest: null },
     ];
-    assert.equal(snapshotDigestOf(pairs), 'sha256:2f1e6b2a30934117258df45887ecca013576a663143de5f845236dbd8c8c9a3b');
+    assert.equal(snapshotDigestOf(pairs), 'sha256:6e018ae909da6ab9c7230bde53cda70064b7e94eafa500ca2f969dc84797b86c');
+    assert.equal(snapshotDigestOf([]), 'sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
     assert.equal(snapshotDigestOf([...pairs].reverse()), snapshotDigestOf(pairs));
+    const file = await example();
+    assert.equal(file.snapshot.digest, snapshotDigestOf([{ digest: file.entries[0].digest, closureDigest: file.entries[0].closureDigest }]));
   });
 
   it('runs the v2 validator when a file is attached', async () => {
