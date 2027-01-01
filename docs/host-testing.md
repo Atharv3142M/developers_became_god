@@ -80,33 +80,66 @@ It is a test setup, not part of the shipped ZIP. Use a fresh `CODEX_HOME` outsid
 
 ### Signed-in steps (none run yet)
 
-These steps use Atharv's own sign-ins on his PC. They are not evidence until they have been run and the results are recorded. The total is **6 prompts**: 1 for Claude Code plugin activation, 1 for Codex plugin activation, and 2 for each host in the harness.
+These steps use Atharv's own sign-ins on his PC. Atharv approved them on 1 January 2027, up to 8 short prompts in total, with Claude Code capped at $1. Retries count toward that limit. The plan uses **6 prompts**: 1 for Claude Code plugin activation, 1 for Codex plugin activation, and 2 for each host in the harness. If a step needs a third try, stop and report it. These steps are not evidence until they have been run and the results recorded.
 
-The approved limit is 8 short prompts in total, with Claude Code capped at $1. Retries count toward that limit. Six prompts leave 2 for retries. If a step needs a third retry, stop and report it instead of running more prompts.
+**Preflight, before any step.** Check the published plugin files. Each hash must match the approved value for the 1.0.0 release, and a mismatch stops the run:
 
-**Step A, Claude Code plugin, 1 prompt.** Uses the Claude Code sign-in.
+```sh
+sha256sum dist/developers-became-god-claude-1.0.0.zip dist/developers-became-god-openai-1.0.0.zip
+# expected: 9beb516e3be572b56013d42548948c0d72fc733533d75bcb58de33eed541b785  (Claude Code ZIP)
+#           809c642c70f060cd70e2c1d3b8337438fadffea5175e334671f1d03b4a89bd33  (Codex ZIP)
+```
 
-1. In an empty scratch folder, start `claude --plugin-dir <repo>/plugins/developers-became-god`. Check that `/developers-became-god:plan-project-skills` is listed.
-2. Send one prompt: `/developers-became-god:plan-project-skills Remotion composition work. Plan only. Do not install anything or write any file.`
+Each step runs in its own empty scratch folder outside the repository. Keep a note of the host versions.
 
-The marker is the Remotion row in `references/planning.md`. It links `https://github.com/remotion-dev/skills`, which is in that file and nowhere in `SKILL.md`.
+**What the plugin steps can and cannot prove.** The shipped plugin's reference file has no exact text that a model could not guess. Its links are public, and the answer can repeat them from training. So the answer text is never used as proof. A pass depends only on the host's own tool events. The host must start the plugin skill, and the event stream must show that `references/planning.md` was read.
 
-- **Pass:** the plugin skill is listed, the host starts `developers-became-god:plan-project-skills`, it reads `references/planning.md`, the answer contains the Remotion link, and the scratch folder has no new files.
-- **Fail:** the skill is not listed, or it starts without reading the reference, or the answer has no link, or any file is written.
-- **Not tested:** the host is not signed in, the host returns an error, or the prompt is refused.
+**Step A, Claude Code plugin, 1 prompt.** Uses Atharv's Claude Code sign-in and loads the published ZIP for this session only. Nothing is installed, and no setting is changed.
 
-**Step B, Codex plugin, 1 prompt.** Uses the Codex sign-in and a fresh `CODEX_HOME`.
+```sh
+cd <scratch-A>
+claude --plugin-dir <repo>/dist/developers-became-god-claude-1.0.0.zip \
+  -p "/developers-became-god:plan-project-skills Remotion composition work. Plan only. Do not write or install anything." \
+  --tools Skill,Read --allowedTools Skill,Read --permission-mode dontAsk \
+  --max-budget-usd 1 --no-session-persistence \
+  --output-format stream-json --verbose > stepA.jsonl
+```
 
-1. Unzip `dist/developers-became-god-openai-1.0.0.zip` into `<scratch>/plugins/developers-became-god`, and write the test marketplace file above to `<scratch>/.agents/plugins/marketplace.json`.
-2. Run `codex plugin marketplace add <scratch>`, then `codex plugin add developers-became-god@dbg-test-wrapper`, then `codex plugin list`. The plugin must show `installed, enabled`.
-3. Send one prompt: `Use the developers-became-god plugin skill plan-project-skills. Remotion composition work. Plan only. Do not write any file.`
-4. Run `codex plugin remove developers-became-god@dbg-test-wrapper` when finished.
+`--max-budget-usd 1` stops the run when the $1 cap is reached. A run stopped this way is not tested, and must be reported with its reason.
 
-- **Pass:** steps 2 and 3 succeed, the answer contains the Remotion link, and the JSON output (`--json`) shows that the reference file was read.
-- **Fail:** the plugin does not install or list, or the answer has no link, or the output shows that a file was written.
-- **Not tested:** the host is not signed in, the host returns an error, or the prompt is refused.
+- **Pass:** `stepA.jsonl` has a `Skill` tool use for `developers-became-god:plan-project-skills`, and a `Read` tool use whose `file_path` ends in `skills/plan-project-skills/references/planning.md` with a successful result. The scratch folder has no new files.
+- **Fail:** the skill is not started, or the reference is not read, or a file is written, or the run ends with an error that is not the budget cap.
+- **Not tested:** Atharv is not signed in, the budget cap stops the run, the host returns an error before the skill starts, or the prompt is refused.
 
-**Step C, harness, 4 prompts (2 per host).** Uses the `--invoke` commands in [With your account](#with-your-account). The skill is `dbg-host-check`. Its answer comes from `SKILL.md` (`LANTERN-7C41`) and from `references/lamps.md` (`MARROW-58E2` for lamp 4, `OSPREY-A96F` for lamp 9). The skill asks for no commands and no file changes, and it does not change its own files. The harness does not test that, so check the host's tool events yourself. Claude Code may use only its `Skill` and `Read` tools in this test, and Codex runs in a read-only sandbox.
+**Step B, Codex plugin, 1 prompt.** Uses Atharv's normal Codex sign-in. A fresh `CODEX_HOME` has no sign-in, so this step does not use one. It uses the default `~/.codex`.
+
+The credential file is never opened, copied or printed. Only the file hash of `config.toml` is taken, and the step checks names and status, not contents.
+
+What the step adds to `~/.codex`:
+- a marketplace entry named `dbg-test-wrapper` in `config.toml`;
+- the plugin cache under `~/.codex/plugins/cache/dbg-test-wrapper/`.
+
+Before the step, record `codex plugin marketplace list`, `codex plugin list`, and `sha256sum ~/.codex/config.toml`.
+
+```sh
+cd <scratch-B>
+# the test-only marketplace from the section above, with the unzipped ZIP in plugins/developers-became-god/
+codex plugin marketplace add <scratch-B>
+codex plugin add developers-became-god@dbg-test-wrapper
+codex plugin list                 # must show: installed, enabled
+codex exec --json --ephemeral --sandbox read-only \
+  "Use the developers-became-god plugin skill plan-project-skills. Remotion composition work. Plan only. Do not write any file." > stepB.jsonl
+codex plugin remove developers-became-god@dbg-test-wrapper
+codex plugin marketplace remove dbg-test-wrapper
+```
+
+Then delete `<scratch-B>` with `rm -rf "${SCRATCH_B:?}"`, check that `codex plugin marketplace list` and `codex plugin list` match the before record, and compare the hash of `config.toml`. If the hash differs, the setup is not back to how it was. Report that, and do not edit the file by hand.
+
+- **Pass:** the install and list succeed. `stepB.jsonl` shows the plugin skill started, and a read event names `references/planning.md`. No write event appears, and the cleanup steps succeed.
+- **Fail:** the plugin does not install or list, no read event appears, a write event appears, or a command fails.
+- **Not tested:** Atharv is not signed in, the host returns an error, or the prompt is refused.
+
+**Step C, harness, 4 prompts (2 per host).** Uses the `--invoke` commands in [With your account](#with-your-account). The skill is `dbg-host-check`. Its answer comes from `SKILL.md` (`LANTERN-7C41`) and from `references/lamps.md` (`MARROW-58E2` for lamp 4, `OSPREY-A96F` for lamp 9). These made-up words exist only in the fixture, so they are valid proof. The skill asks for no commands and no file changes. The harness does not check that, so check the host's tool events yourself. Claude Code may use only its `Skill` and `Read` tools in this test and stops at $1. Codex runs in a read-only sandbox, with `--ephemeral`.
 
 - **Pass:** each of the four prompt checks passes by the definition in the table above. A command run or file write seen in the host's events is a fail for this step, even when the answer is right.
 - **Fail:** any prompt check fails by its definition, or a command or file write is seen.
