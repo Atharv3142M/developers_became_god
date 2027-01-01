@@ -91,6 +91,11 @@ interface Options {
   advisories?: string;
   /** The longest time one skill may take, in milliseconds, across all providers. */
   skillTimeoutMs: number;
+  /**
+   * Runs inside the time limit before each attempt at a skill. Only the tests set it, to make an attempt slow on purpose.
+   * It ends when the signal aborts, which happens at the time limit or when the run stops.
+   */
+  beforeAttempt?: (skill: string, attempt: number, signal: AbortSignal) => Promise<void>;
   log: (line: string) => void;
 }
 
@@ -641,8 +646,11 @@ export async function scanCatalogSecurity(options: Options): Promise<{
     if (signal.aborted) return { kind: 'stopped' };
     try {
       const result = await withLimit(
-        (inner) =>
-          scanSkill(
+        async (inner) => {
+          await options.beforeAttempt?.(slot.skill, slot.attempts.length + 1, inner);
+          // An attempt that the limit has already ended does not start its scan.
+          if (inner.aborted) throw new Error('the attempt ended before it began');
+          return scanSkill(
             git,
             slot.repository,
             slot.pin.ref,
@@ -655,7 +663,8 @@ export async function scanCatalogSecurity(options: Options): Promise<{
             options.now,
             slot.prior,
             slot.pin.commit,
-          ),
+          );
+        },
         options.skillTimeoutMs,
         signal,
       );
