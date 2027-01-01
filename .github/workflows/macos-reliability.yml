@@ -1,0 +1,32 @@
+name: macOS reliability
+
+# Started by hand. It is not part of the pull request checks, so ordinary pull requests
+# stay as fast as they are. It runs the stale-lock steps from docs/project.md on a
+# hosted macOS runner.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-reliability-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  stale-lock:
+    name: stale-lock steps (macos-latest, node 22.18.0)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.18.0'
+      - name: Install without running package scripts
+        run: node --version && npm ci --ignore-scripts
+      - name: Run the stale-lock steps on a real applied project
+        run: node scripts/stale-lock-check.ts
