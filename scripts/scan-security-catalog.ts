@@ -37,6 +37,7 @@ import {
   identityOf,
   isExpired,
   type Identity,
+  PUBLIC_SECURITY_SCHEMA,
   publicSecurityFile,
   type PublicSecurityEntry,
   sameIdentity,
@@ -51,12 +52,24 @@ import { GitProvider, type GitProviderOptions } from './git-provider.ts';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
+/** One provider of a run. `wanted` limits it to some skills: a skill it does not want is not run with it. */
+interface ProviderRun {
+  provider: SecurityProvider;
+  identity: (closure: Closure) => Identity;
+  wanted?: (closure: Closure) => boolean;
+}
+
 interface Options {
   /**
    * Skill id to digest, as the published catalog lists them. When given, other skills are not scanned: they are
    * left out on purpose. A listed skill whose digest differs from the pin is recorded as "catalog and pin disagree".
    */
   listed?: ReadonlyMap<string, string | null>;
+  /**
+   * The public file of an earlier run. SkillSpector then runs only for a skill with no published result for its digests
+   * and the current version, and the published results are carried over for the others.
+   */
+  published?: readonly PublicSecurityEntry[];
   /** The one time the whole run uses for expiry: reuse, and the public file. */
   now: number;
   list: CuratedSources;
@@ -126,6 +139,82 @@ async function readPublishedEntries(path: string): Promise<PublicSecurityEntry[]
   } catch {
     return [];
   }
+}
+
+/** The keys of the published SkillSpector results. A skill with one of these for the current version is not run again. */
+export function publishedSkillSpectorKeys(entries: readonly PublicSecurityEntry[]): Set<string> {
+  return new Set(
+    entries.flatMap((entry) =>
+      entry.security
+        .filter((item) => item.provider === 'skillspector')
+        .map((item) => publishedKey(entry.digest, entry.closureDigest, item.provider, item.providerVersion)),
+    ),
+  );
+}
+
+/**
+ * Adds the published SkillSpector result to each entry this run did not scan, when the published result has the same
+ * digests, closure and SkillSpector version. Returns the entries and the keys that were carried over.
+ */
+export function carryOver(
+  entries: readonly PublicSecurityEntry[],
+  published: readonly PublicSecurityEntry[],
+  version: string | null,
+): { entries: PublicSecurityEntry[]; carried: string[] } {
+  const byKey = new Map<string, CatalogSecurity>();
+  if (version !== null)
+    for (const entry of published)
+      for (const item of entry.security)
+        if (item.provider === 'skillspector' && item.providerVersion === version)
+          byKey.set(publishedKey(entry.digest, entry.closureDigest, item.provider, item.providerVersion), item);
+  const carried: string[] = [];
+  const out = entries.map((entry) => {
+    if (entry.security.some((item) => item.provider === 'skillspector')) return entry;
+    const key = publishedKey(entry.digest, entry.closureDigest, 'skillspector', version);
+    const item = byKey.get(key);
+    if (item === undefined) return entry;
+    carried.push(key);
+    return { ...entry, security: [...entry.security, item] };
+  });
+  return { entries: out, carried };
+}
+
+export interface EntryChange {
+  key: string;
+  change: 'added' | 'changed' | 'dropped';
+}
+
+/** The published items that a run adds, changes or drops. Analysis times are not a change. */
+export function changesAgainst(
+  entries: readonly PublicSecurityEntry[],
+  previous: readonly PublicSecurityEntry[],
+): EntryChange[] {
+  const flat = (list: readonly PublicSecurityEntry[]) => {
+    const map = new Map<string, CatalogSecurity>();
+    for (const entry of list)
+      for (const item of entry.security)
+        map.set(publishedKey(entry.digest, entry.closureDigest, item.provider, item.providerVersion), item);
+    return map;
+  };
+  const now = flat(entries);
+  const before = flat(previous);
+  const withoutTime = (item: CatalogSecurity) => JSON.stringify({ ...item, analyzedAt: null });
+  const changes: EntryChange[] = [];
+  for (const [key, item] of now) {
+    const old = before.get(key);
+    if (old === undefined) changes.push({ key, change: 'added' });
+    else if (withoutTime(old) !== withoutTime(item)) changes.push({ key, change: 'changed' });
+  }
+  for (const key of before.keys()) if (!now.has(key)) changes.push({ key, change: 'dropped' });
+  return changes.sort((a, b) => compareStrings(a.key, b.key));
+}
+
+/** A published file from an earlier run. Anything else is an error, never an empty baseline. */
+export async function readPublishedFile(path: string): Promise<PublicSecurityEntry[]> {
+  const parsed = JSON.parse(await readFile(resolve(path), 'utf8')) as { schemaVersion?: unknown; entries?: unknown };
+  if (parsed.schemaVersion !== PUBLIC_SECURITY_SCHEMA || !Array.isArray(parsed.entries))
+    throw new ScanError('invalid-input', `${path} is not a public security file.`);
+  return parsed.entries as PublicSecurityEntry[];
 }
 
 /** Reports that this run read from the output folder rather than scanned. Their analysis time is not new. */
@@ -300,7 +389,7 @@ async function scanSkill(
   repository: string,
   ref: string,
   skill: string,
-  providers: { provider: SecurityProvider; identity: (closure: Closure) => Identity }[],
+  providers: ProviderRun[],
   stored: Map<string, SecurityReport>,
   output: string,
   signal: AbortSignal,
@@ -315,7 +404,8 @@ async function scanSkill(
   if (closure.subject.closureDigest === null) return { ...result, refused: true };
   const configuration = new Map<string, Identity>();
   current.set(`${closure.subject.skillDigest}|${closure.subject.closureDigest}`, configuration);
-  for (const { provider, identity: identityOf } of providers) {
+  for (const { provider, identity: identityOf, wanted } of providers) {
+    if (wanted !== undefined && !wanted(closure)) continue;
     const identity = identityOf(closure);
     configuration.set(identity.provider, identity);
     const name = `${reportStem(identity.provider, closure.subject.closureDigest)}.json`;
@@ -346,10 +436,11 @@ export async function scanCatalogSecurity(options: Options): Promise<{
   unfinished: Unfinished[];
   notScanned: Unfinished[];
   currentByPair: Map<string, Map<string, Identity>>;
+  skillspectorVersion: string | null;
 }> {
   await mkdir(options.output, { recursive: true });
   const stored = await existing(options.output, await recordedFiles(options.output));
-  const providers: { provider: SecurityProvider; identity: (closure: Closure) => Identity }[] = [
+  const providers: ProviderRun[] = [
     {
       provider: nativeProvider,
       identity: (closure) => ({
@@ -364,6 +455,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{
       }),
     },
   ];
+  let skillspectorVersionFound: string | null = null;
   if (options.skillspector) {
     const command = await findSkillSpector();
     if (command === null)
@@ -373,6 +465,9 @@ export async function scanCatalogSecurity(options: Options): Promise<{
     const version = await skillSpectorVersion([command]);
     if (version === null) throw new Error(`${command} did not report a version.`);
     const advisories = options.advisories === undefined ? null : await advisoryDigest(options.advisories);
+    skillspectorVersionFound = version;
+    // A skill with a published SkillSpector result for this version is not run again when a baseline was given.
+    const published = publishedSkillSpectorKeys(options.published ?? []);
     // The settings depend on the files a scan targets, so they are worked out per skill.
     providers.push({
       provider: skillSpectorProvider({
@@ -380,6 +475,18 @@ export async function scanCatalogSecurity(options: Options): Promise<{
         advisories: options.advisories,
         cache: defaultAnalysisCache(),
       }),
+      wanted:
+        options.published === undefined
+          ? undefined
+          : (closure) =>
+              !published.has(
+                publishedKey(
+                  closure.subject.skillDigest ?? '',
+                  closure.subject.closureDigest ?? '',
+                  'skillspector',
+                  version,
+                ),
+              ),
       identity: (closure) => ({
         provider: 'skillspector',
         providerVersion: version,
@@ -508,7 +615,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{
   } finally {
     await Promise.all(gitProviders.map((provider) => provider.close()));
   }
-  return { counts, reports, unfinished, notScanned, currentByPair };
+  return { counts, reports, unfinished, notScanned, currentByPair, skillspectorVersion: skillspectorVersionFound };
 }
 
 type Listing = { id: string; digest: string | null; closureDigest: string | null };
@@ -619,6 +726,7 @@ async function main(): Promise<number> {
       skillspector: { type: 'boolean' },
       advisories: { type: 'string' },
       public: { type: 'string' },
+      'skillspector-missing': { type: 'string' },
       snapshot: { type: 'string' },
       'skill-timeout': { type: 'string' },
       catalog: { type: 'string' },
@@ -643,9 +751,14 @@ async function main(): Promise<number> {
       catalogPath === undefined
         ? undefined
         : listedSkills((JSON.parse(await readFile(catalogPath, 'utf8')) as { skills?: unknown }).skills);
-    const { counts, reports, unfinished, notScanned, currentByPair } = await scanCatalogSecurity({
+    const published =
+      values['skillspector-missing'] === undefined
+        ? undefined
+        : await readPublishedFile(values['skillspector-missing']);
+    const { counts, reports, unfinished, notScanned, currentByPair, skillspectorVersion } = await scanCatalogSecurity({
       now,
       listed,
+      published,
       list,
       cache: resolve(values.cache ?? join(work, 'git')),
       output,
@@ -704,10 +817,40 @@ async function main(): Promise<number> {
             ),
           ),
       );
-      const file = {
-        ...built,
-        entries: keepPublished(built.entries, await readPublishedEntries(values.public), reusedKeys),
-      };
+      const baseline = published ?? (await readPublishedEntries(values.public));
+      const kept = keepPublished(built.entries, baseline, reusedKeys);
+      const carry =
+        published === undefined
+          ? { entries: kept, carried: [] as string[] }
+          : carryOver(kept, published, skillspectorVersion);
+      const file = { ...built, entries: carry.entries };
+      if (published !== undefined) {
+        const changes = changesAgainst(file.entries, published);
+        const summary = {
+          schemaVersion: 'dbg.catalog-security-changes/v1',
+          baseline: { entries: published.length },
+          entriesWithSkillSpectorFromThisRun: file.entries.filter(
+            (entry) =>
+              entry.security.some((item) => item.provider === 'skillspector') &&
+              !carry.carried.includes(
+                publishedKey(entry.digest, entry.closureDigest, 'skillspector', skillspectorVersion),
+              ),
+          ).length,
+          carriedFromBaseline: carry.carried.length,
+          changes: {
+            added: changes.filter((c) => c.change === 'added').length,
+            changed: changes.filter((c) => c.change === 'changed').length,
+            dropped: changes.filter((c) => c.change === 'dropped').length,
+          },
+          list: changes,
+        };
+        await writeFile(
+          resolve(values.public).replace(/\.json$/, '.changes.json'),
+          `${JSON.stringify(summary, null, 2)}\n`,
+          'utf8',
+        );
+        console.log(JSON.stringify({ ...summary, list: undefined }));
+      }
       const coverage = coverageOf(
         snapshot?.skills ?? [],
         file.entries,

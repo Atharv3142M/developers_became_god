@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { identityOf, publicSecurityFile, type PublicSecurityEntry } from '../src/catalog/security.ts';
 import type { CatalogSecurity } from '../src/catalog/types.ts';
-import { keepPublished, publishedKey } from '../scripts/scan-security-catalog.ts';
+import {
+  carryOver,
+  changesAgainst,
+  keepPublished,
+  publishedKey,
+  publishedSkillSpectorKeys,
+} from '../scripts/scan-security-catalog.ts';
 import { NATIVE_PROVIDER } from '../src/security/native.ts';
 import { POLICY_VERSION } from '../src/security/policy.ts';
 import type { SecurityReport } from '../src/security/types.ts';
@@ -119,5 +125,81 @@ describe('keepPublished', () => {
     const fresh = [entry(CLOSURE_ONE, [item({ analyzedAt: '2027-01-09T00:00:00.000Z' })])];
     const kept = keepPublished(fresh, published, new Set());
     assert.equal(kept[0]?.security[0]?.analyzedAt, '2027-01-09T00:00:00.000Z');
+  });
+});
+
+const spector = (overrides: Partial<CatalogSecurity> = {}) =>
+  item({ provider: 'skillspector', providerVersion: '2.14.0', ...overrides });
+
+describe('SkillSpector results from the published file', () => {
+  it('lists the published results by digests, closure, provider and version', () => {
+    const keys = publishedSkillSpectorKeys([entry(CLOSURE_ONE, [item({}), spector()])]);
+    assert.deepEqual([...keys], [publishedKey(SKILL, CLOSURE_ONE, 'skillspector', '2.14.0')]);
+  });
+});
+
+describe('carryOver', () => {
+  it('adds the published SkillSpector result to an entry this run did not scan', () => {
+    const published = [entry(CLOSURE_ONE, [item({}), spector({ analyzedAt: '2026-12-01T00:00:00.000Z' })])];
+    const fresh = [entry(CLOSURE_ONE, [item({ analyzedAt: '2027-01-09T00:00:00.000Z' })])];
+    const result = carryOver(fresh, published, '2.14.0');
+    assert.equal(result.carried.length, 1);
+    const carried = result.entries[0]?.security.find((i) => i.provider === 'skillspector');
+    assert.equal(carried?.analyzedAt, '2026-12-01T00:00:00.000Z');
+    assert.equal(result.entries[0]?.security.filter((i) => i.provider === 'dbg-static').length, 1);
+  });
+
+  it('does not carry a result for another SkillSpector version', () => {
+    const published = [entry(CLOSURE_ONE, [spector({ providerVersion: '2.13.0' })])];
+    const result = carryOver([entry(CLOSURE_ONE, [item({})])], published, '2.14.0');
+    assert.equal(result.carried.length, 0);
+    assert.equal(result.entries[0]?.security.length, 1);
+  });
+
+  it('keeps an entry that this run scanned with SkillSpector, and does not duplicate it', () => {
+    const published = [entry(CLOSURE_ONE, [spector({ analyzedAt: '2026-12-01T00:00:00.000Z' })])];
+    const fresh = [entry(CLOSURE_ONE, [item({}), spector({ analyzedAt: '2027-01-09T00:00:00.000Z' })])];
+    const result = carryOver(fresh, published, '2.14.0');
+    assert.equal(result.carried.length, 0);
+    assert.equal(result.entries[0]?.security.filter((i) => i.provider === 'skillspector').length, 1);
+    assert.equal(
+      result.entries[0]?.security.find((i) => i.provider === 'skillspector')?.analyzedAt,
+      '2027-01-09T00:00:00.000Z',
+    );
+  });
+});
+
+describe('changesAgainst', () => {
+  it('reports added, changed and dropped items by full key, and not analysis times', () => {
+    const before = [
+      entry(CLOSURE_ONE, [
+        item({ counts: { critical: 0, high: 0, medium: 0, low: 1, info: 0 } as CatalogSecurity['counts'] }),
+        spector(),
+      ]),
+    ];
+    const after = [
+      entry(CLOSURE_ONE, [
+        item({
+          counts: { critical: 0, high: 0, medium: 0, low: 2, info: 0 } as CatalogSecurity['counts'],
+          analyzedAt: '2027-01-09T00:00:00.000Z',
+        }),
+      ]),
+      entry(CLOSURE_TWO, [item({})]),
+    ];
+    const changes = changesAgainst(after, before);
+    assert.deepEqual(
+      changes.map((c) => [c.change, c.key]),
+      [
+        ['added', publishedKey(SKILL, CLOSURE_TWO, 'dbg-static', '1.0.0')],
+        ['changed', publishedKey(SKILL, CLOSURE_ONE, 'dbg-static', '1.0.0')],
+        ['dropped', publishedKey(SKILL, CLOSURE_ONE, 'skillspector', '2.14.0')],
+      ].sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)),
+    );
+  });
+
+  it('reports nothing for an unchanged entry with a new analysis time', () => {
+    const before = [entry(CLOSURE_ONE, [item({})])];
+    const after = [entry(CLOSURE_ONE, [item({ analyzedAt: '2027-01-09T00:00:00.000Z' })])];
+    assert.deepEqual(changesAgainst(after, before), []);
   });
 });
