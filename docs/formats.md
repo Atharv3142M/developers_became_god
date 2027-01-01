@@ -51,6 +51,7 @@ Every `dbg.*` format the code writes is listed here, so that a change to the lis
 | `dbg.security-exceptions/v1` | The security policy file (`src/security/policy.ts`) | `dbg-skills security`, which applies it | Can still change |
 | `dbg.security-unfinished/v1` | The catalog security scan (`scripts/scan-security-catalog.ts`) | The same scan, to resume | Internal |
 | `dbg.security-manifest/v1` | The catalog security scan (`src/security/manifest.ts`) | The same scan, to reuse its saved work and check that nothing was changed by hand | Internal |
+| `dbg.catalog-security-changes/v1` | The catalog security scan, with `--skillspector-missing` (`scripts/scan-security-catalog.ts`) | The reviewer of the data change, beside the public file (`security.changes.json`) | Internal |
 | `dbg.trust/v1` | The trust store (`src/trust/store.ts`) | `dbg-skills trust` | Internal. The file belongs to one machine. |
 
 ## What a change means
