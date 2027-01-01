@@ -2,7 +2,7 @@
 // that doesn't hold together is refused as a whole, so that a site never shows
 // half of one.
 
-import { PUBLIC_SECURITY_SCHEMA_V2, validatePublicFileV2 } from '../src/catalog/security-v2.ts';
+import { PUBLIC_SECURITY_SCHEMA_V2, snapshotDigestOf, validatePublicFileV2 } from '../src/catalog/security-v2.ts';
 import {
   CATALOG_SCHEMA_VERSION,
   type Catalog,
@@ -96,7 +96,14 @@ export interface SecurityFile {
 }
 
 /** Reads catalog/security.json. Accepts the current file and one with the newer optional fields. */
-export function readSecurityFile(text: string): SecurityFile {
+/**
+ * Reads catalog/security.json. A v2 file must be checked against the catalog's listings: its
+ * snapshot digest and its run count must match them, or it is refused. Pass the catalog's skills.
+ */
+export function readSecurityFile(
+  text: string,
+  listings: Array<{ digest: string | null; closureDigest: string | null }> | null = null,
+): SecurityFile {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -104,7 +111,7 @@ export function readSecurityFile(text: string): SecurityFile {
     fail('the security file is not valid JSON.');
   }
   const root = object(value, 'the security file');
-  if (root.schemaVersion === PUBLIC_SECURITY_SCHEMA_V2) return readSecurityFileV2(value);
+  if (root.schemaVersion === PUBLIC_SECURITY_SCHEMA_V2) return readSecurityFileV2(value, listings);
   if (root.schemaVersion !== 'dbg.catalog-security/v1') fail('the security file has another schemaVersion.');
   if (root.entries !== undefined && !Array.isArray(root.entries)) fail('the security file entries are not a list.');
   const coverage = root.coverage === undefined || root.coverage === null ? null : object(root.coverage, 'coverage');
@@ -130,8 +137,22 @@ export function readSecurityFile(text: string): SecurityFile {
 }
 
 /** A v2 file, checked in full by its own validator. Anything it does not give is null, never zero. */
-function readSecurityFileV2(value: unknown): SecurityFile {
+function readSecurityFileV2(
+  value: unknown,
+  listings: Array<{ digest: string | null; closureDigest: string | null }> | null,
+): SecurityFile {
   const file = validatePublicFileV2(value);
+  if (listings === null)
+    fail('a v2 security file can only be read together with the catalog listings, to check its snapshot.');
+  const pairs = listings
+    .filter(
+      (listing): listing is { digest: string; closureDigest: string | null } => typeof listing.digest === 'string',
+    )
+    .map((listing) => ({ digest: listing.digest, closureDigest: listing.closureDigest }));
+  if (file.snapshot.digest !== snapshotDigestOf(pairs))
+    fail('the security file was made for another catalog snapshot.');
+  if (file.run.listings !== listings.length)
+    fail(`the security file's run has ${file.run.listings} listings, but the catalog has ${listings.length}.`);
   const providers = new Map(file.coverage.providers ? Object.entries(file.coverage.providers) : []);
   const complete = (name: string): number | null => providers.get(name)?.complete ?? null;
   return {

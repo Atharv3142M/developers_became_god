@@ -38,7 +38,9 @@
           "providerVersion": "1.0.0-rc.1",
           "state": "complete",
           "decision": "needs-review",
-          "reasons": ["The text names local files that are not in the skill."],
+          "reasons": [
+            "The text names local files that are not in the skill."
+          ],
           "counts": {
             "critical": 0,
             "high": 0,

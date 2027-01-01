@@ -359,6 +359,19 @@ function parse(text: string, what: string): any {
   }
 }
 
+/** The copy of the v2 checks that this branch holds. It must match main's file at the same commit. */
+const V2_COPY = 'src/catalog/security-v2.ts';
+
+/** Compares line endings as LF, so a checkout on Windows does not count as a change. */
+export function sameText(a: string, b: string): boolean {
+  return a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n');
+}
+
+/** main's copy of the v2 checks at an exact commit. */
+export function v2CopyAt(commit: string): string {
+  return execFileSync('git', ['show', `${commit}:${V2_COPY}`], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+}
+
 /** Reads catalog/security.json from an exact commit on main. */
 export function securityFileAt(commit: string): string {
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error('--from must be a full 40-character commit SHA.');
@@ -375,6 +388,9 @@ async function main(): Promise<void> {
     options: { from: { type: 'string' }, catalog: { type: 'string', default: 'site/catalog.json' } },
   });
   if (!values.from) throw new Error('Pass --from <commit on main>.');
+  const local = await readFile(fileURLToPath(new URL(`../${V2_COPY}`, import.meta.url)), 'utf8');
+  if (!sameText(local, v2CopyAt(values.from)))
+    throw new Error(`${V2_COPY} differs from main at this commit. Copy main's file again, never edit it here.`);
   const catalogText = await readFile(values.catalog, 'utf8');
   const result = applySecurityFile(catalogText, securityFileAt(values.from));
   await writeFile(values.catalog, result.catalogText);

@@ -43,11 +43,14 @@ export type Files = Map<string, Uint8Array>;
 export async function buildSite(options: BuildOptions): Promise<{ files: Files; pages: Page[] }> {
   const base = options.base ?? '/';
   const origin = options.origin ?? null;
-  if (!/^\/(?:[A-Za-z0-9._~-]+\/)*$/.test(base) || base.split('/').some((part) => /^\.+$/.test(part))) throw new Error('The base has to start and end with a slash, such as /skills/.');
-  if (origin !== null && (!URL.canParse(origin) || new URL(origin).origin !== origin || !/^https?:/.test(origin))) throw new Error('The origin has to be a scheme and a host, such as https://example.org.');
+  if (!/^\/(?:[A-Za-z0-9._~-]+\/)*$/.test(base) || base.split('/').some((part) => /^\.+$/.test(part)))
+    throw new Error('The base has to start and end with a slash, such as /skills/.');
+  if (origin !== null && (!URL.canParse(origin) || new URL(origin).origin !== origin || !/^https?:/.test(origin)))
+    throw new Error('The origin has to be a scheme and a host, such as https://example.org.');
   if (options.indexable && origin === null) throw new Error('A site for search engines needs its origin.');
   const catalog = readCatalog(options.catalog);
-  if (options.indexable && catalog.data === 'synthetic') throw new Error('A site with made-up data must stay out of search engines.');
+  if (options.indexable && catalog.data === 'synthetic')
+    throw new Error('A site with made-up data must stay out of search engines.');
 
   const files: Files = new Map();
   const put = (path: string, content: string | Uint8Array) => {
@@ -57,13 +60,20 @@ export async function buildSite(options: BuildOptions): Promise<{ files: Files; 
 
   const parts: Array<[string, Uint8Array]> = [];
   for (const folder of ['client', 'assets']) {
-    for (const entry of (await readdir(join(HERE, folder), { recursive: true, withFileTypes: true })).filter((item) => item.isFile())) {
+    for (const entry of (await readdir(join(HERE, folder), { recursive: true, withFileTypes: true })).filter((item) =>
+      item.isFile(),
+    )) {
       const path = join(entry.parentPath, entry.name);
       const name = path.slice(join(HERE, folder).length + 1).replaceAll('\\', '/');
       if (name.endsWith('.d.ts')) continue;
       const bytes = await readFile(path);
       // A checkout on Windows may have other line ends.
-      parts.push([name, /\.(js|css|svg|txt)$/.test(name) ? new TextEncoder().encode(bytes.toString('utf8').replaceAll('\r\n', '\n')) : new Uint8Array(bytes)]);
+      parts.push([
+        name,
+        /\.(js|css|svg|txt)$/.test(name)
+          ? new TextEncoder().encode(bytes.toString('utf8').replaceAll('\r\n', '\n'))
+          : new Uint8Array(bytes),
+      ]);
     }
   }
   parts.sort(([a], [b]) => (a < b ? -1 : 1));
@@ -79,25 +89,73 @@ export async function buildSite(options: BuildOptions): Promise<{ files: Files; 
     data.push([chunks.at(-1) as string, JSON.stringify(model.index.slice(at, at + CHUNK))]);
   }
   data.push(['index.json', JSON.stringify({ ...model.meta, chunks })]);
-  for (const skill of catalog.skills) data.push([`skills/${skill.slug}.json`, JSON.stringify({ ...skill, sourceAlias: model.sources.get(skill.source)?.alias, scan: scanKey(skill, catalog) })]);
+  for (const skill of catalog.skills)
+    data.push([
+      `skills/${skill.slug}.json`,
+      JSON.stringify({ ...skill, sourceAlias: model.sources.get(skill.source)?.alias, scan: scanKey(skill, catalog) }),
+    ]);
   // The search index for the docs. It is part of the data, so it changes the folder name when a page changes.
-  const evidence = options.security ? readSecurityFile(options.security) : null;
-  const probe: Site = { model, distinct, base, origin, indexable: options.indexable ?? false, legal: options.legalPages ?? false, evidence, snapshot: '', assets, data: '' };
+  const evidence = options.security ? readSecurityFile(options.security, catalog.skills) : null;
+  const probe: Site = {
+    model,
+    distinct,
+    base,
+    origin,
+    indexable: options.indexable ?? false,
+    legal: options.legalPages ?? false,
+    evidence,
+    snapshot: '',
+    assets,
+    data: '',
+  };
   data.push(['docs.json', JSON.stringify(docsIndex(textPages(probe, options.notices.replaceAll('\r\n', '\n'))))]);
   const folder = `data-${fingerprint(data.flat())}`;
   for (const [name, text] of data) put(`${folder}/${name}`, text);
 
-  const site: Site = { model, distinct, base, origin, indexable: options.indexable ?? false, legal: options.legalPages ?? false, evidence, snapshot: createHash('sha256').update(options.catalog).digest('hex'), assets, data: folder };
+  const site: Site = {
+    model,
+    distinct,
+    base,
+    origin,
+    indexable: options.indexable ?? false,
+    legal: options.legalPages ?? false,
+    evidence,
+    snapshot: createHash('sha256').update(options.catalog).digest('hex'),
+    assets,
+    data: folder,
+  };
   const pages = [
-    home(site), explore(site), ...skillPages(site), packs(site), ...packPages(site), sources(site), ...sourcePages(site), topics(site), ...topicPages(site),
-    changes(site), compare(site), security(site), ...securityLists(site), ...textPages(site, options.notices.replaceAll('\r\n', '\n')),
+    home(site),
+    explore(site),
+    ...skillPages(site),
+    packs(site),
+    ...packPages(site),
+    sources(site),
+    ...sourcePages(site),
+    topics(site),
+    ...topicPages(site),
+    changes(site),
+    compare(site),
+    security(site),
+    ...securityLists(site),
+    ...textPages(site, options.notices.replaceAll('\r\n', '\n')),
   ];
-  for (const page of pages) put(page.path === '' || page.path.endsWith('/') ? `${page.path}index.html` : page.path, renderPage(site, page));
+  for (const page of pages)
+    put(page.path === '' || page.path.endsWith('/') ? `${page.path}index.html` : page.path, renderPage(site, page));
 
   put('catalog.json', options.catalog);
   // Pages that must stay out of search engines say so themselves. Blocking them here would hide that.
   put('robots.txt', `User-agent: *\nAllow: /\n${site.indexable ? `Sitemap: ${origin}${base}sitemap.xml\n` : ''}`);
-  if (site.indexable) put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.filter((page) => !page.hidden).map((page) => `<url><loc>${origin}${base}${page.path.split('/').map(encodeURIComponent).join('/')}</loc></url>`).join('\n')}\n</urlset>\n`);
+  if (site.indexable)
+    put(
+      'sitemap.xml',
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages
+        .filter((page) => !page.hidden)
+        .map(
+          (page) => `<url><loc>${origin}${base}${page.path.split('/').map(encodeURIComponent).join('/')}</loc></url>`,
+        )
+        .join('\n')}\n</urlset>\n`,
+    );
   return { files, pages };
 }
 
@@ -109,6 +167,12 @@ function fingerprint(parts: Array<string | Uint8Array>): string {
 
 /** Download sizes that matter for a first visit, compressed. */
 export function weigh(files: Files): { scripts: number; css: number; fonts: number; index: number } {
-  const sum = (test: RegExp) => [...files].filter(([path]) => test.test(path)).reduce((total, [, bytes]) => total + gzipSync(bytes).length, 0);
-  return { scripts: sum(/^assets-[^/]+\/(?!compare).*\.js$/), css: sum(/\.css$/), fonts: sum(/\.woff2$/), index: sum(/^data-[^/]+\/(index|rows-\d+)\.json$/) };
+  const sum = (test: RegExp) =>
+    [...files].filter(([path]) => test.test(path)).reduce((total, [, bytes]) => total + gzipSync(bytes).length, 0);
+  return {
+    scripts: sum(/^assets-[^/]+\/(?!compare).*\.js$/),
+    css: sum(/\.css$/),
+    fonts: sum(/\.woff2$/),
+    index: sum(/^data-[^/]+\/(index|rows-\d+)\.json$/),
+  };
 }
