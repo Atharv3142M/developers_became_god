@@ -94,7 +94,8 @@ export async function buildSite(options: BuildOptions): Promise<{ files: Files; 
   ];
   for (const page of pages) put(page.path === '' || page.path.endsWith('/') ? `${page.path}index.html` : page.path, renderPage(site, page));
 
-  put('catalog.json', options.catalog);
+  // The catalog copy is written from the model, which has no finding messages.
+  put('catalog.json', `${JSON.stringify(catalog, null, 2)}\n`);
   // Pages that must stay out of search engines say so themselves. Blocking them here would hide that.
   put('robots.txt', `User-agent: *\nAllow: /\n${site.indexable ? `Sitemap: ${origin}${base}sitemap.xml\n` : ''}`);
   if (site.indexable) put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.filter((page) => !page.hidden).map((page) => `<url><loc>${origin}${base}${page.path.split('/').map(encodeURIComponent).join('/')}</loc></url>`).join('\n')}\n</urlset>\n`);

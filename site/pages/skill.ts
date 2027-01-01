@@ -4,7 +4,7 @@
 
 import type { CatalogSecurity, CatalogSkill, CatalogVersion } from '../../src/catalog/types.ts';
 import { html, sitePath, type Markup } from '../client/html.js';
-import { count, COVERAGE, DECISION, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVIDER_STATE, PROVIDERS, REVIEW, SCAN, SEVERITIES, VERSION } from '../client/words.js';
+import { blockerText, count, COVERAGE, DECISION, HOST_EVIDENCE, HOSTS, LICENSE, NEEDS, PROVIDER_STATE, PROVIDERS, REVIEW, SCAN, SEVERITIES, VERSION } from '../client/words.js';
 import { inspectFor, isExpired, isHeld, planCommand, scanKey, skillArgument } from '../model.ts';
 import { command, commitLink, crumbs, day, facts, issueLink, list, outside, refName, size, skillLink, sourceLink, sourceOf, stack, table, word, type Page, type Site } from '../ui.ts';
 import { HOST_IDS, HOSTS as ADAPTERS } from '../../src/project/hosts.ts';
@@ -298,7 +298,7 @@ function groupedLines(lines: string[]): Markup {
 /** Blockers with the same code are counted on one line, and their messages open on demand. */
 function blockerList(blockers: Array<{ code: string; message: string }>): Markup {
   const groups = new Map<string, string[]>();
-  for (const blocker of blockers) groups.set(blocker.code, [...(groups.get(blocker.code) ?? []), blocker.message]);
+  for (const blocker of blockers) groups.set(blocker.code, [...(groups.get(blocker.code) ?? []), blockerText(blocker.code)]);
   return html`<ul class="plain">${[...groups].map(([code, messages]) => messages.length === 1
     ? html`<li>${messages[0]}</li>`
     : html`<li><details><summary>${count(messages.length, 'blocker')} of one kind (${code})</summary><ul class="plain">${messages.map((message) => html`<li>${message}</li>`)}</ul></details></li>`)}</ul>`;
@@ -325,7 +325,7 @@ ${facts([
     ['Known vulnerabilities', { checked: 'Checked', 'not-checked': 'Not checked', partial: 'Checked in part' }[report.advisories]],
     ['Scanned', html`${day(report.analyzedAt)}${report.expiresAt ? html`, ${expired ? 'expired' : 'expires'} ${day(report.expiresAt)}` : ''}`],
   ])}
-${report.findings.length > 0 ? table(['Severity', 'What was seen', 'Where'], report.findings.map((finding) => [html`<span class="sev-${finding.severity}">${finding.severity}</span>`, html`${finding.message} <code>${finding.rule}</code>`, finding.path ? html`<code>${finding.path}</code>${finding.line ? `, line ${finding.line}` : ''}` : 'No file named']), 'Findings') : ''}
+${report.findings.length > 0 ? table(['Severity', 'What was seen', 'Where'], report.findings.map((finding) => [html`<span class="sev-${finding.severity}">${finding.severity}</span>`, html`<code>${finding.rule}</code>${finding.category ? html` ${finding.category}` : ''}`, finding.path ? html`<code>${finding.path}</code>${finding.line ? `, line ${finding.line}` : ''}` : 'No file named']), 'Findings') : ''}
 </article>`;
 }
 
