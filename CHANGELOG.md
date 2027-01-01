@@ -2,6 +2,10 @@
 
 1.0.0-rc.1 is a preview on GitHub. It is not on npm or in a plugin directory.
 
+## Unreleased (after 1.0.0)
+
+- The busy-lock message no longer suggests deleting the lock. It says to wait and points to "Stale lock recovery" in `docs/project.md`. Version 1.0.0 printed "If none is running, delete ...". See the known limit in `docs/project.md`.
+
 ## 1.0.0 (not released yet)
 
 - Locks: a dead owner's lock is recovered, and a live owner keeps its lock against other processes. Checked in CI on Linux, Windows and macOS, and on a Windows PC. The limits are in the release notes.

@@ -177,9 +177,11 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` so that Node.js uses `HTTPS_PROXY` (N
 
 A project's lock is `.dbg-skills/apply.lock`. Most stale locks clear by themselves. If the owner has died, the next `dbg-skills recover` removes the lock and reports "No change was interrupted".
 
-**Do not delete the lock because of the message alone.** The message "Another process is using this project. If none is running, delete ..." can appear while the owner is still running. Follow the steps below first.
+**Do not delete the lock because of the message alone.** The message "Another process is using this project" can appear while the owner is still running. Version 1.0.0 printed "If none is running, delete ..." after it. Later versions say to wait and point here. Follow the steps below first.
 
 Use these steps only when a DBG command says "Another process is using this project", and the checks below show that the lock is stale.
+
+**A `.takeover` file.** If the busy message names a file ending in `.takeover`, a process stopped part-way while it replaced a stale lock. That file holds the pid and token of the process that made it. Run the steps above on that file in place of the lock: read its `pid` and `token`, run the process checks, and delete only that file when every check is clear. Then run `dbg-skills recover`.
 
 **Inaccessible command lines.** Windows may not show the command line of some processes. Such a process appears with an empty command line, and that is a stop. Processes started by the npm shortcut are not fully covered by these checks, so do not treat their absence as proof. The same applies to any process you cannot identify.
 
@@ -210,7 +212,7 @@ On Linux and macOS, the lock names a socket, `dbg-lock-<token>.sock`, in the sys
 - Not tested: the process started by the npm shortcut, and a process whose command line Windows cannot show. Treat both as stop conditions, as above.
 - macOS: none of these steps was run.
 
-**Known limit.** The busy message suggests deleting the lock even when its owner is alive. That message is in the packaged code. Changing it is planned for after 1.0.0. Until then, follow these steps before deleting anything.
+**Busy message, fixed after 1.0.0.** Version 1.0.0 suggested deleting the lock even when its owner was alive. The message now tells the reader to wait and points to these steps. Delete nothing until these steps show the lock is stale. Installations that still run 1.0.0 have the old message until they upgrade.
 
 ## What it does not prove
 
