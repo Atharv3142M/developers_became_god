@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { type Identity, sameIdentity } from '../src/catalog/security.ts';
 import { describe, it } from 'node:test';
 import {
   chooseReport,
@@ -191,5 +192,23 @@ describe('the current identities file', () => {
         ]),
       /expected format/,
     );
+  });
+});
+
+describe('identity comparison', () => {
+  it('ignores the order of the keys, which the scan and the reports do not share', () => {
+    const made = identityOf(report('made', 'complete', '2027-01-02T00:00:00.000Z'));
+    const reordered = {
+      advisories: made.advisories,
+      policy: made.policy,
+      config: made.config,
+      rules: made.rules,
+      providerVersion: made.providerVersion,
+      provider: made.provider,
+      closureDigest: made.closureDigest,
+      skillDigest: made.skillDigest,
+    } as Identity;
+    assert.equal(sameIdentity(made, reordered), true);
+    assert.equal(sameIdentity(made, { ...reordered, config: 'sha256:other' }), false);
   });
 });

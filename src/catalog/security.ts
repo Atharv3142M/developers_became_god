@@ -93,7 +93,20 @@ export function identityOf(report: SecurityReport): Identity {
   };
 }
 
-export const sameIdentity = (a: Identity, b: Identity) => JSON.stringify(a) === JSON.stringify(b);
+const IDENTITY_FIELDS = [
+  'skillDigest',
+  'closureDigest',
+  'provider',
+  'providerVersion',
+  'rules',
+  'config',
+  'policy',
+  'advisories',
+] as const;
+
+/** Compares the fields in a fixed order, so the order of keys in an object never matters. */
+export const sameIdentity = (a: Identity, b: Identity) =>
+  IDENTITY_FIELDS.every((field) => (a[field] ?? null) === (b[field] ?? null));
 const finishedOrder = (a: SecurityReport, b: SecurityReport) =>
   Date.parse(a.time.finishedAt) - Date.parse(b.time.finishedAt) || compareStrings(a.id, b.id);
 const isExpired = (report: SecurityReport, now: number) =>
