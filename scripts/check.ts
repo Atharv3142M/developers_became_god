@@ -134,10 +134,13 @@ function lintChanged(changed: string[] | null): void {
     record('lint and format (changed files)', true, 0, 'no files');
     return;
   }
+  // Biome excludes some paths in biome.json (catalog/ is generated data). A change
+  // made only of such files then matches nothing, which Biome reports as an error unless told otherwise.
   node('lint and format (changed files)', [
     'node_modules/@biomejs/biome/bin/biome',
     'check',
     '--reporter=summary',
+    '--no-errors-on-unmatched',
     ...files,
   ]);
 }

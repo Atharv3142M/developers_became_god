@@ -16,8 +16,10 @@ import { exportCatalog, type ExportOptions } from '../src/catalog/export.ts';
 import {
   attachSecurity,
   currentForRecords,
+  identityOf,
   parseCurrentRecords,
   parseSecurityReport,
+  sameIdentity,
 } from '../src/catalog/security.ts';
 import type { Catalog } from '../src/catalog/types.ts';
 import { writeCatalog } from '../src/catalog/validate.ts';
@@ -86,6 +88,7 @@ async function main(): Promise<void> {
       identities: { type: 'string' },
       'security-public': { type: 'string' },
       'as-of': { type: 'string' },
+      'allow-all-outdated': { type: 'boolean' },
     },
   });
   const asOf = values['as-of'] === undefined ? Date.now() : Date.parse(values['as-of']);
@@ -98,6 +101,22 @@ async function main(): Promise<void> {
     values.identities === undefined
       ? undefined
       : currentForRecords(parseCurrentRecords(JSON.parse(await readFile(resolve(values.identities), 'utf8'))));
+  // Reports that are all out of date would publish an empty security file without any error. Refuse that
+  // unless the owner passes --allow-all-outdated for a deliberate publish without security results.
+  if (security.length > 0 && values['allow-all-outdated'] !== true) {
+    const anyCurrent = security.some((report) => {
+      const current = currentFor?.({
+        digest: report.subject.skillDigest,
+        closureDigest: report.subject.closureDigest,
+      })?.get(report.provider.name);
+      return current !== undefined && sameIdentity(identityOf(report), current);
+    });
+    if (!anyCurrent)
+      throw new ScanError(
+        'invalid-input',
+        'Every security report is out of date for the current identities. Rescan, or pass --allow-all-outdated to publish without security results.',
+      );
+  }
   const options: ExportOptions = { asOf, security, currentFor };
   const built =
     values.data === undefined

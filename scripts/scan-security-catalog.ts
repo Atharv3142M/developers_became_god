@@ -90,6 +90,11 @@ function fileName(report: Pick<SecurityReport, 'provider' | 'subject'>): string 
   return `${report.provider.name}-${report.subject.closureDigest}.json`;
 }
 
+/** A partial or failed report is saved under its own name, so it never replaces a complete one. */
+function unfinishedFileName(report: Pick<SecurityReport, 'provider' | 'subject' | 'state'>): string {
+  return `${report.provider.name}-${report.subject.closureDigest}.${report.state}.json`;
+}
+
 async function existing(output: string): Promise<Map<string, SecurityReport>> {
   const found = new Map<string, SecurityReport>();
   for (const name of (await readdir(output).catch(() => [])).filter((item) => item.endsWith('.json'))) {
@@ -156,9 +161,10 @@ async function scanSkill(
       continue;
     }
     const report = await makeSecurityReport({ closure, provider, exceptions: [], signal });
-    // An abandoned scan writes nothing. A report becomes a file only when it is complete.
+    // An abandoned scan writes nothing. A complete report keeps the stable name that matches() reuses.
+    // A partial or failed report gets its own name, so it can never overwrite a complete one.
     if (signal.aborted) throw new Error('The scan was stopped after its time limit.');
-    if (report.state === 'complete') await writeFinal(output, fileName(report), report);
+    await writeFinal(output, report.state === 'complete' ? fileName(report) : unfinishedFileName(report), report);
     result.scanned += 1;
     result.reports.push(report);
   }
