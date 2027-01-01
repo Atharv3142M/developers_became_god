@@ -5,14 +5,18 @@
 import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { visible } from '../evidence/findings.ts';
 import { gitBlobSha, sha256Hex } from '../scanner/hash.ts';
 import { remembering } from '../scanner/license.ts';
 import { unsafeModeReason, unsafePathReason } from '../scanner/paths.ts';
 import { planSelection } from '../scanner/plan.ts';
 import { scanRepository } from '../scanner/scan.ts';
-import { DEFAULT_LIMITS, type ModuleRecord, type Recipe, type ScanLimits, type SourceProvider } from '../scanner/types.ts';
-import { MAX_MESSAGE } from './text.ts';
+import {
+  DEFAULT_LIMITS,
+  type ModuleRecord,
+  type Recipe,
+  type ScanLimits,
+  type SourceProvider,
+} from '../scanner/types.ts';
 import type { SecurityReason, SecurityReport } from './types.ts';
 
 export interface ClosureFile {
@@ -55,41 +59,61 @@ export async function selectClosure(options: ClosureOptions): Promise<Closure> {
   const provider = remembering(options.provider);
   const limits: ScanLimits = { ...DEFAULT_LIMITS, ...options.limits };
   const stage: StageLimits = { ...STAGE_LIMITS, ...options.stageLimits };
-  const scan = await scanRepository({ provider, repository: options.repository, ref: options.ref, recipe: options.recipe, limits: options.limits });
+  const scan = await scanRepository({
+    provider,
+    repository: options.repository,
+    ref: options.ref,
+    recipe: options.recipe,
+    limits: options.limits,
+  });
   const plan = planSelection(scan, [options.skill]);
   const byId = new Map(scan.modules.map((module) => [module.id, module]));
-  const ids = [...plan.modules].sort((a, b) => Number(b.reason === 'selected') - Number(a.reason === 'selected')).map((item) => item.id);
+  const ids = [...plan.modules]
+    .sort((a, b) => Number(b.reason === 'selected') - Number(a.reason === 'selected'))
+    .map((item) => item.id);
   const modules = ids.map((id) => byId.get(id) as ModuleRecord);
   const skill = modules[0];
   const closure: Closure = {
-    subject: { source: scan.source.id, alias: scan.source.alias, commit: scan.revision.commit, skill: skill.id, skillDigest: skill.digest, closureDigest: plan.closureDigest },
+    subject: {
+      source: scan.source.id,
+      alias: scan.source.alias,
+      commit: scan.revision.commit,
+      skill: skill.id,
+      skillDigest: skill.digest,
+      closureDigest: plan.closureDigest,
+    },
     skills: modules.map((module) => ({ id: module.id, path: module.path })),
     files: [],
     omitted: [],
-    refused: plan.blockers.map((item) => ({ code: item.code, message: bounded(item.message) })),
-    cautions: plan.unresolved.length > 0 ? ['Some references to other skills or files are unresolved. What they point to was not analyzed.'] : [],
+    refused: plan.blockers.map((item) => fixedReason(item.code)),
+    cautions:
+      plan.unresolved.length > 0
+        ? ['Some references to other skills or files are unresolved. What they point to was not analyzed.']
+        : [],
   };
-  const refuse = (code: string, message: string) => closure.refused.push({ code, message: bounded(message) });
+  // Only a fixed code and its fixed text are kept. Paths and quoted skill text never enter a reason.
+  const refuse = (code: string) => closure.refused.push(fixedReason(code));
 
   const paths = plan.files.map((file) => file.path);
-  if (paths.length > stage.maxFiles) refuse('too-many-files', `More than ${stage.maxFiles} files.`);
-  if (plan.files.reduce((sum, file) => sum + (file.size ?? 0), 0) > stage.maxBytes) refuse('too-large', `More than ${stage.maxBytes} bytes.`);
-  const collision = pathCollision(paths);
-  if (collision) refuse('path-collision', `${collision[0]} and ${collision[1]} are the same path on some systems.`);
+  if (paths.length > stage.maxFiles) refuse('too-many-files');
+  if (plan.files.reduce((sum, file) => sum + (file.size ?? 0), 0) > stage.maxBytes) refuse('too-large');
+  if (pathCollision(paths)) refuse('path-collision');
 
   const [owner, name] = scan.source.alias.split('/');
   const entries = new Map(provider.tree().entries.map((entry) => [entry.path, entry]));
   if (closure.refused.length === 0) {
     for (const file of plan.files) {
       const entry = entries.get(file.path);
-      const unsafe = unsafePathReason(file.path, limits.maxPathLength) ?? (entry && (unsafeModeReason(entry) ?? (/^100(?:644|755|664)$/.test(entry.mode) ? null : 'unusual file mode')));
+      const unsafe =
+        unsafePathReason(file.path, limits.maxPathLength) ??
+        (entry && (unsafeModeReason(entry) ?? (/^100(?:644|755|664)$/.test(entry.mode) ? null : 'unusual file mode')));
       if (unsafe) {
-        refuse('unsafe-path', `${file.path}: ${unsafe}.`);
+        refuse('unsafe-path');
       } else if (!entry || file.sha256 === null) {
         closure.omitted.push({ path: file.path, reason: 'not read' });
       } else {
         const bytes = await provider.readBlob({ owner, name }, scan.revision.commit, entry, limits.maxFileBytes);
-        if (gitBlobSha(bytes) !== file.blobSha || sha256Hex(bytes) !== file.sha256) refuse('integrity-mismatch', `${file.path}: the bytes changed after the scan.`);
+        if (gitBlobSha(bytes) !== file.blobSha || sha256Hex(bytes) !== file.sha256) refuse('integrity-mismatch');
         else closure.files.push({ path: file.path, sha256: file.sha256, bytes });
       }
     }
@@ -103,7 +127,42 @@ export async function selectClosure(options: ClosureOptions): Promise<Closure> {
 }
 
 /** Messages can hold an upstream name. */
-const bounded = (message: string) => visible(message).slice(0, MAX_MESSAGE);
+/**
+ * The only failure reasons a report may hold: a known code with its fixed text. Any other code from the
+ * scanner becomes `blocked`, so no path, link target or quoted skill text is ever saved or published.
+ */
+export const FIXED_REASONS: Readonly<Record<string, string>> = {
+  'dangling-reference': 'A reference in the skill points to a file that is not in the source.',
+  'reference-outside-repository': 'A reference in the skill points outside the repository.',
+  'dependency-cycle': 'The skill depends on itself through other skills.',
+  'fallback-depth': 'The skill refers to other skills more deeply than the scanner follows.',
+  'unsafe-reference': 'A reference in the skill has an unsafe form.',
+  'unsafe-entry': 'The source has an entry of an unsafe kind.',
+  'unsafe-path': 'A file path in the skill is unsafe.',
+  'path-collision': 'Two files in the skill share a path on some systems.',
+  'integrity-mismatch': 'A file changed after the scan read it.',
+  'too-many-files': 'The skill has more files than the scanner reads.',
+  'too-large': 'The skill is larger than the scanner reads.',
+  'tree-entry-limit': 'The source tree is larger than the scanner reads.',
+  'tree-truncated': 'The source tree could not be read in full.',
+  'unread-file': 'A file could not be read from the source.',
+  'unread-license-file': 'A license file could not be read from the source.',
+  'missing-required-sibling': 'A file the skill needs is missing.',
+  'not-found': 'The skill was not found at this commit.',
+  'forbidden-host': 'The source host is not allowed.',
+  'method-not-allowed': 'The source method is not allowed.',
+  internal: 'The scanner stopped on an internal error.',
+  conflict: 'Two parts of the skill disagree.',
+  'name-differs-from-folder': 'The skill name differs from its folder.',
+  'provider-error': 'The provider stopped on an unexpected error.',
+};
+
+export function fixedReason(code: string): SecurityReason {
+  const message = Object.hasOwn(FIXED_REASONS, code) ? FIXED_REASONS[code] : undefined;
+  return message === undefined
+    ? { code: 'blocked', message: 'The skill is blocked at this commit.' }
+    : { code, message };
+}
 
 /** Two paths, or a file and a folder, that some file system would merge. */
 export function pathCollision(paths: string[]): [string, string] | null {

@@ -16,7 +16,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { scanRepository } from '../src/scanner/scan.ts';
-import { selectClosure, type Closure } from '../src/security/closure.ts';
+import { fixedReason, selectClosure, type Closure } from '../src/security/closure.ts';
 import { defaultAnalysisCache } from '../src/security/cache.ts';
 import { NATIVE_PROVIDER, nativeProvider } from '../src/security/native.ts';
 import { POLICY_VERSION } from '../src/security/policy.ts';
@@ -36,7 +36,7 @@ import { compareStrings } from '../src/scanner/hash.ts';
 import { emptyManifest, sha256Of, writeManifest } from '../src/security/manifest.ts';
 import { RULES_VERSION } from '../src/evidence/findings.ts';
 import { parseCuratedSources, type CuratedSources } from './catalog-sources.ts';
-import { GitProvider } from './git-provider.ts';
+import { GitProvider, type GitProviderOptions } from './git-provider.ts';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -46,6 +46,8 @@ interface Options {
   list: CuratedSources;
   cache: string;
   output: string;
+  /** Where to fetch from. Only the tests change this; the scan reads GitHub. */
+  remote?: GitProviderOptions['remote'];
   skillspector: boolean;
   advisories?: string;
   /** The longest time one skill may take, in milliseconds, across all providers. */
@@ -88,9 +90,31 @@ export interface ScanCounts {
   refused: number;
 }
 
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
+
+/**
+ * The stem of a report file name: the provider and the closure digest. The colon of `sha256:` is written as a
+ * dash, because Windows does not allow a colon in a file name. Every file name the scan writes goes through here.
+ */
+function reportStem(provider: string, closureDigest: string | null): string {
+  if (closureDigest === null || !DIGEST.test(closureDigest))
+    throw new Error('A report needs a closure digest of sha256: followed by 64 lowercase hex characters.');
+  return `${provider}-${closureDigest.replace(':', '-')}`;
+}
+
+/** Reports saved before the dash rule used the colon. They are still found, so they are reused, not scanned again. */
+function legacyReportName(provider: string, closureDigest: string): string {
+  return `${provider}-${closureDigest}.json`;
+}
+
 /** A report file name is stable for one skill version and provider. */
 function fileName(report: Pick<SecurityReport, 'provider' | 'subject'>): string {
-  return `${report.provider.name}-${report.subject.closureDigest}.json`;
+  return `${reportStem(report.provider.name, report.subject.closureDigest)}.json`;
+}
+
+/** A partial or failed report is saved under its own name, so it never replaces a complete one. */
+function unfinishedFileName(report: Pick<SecurityReport, 'provider' | 'subject' | 'state'>): string {
+  return `${reportStem(report.provider.name, report.subject.closureDigest)}.${report.state}.json`;
 }
 
 async function existing(output: string): Promise<Map<string, SecurityReport>> {
@@ -155,17 +179,19 @@ async function scanSkill(
   for (const { provider, identity: identityOf } of providers) {
     const identity = identityOf(closure);
     configuration.set(identity.provider, identity);
-    const name = `${identity.provider}-${closure.subject.closureDigest}.json`;
-    const previous = stored.get(name);
+    const name = `${reportStem(identity.provider, closure.subject.closureDigest)}.json`;
+    const previous =
+      stored.get(name) ?? stored.get(legacyReportName(identity.provider, closure.subject.closureDigest ?? ''));
     if (previous && matches(previous, identity, now)) {
       result.reused += 1;
       result.reports.push(previous);
       continue;
     }
     const report = await makeSecurityReport({ closure, provider, exceptions: [], signal });
-    // An abandoned scan writes nothing. A report becomes a file only when it is complete.
+    // An abandoned scan writes nothing. A complete report keeps the stable name that matches() reuses.
+    // A partial or failed report gets its own name, so it can never overwrite a complete one.
     if (signal.aborted) throw new Error('The scan was stopped after its time limit.');
-    if (report.state === 'complete') await writeFinal(output, fileName(report), report);
+    await writeFinal(output, report.state === 'complete' ? fileName(report) : unfinishedFileName(report), report);
     result.scanned += 1;
     result.reports.push(report);
   }
@@ -249,6 +275,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{
             refs: { [pin.ref]: pin.commit },
           },
         ],
+        remote: options.remote,
       });
       const scan = await scanRepository({ provider: git, repository: source.repository, ref: pin.ref });
       if (scan.coverage.state !== 'complete') {
@@ -262,7 +289,7 @@ export async function scanCatalogSecurity(options: Options): Promise<{
         notScanned.push({
           skill: module.id,
           repository: source.repository,
-          reason: `blocked at the pinned commit: ${issue ? `${issue.code}: ${issue.message}` : 'no reason recorded'}`,
+          reason: `blocked at the pinned commit: ${issue ? fixedReason(issue.code).code : 'no reason recorded'}`,
         });
       }
       for (const skill of skills) {

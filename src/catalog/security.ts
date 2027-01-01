@@ -4,6 +4,7 @@
 import { RULES } from '../evidence/findings.ts';
 import { ScanError } from '../scanner/errors.ts';
 import { NATIVE_PROVIDER } from '../security/native.ts';
+import { PUBLIC_SECURITY_SCHEMA_V2, validatePublicFileV2 } from './security-v2.ts';
 import { compareStrings } from '../scanner/hash.ts';
 import { SECURITY_SCHEMA_VERSION, SEVERITIES, type SecurityReport, type Severity } from '../security/types.ts';
 import { clip } from './text.ts';
@@ -443,7 +444,11 @@ export function attachSecurity<
   },
 >(catalog: T, file: unknown): T {
   const value = file as { schemaVersion?: unknown; entries?: unknown };
-  if (value?.schemaVersion !== PUBLIC_SECURITY_SCHEMA || !Array.isArray(value.entries))
+  if (value?.schemaVersion === PUBLIC_SECURITY_SCHEMA_V2) validatePublicFileV2(value);
+  if (
+    (value?.schemaVersion !== PUBLIC_SECURITY_SCHEMA && value?.schemaVersion !== PUBLIC_SECURITY_SCHEMA_V2) ||
+    !Array.isArray(value.entries)
+  )
     throw new ScanError('invalid-input', `The security file is not a ${PUBLIC_SECURITY_SCHEMA} document.`);
   const byKey = new Map<string, CatalogSecurity[]>();
   for (const entry of value.entries as PublicSecurityEntry[]) {

@@ -28,8 +28,8 @@ const LEFT_OUT = new Set(['src/security/skillspector.ts']);
 /** The code digest, with the reason it was accepted, for the current version. */
 const RECORDED_CODE = {
   version: 1,
-  digest: 'sha256:be7c14f2ea70d76bd2914fb1239e53189d9cb4a761497d0e7732ed6e85d403bf',
-  reason: 'first recording, taken with the sample results below',
+  digest: 'sha256:2144d26a55249700566c7775ad21c952057e28a936a3a16f8c28e188401959a6',
+  reason: 'PR 125: failure reasons become fixed codes (closure.ts, report.ts); the sample results are unchanged',
 };
 
 /** The sample results for each rules version. */
