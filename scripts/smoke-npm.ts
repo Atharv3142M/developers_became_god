@@ -256,8 +256,9 @@ async function waitForOwnerGone(dir: string): Promise<void> {
   while (Date.now() < deadline) {
     try {
       process.kill(owner.pid, 0);
-    } catch {
-      return;
+    } catch (error) {
+      // Only ESRCH means the process is gone. Any other error, such as EPERM, is not proof of that.
+      if ((error as NodeJS.ErrnoException).code === 'ESRCH') return;
     }
     await new Promise((done) => setTimeout(done, 50));
   }
@@ -568,6 +569,8 @@ try {
         const result = await run(crashed, [...args], { env: { SMOKE_KILL_AT: String(at) } });
         if (result.code === 0) return false;
         assert.equal(result.err, 'killed', `step ${at}`);
+        // The killed run left its lock in this folder. Wait for its owner before any follow-up call.
+        await waitForOwnerGone(crashed);
         // Killed while it replaced the lock file of a dead process. The message names
         // that file and points to the recovery steps, which cover it.
         const takeover = join(crashed, '.dbg-skills', 'apply.lock.takeover');
