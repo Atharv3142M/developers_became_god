@@ -13,6 +13,8 @@ export const LICENSE: Record<LicenseStatus | 'not-recorded', Word>;
 export const SCAN: Record<ScanKey, Word>;
 export type FindingsKey = 'found' | 'none' | 'incomplete' | 'unknown';
 export const FINDINGS: Record<FindingsKey, Word>;
+export const BLOCKER: Record<string, string>;
+export function blockerText(code: string): string;
 export const VERSION: Record<VersionState, Word>;
 export const FRESHNESS: Record<CatalogSource['freshness'], Word>;
 export const COVERAGE: Record<CatalogRevision['coverage'], Word>;

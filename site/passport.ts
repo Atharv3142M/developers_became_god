@@ -6,7 +6,7 @@
 import type { CatalogSkill } from '../src/catalog/types.ts';
 import { html, sitePath, type Markup } from './client/html.js';
 import { OVERALL, dependencyLabel } from './client/status.js';
-import { FINDINGS, HOSTS, LICENSE, NEEDS, REVIEW, SCAN, VERSION } from './client/words.js';
+import { blockerText, FINDINGS, HOSTS, LICENSE, NEEDS, REVIEW, SCAN, VERSION } from './client/words.js';
 import { isExpired, isHeld, scanKey } from './model.ts';
 import { commitLink, refName, sourceOf, type Site } from './ui.ts';
 
@@ -153,7 +153,7 @@ export function dependencyGraph(skill: CatalogSkill): Markup {
 /** On the skill's own page the reason is named here and the full list is linked, not sent elsewhere. */
 function onPageNext(skill: CatalogSkill, ready: { key: Overall; next: string }): Markup {
   if (ready.key === 'no-known-blocker') return html`${ready.next}`;
-  const main = skill.dependency.blockers[0]?.message ?? skill.attention[0] ?? ready.next;
+  const main = (skill.dependency.blockers[0] ? blockerText(skill.dependency.blockers[0].code) : undefined) ?? skill.attention[0] ?? ready.next;
   return html`Main reason: ${main} <a href="#overview-title">See every reason in the Overview</a>.`;
 }
 

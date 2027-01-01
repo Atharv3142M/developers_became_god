@@ -37,6 +37,16 @@ export const FINDINGS = {
   unknown: { label: 'Findings not assessed', why: 'No finished check reported on this version, so nothing can be said about its findings.' },
 };
 
+/** Fixed text for each dependency blocker code. The stored message can name a path from the skill's own files, so it is not shown. */
+export const BLOCKER = {
+  'dangling-reference': 'A link in the skill points to a file that is not in the repository at this commit. The file was not analyzed.',
+  'reference-outside-repository': 'A link in the skill points outside the repository. What it points to was not analyzed.',
+};
+
+export function blockerText(code) {
+  return BLOCKER[code] ?? 'A dependency blocker was recorded for this version. Its details are not shown here.';
+}
+
 export const VERSION = {
   current: { label: 'Current', why: 'This is the version that the followed branch or release had when it was last checked.' },
   'not-current': { label: 'Not current', why: 'A newer state of the source exists, or the order of versions could not be proven.' },

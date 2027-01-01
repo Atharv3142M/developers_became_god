@@ -130,7 +130,10 @@ export function readCatalog(text: string): Catalog {
       for (const key of ['target', 'explanation']) text_(edge[key], `${where}.${key}`);
       if (edge.at !== null) text_(object(edge.at, `${where}.at`).path, `${where}.at.path`);
     });
-    each(dependency.blockers, `${at}.dependency.blockers`, (blocker, where) => ['code', 'message'].forEach((key) => text_(blocker[key], `${where}.${key}`)));
+    each(dependency.blockers, `${at}.dependency.blockers`, (blocker, where) => {
+      text_(blocker.code, `${where}.code`);
+      if (blocker.message !== undefined) text_(blocker.message, `${where}.message`);
+    });
     texts(dependency.conflicts, `${at}.dependency.conflicts`);
     if (dependency.recipe !== null) for (const key of ['id', 'reviewedBy']) text_(object(dependency.recipe, `${at}.dependency.recipe`)[key], `${at}.dependency.recipe.${key}`);
     if (item.license !== null) {
@@ -155,7 +158,9 @@ export function readCatalog(text: string): Catalog {
       texts(report.reasons, `${where}.reasons`);
       for (const severity of SEVERITIES) whole(object(report.counts, `${where}.counts`)[severity], `${where}.counts.${severity}`);
       each(report.findings, `${where}.findings`, (finding, spot) => {
-        for (const key of ['rule', 'message']) text_(finding[key], `${spot}.${key}`);
+        // The message is optional: readCatalog drops it, so a catalog that was read once is read again without it.
+        text_(finding.rule, `${spot}.rule`);
+        if (finding.message !== undefined) text_(finding.message, `${spot}.message`);
         oneOf(finding.severity, SEVERITIES, `${spot}.severity`);
       });
       whole(report.suppressed, `${where}.suppressed`);
@@ -211,6 +216,12 @@ export function readCatalog(text: string): Catalog {
   const { counts: said } = catalog;
   if (said.sources !== sources.size || said.skills !== skills.size || said.packs !== packs.size) fail('its counts differ from its lists.');
   for (const [name, n] of Object.entries({ completeScans: said.completeScans, securityComplete: said.securityComplete, builtinComplete: said.builtinComplete, reviewed: said.reviewed })) if (n > skills.size) fail(`counts.${name} is larger than the number of skills.`);
+  // SkillSpector messages can quote a skill's own text, and nothing on the site shows them. They are dropped here,
+  // so no page, data file, search index or catalog copy can carry them.
+  for (const skill of catalog.skills) {
+    for (const blocker of skill.dependency.blockers) Reflect.deleteProperty(blocker, 'message');
+    for (const report of skill.security) for (const finding of report.findings) Reflect.deleteProperty(finding, 'message');
+  }
   return catalog;
 }
 

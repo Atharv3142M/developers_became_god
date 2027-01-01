@@ -3,7 +3,7 @@
 import type { CatalogSecurity } from '../../src/catalog/types.ts';
 import { html, sitePath, type Markup } from '../client/html.js';
 import type { CatalogSkill } from '../../src/catalog/types.ts';
-import { count, NEEDS, PROVIDER_STATE, PROVIDERS, SCAN, SEVERITIES, type ScanKey } from '../client/words.js';
+import { blockerText, count, NEEDS, PROVIDER_STATE, PROVIDERS, SCAN, SEVERITIES, type ScanKey } from '../client/words.js';
 import { distinctIn, scanKey } from '../model.ts';
 import { command, crumbs, day, REPO, skillLink, sourceLink, sourceOf, table, type Page, type Site } from '../ui.ts';
 import { feed } from './catalog.ts';
@@ -79,7 +79,7 @@ function dependencyRisks(site: Site): Markup {
     skillLink(site, skill.id, skill.name),
     OVERALL[overallOf({ blocked: skill.dependency.status === 'blocked', needsReview: skill.dependency.unresolved.length > 0 })].label,
     skill.dependency.unresolved.length > 0 ? `${NEEDS['needs-review'].label} (${skill.dependency.unresolved.length})` : NEEDS[skill.dependency.status].label,
-    skill.dependency.blockers.length === 0 ? 'None recorded' : skill.dependency.blockers.map((blocker) => blocker.message).join(' '),
+    skill.dependency.blockers.length === 0 ? 'None recorded' : skill.dependency.blockers.map((blocker) => blockerText(blocker.code)).join(' '),
   ]), 'Skills with dependency risks')}`;
 }
 
@@ -161,7 +161,7 @@ ${risky.length === 0 ? html`<p class="quiet">No skill in this snapshot has an un
     skillLink(site, skill.id, skill.name),
     OVERALL[overallOf({ blocked: skill.dependency.status === 'blocked', needsReview: skill.dependency.unresolved.length > 0 })].label,
     skill.dependency.unresolved.length > 0 ? `${NEEDS['needs-review'].label} (${skill.dependency.unresolved.length})` : NEEDS[skill.dependency.status].label,
-    skill.dependency.blockers.length === 0 ? 'None recorded' : skill.dependency.blockers.map((blocker) => blocker.message).join(' '),
+    skill.dependency.blockers.length === 0 ? 'None recorded' : skill.dependency.blockers.map((blocker) => blockerText(blocker.code)).join(' '),
   ]), 'Skills with dependency risks')}
 </div>`,
     },
