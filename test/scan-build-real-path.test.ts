@@ -8,7 +8,7 @@ import { after, describe, it } from 'node:test';
 import { publicSecurityFile } from '../src/catalog/security.ts';
 import { emptyManifest, sha256Of, writeManifest } from '../src/security/manifest.ts';
 import type { SecurityReport } from '../src/security/types.ts';
-import { scanCatalogSecurity } from '../scripts/scan-security-catalog.ts';
+import { fileDigests, scanCatalogSecurity } from '../scripts/scan-security-catalog.ts';
 import { parseCuratedSources } from '../scripts/catalog-sources.ts';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -51,6 +51,10 @@ async function fixtureRepository(): Promise<{ folder: string; commit: string }> 
   await git(folder, ['add', '-A']);
   await git(folder, ['commit', '-q', '-m', 'Fixture skills']);
   return { folder, commit: await git(folder, ['rev-parse', 'HEAD']) };
+}
+
+async function recordFiles(out: string): Promise<void> {
+  await writeManifest(join(out, 'manifest.json'), { ...emptyManifest(null), files: await fileDigests(out) });
 }
 
 describe('scan then publish, on a local repository', () => {
@@ -127,8 +131,9 @@ describe('scan then publish, on a local repository', () => {
       log: () => {},
     };
     await scanCatalogSecurity(options);
+    await recordFiles(out);
 
-    const names = (await readdir(out)).filter((name) => name.endsWith('.json'));
+    const names = (await readdir(out)).filter((name) => name.endsWith('.json') && name !== 'manifest.json');
     assert.equal(names.length, 3);
     for (const name of names) {
       assert.equal(/[<>:"/|?*]/.test(name), false, `${name} has a character Windows forbids`);
@@ -136,8 +141,8 @@ describe('scan then publish, on a local repository', () => {
 
     // The names are the ones the scan writes now, so a second run reuses the two complete reports.
     const again = await scanCatalogSecurity(options);
-    assert.equal(again.counts.reused, 2, 'the two complete reports are reused, not scanned again');
-    assert.equal(again.counts.scanned, 1, 'only the partial report is scanned again');
+    assert.equal(again.counts.reused, 3, 'the complete reports and the partial one with a permanent reason are reused');
+    assert.equal(again.counts.scanned, 0, 'nothing is scanned again');
   });
 
   // Windows cannot create a file whose name has a colon, so these old names exist only on other systems.
@@ -173,9 +178,14 @@ describe('scan then publish, on a local repository', () => {
     await scanCatalogSecurity(options);
     const names = (await readdir(out)).filter((name) => name.endsWith('.json') && !name.includes('.partial.'));
     for (const name of names) await rename(join(out, name), join(out, name.replace('-sha256-', '-sha256:')));
+    await recordFiles(out);
     const again = await scanCatalogSecurity(options);
-    assert.equal(again.counts.reused, 2, 'reports saved under the old names are reused');
-    assert.equal(again.counts.scanned, 1, 'only the partial report is scanned again');
+    assert.equal(
+      again.counts.reused,
+      3,
+      'reports saved under the old names, and the partial one with a permanent reason, are reused',
+    );
+    assert.equal(again.counts.scanned, 0, 'nothing is scanned again');
   });
 
   it('the build accepts the scan manifest when the reports keep the old names', {

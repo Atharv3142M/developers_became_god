@@ -11,7 +11,9 @@ import { scanRepository } from '../src/scanner/scan.ts';
 import type { SourceProvider } from '../src/scanner/types.ts';
 
 const scratch: string[] = [];
+const providers: GitProvider[] = [];
 after(async () => {
+  await Promise.all(providers.map((git) => git.close()));
   await Promise.all(scratch.map((folder) => rm(folder, { recursive: true, force: true })));
 });
 
@@ -87,6 +89,7 @@ describe('a closure selected from a repository scan that is already done', () =>
       ],
       remote: () => folder,
     });
+    providers.push(git0);
     const recording = remembering(git0);
     const scan = await scanRepository({ provider: recording, repository: 'dbg-fixture/local', ref: 'refs/heads/main' });
     const prior = { repository: 'dbg-fixture/local', commit, scan, tree: recording.tree() };
