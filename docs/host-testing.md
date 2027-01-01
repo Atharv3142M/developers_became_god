@@ -49,28 +49,70 @@ If the command is not found, pass its path with `--bin`.
 
 ## The shipped plugin
 
-The plugin in `plugins/developers-became-god/` has one skill, `plan-project-skills`. It can be checked without an account:
+The release has two plugin ZIPs, built by `npm run package`: `dist/developers-became-god-claude-1.0.0.zip` for Claude Code and `dist/developers-became-god-openai-1.0.0.zip` for Codex. Both hold one skill, `plan-project-skills`.
 
-```sh
-claude plugin validate plugins/developers-became-god
-claude --plugin-dir ./plugins/developers-became-god plugin details developers-became-god
+### Observed without an account
+
+Cloud sandbox, Claude Code 2.1.358 and Codex 0.180.0, no account. Nothing was sent to a model.
+
+- `claude plugin validate plugins/developers-became-god` passed. Its one advice line says the README has no marketplace install line.
+- `claude --plugin-dir ./plugins/developers-became-god plugin details developers-became-god` listed one skill, `plan-project-skills`, and no hooks, agents or MCP servers.
+- `codex plugin add` cannot use the Codex ZIP alone. Codex answered `marketplace root does not contain a supported manifest`. The ZIP has no `.agents/plugins/marketplace.json`, so Codex needs a marketplace around it.
+- With a test-only marketplace around the unzipped Codex ZIP (below), Codex 0.180.0 added the marketplace, installed `developers-became-god@dbg-test-wrapper` (version 1.0.0, enabled), listed it as installed, and removed it. That shows the ZIP's contents install and uninstall. It does not show that the ZIP installs without a marketplace, and it says nothing about a model run.
+
+The test-only marketplace is a folder with the unzipped ZIP in `plugins/developers-became-god/` and this file at `.agents/plugins/marketplace.json`:
+
+```json
+{
+  "name": "dbg-test-wrapper",
+  "plugins": [
+    {
+      "name": "developers-became-god",
+      "source": { "source": "local", "path": "./plugins/developers-became-god" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}
 ```
 
-On 1 January 2027, in a cloud sandbox with no account, the first command passed and the second listed one skill, `plan-project-skills`, with no hooks, agents or MCP servers. Nothing was run through a host model.
+It is a test setup, not part of the shipped ZIP. Use a fresh `CODEX_HOME` outside `/tmp`, because Codex cannot create its command aliases under `/tmp`.
 
-The signed-in steps for the owner's own PC are below. None of them has been run yet, so none of them is evidence.
+### Signed-in steps (none run yet)
 
-**Claude Code, plugin activation (1 prompt, owner's Claude Code sign-in):**
+These steps use Atharv's own sign-ins on his PC. They are not evidence until they have been run and the results are recorded. The total is **6 prompts**: 1 for Claude Code plugin activation, 1 for Codex plugin activation, and 2 for each host in the harness.
 
-1. In an empty scratch folder, start `claude --plugin-dir <repo>/plugins/developers-became-god` and check that `/developers-became-god:plan-project-skills` appears in the skill list.
-2. Send one prompt that names the skill and asks for a plan only: `/developers-became-god:plan-project-skills Plan only. Do not write any file.`
-3. Record in a note: the host version, whether the skill ran, whether the answer used its reference file, and the first lines of the answer. Keep the note out of `host-evidence`.
+The approved limit is 8 short prompts in total, with Claude Code capped at $1. Retries count toward that limit. Six prompts leave 2 for retries. If a step needs a third retry, stop and report it instead of running more prompts.
 
-**Codex (no plugin loader in this test):** Codex reads the project installer's `.agents/skills` copy, not the Claude plugin. Install the skill with `dbg-skills restore --offline` in a scratch project, then send one prompt with `$plan-project-skills` and the same plan-only wording. That is 1 prompt on the owner's Codex sign-in.
+**Step A, Claude Code plugin, 1 prompt.** Uses the Claude Code sign-in.
 
-**Harness (4 prompts in total, 2 per host):** the `--invoke` commands in [With your account](#with-your-account). Claude Code uses 2 prompts and has a 1 US dollar cap. Codex uses 2 prompts in its read-only sandbox.
+1. In an empty scratch folder, start `claude --plugin-dir <repo>/plugins/developers-became-god`. Check that `/developers-became-god:plan-project-skills` is listed.
+2. Send one prompt: `/developers-became-god:plan-project-skills Remotion composition work. Plan only. Do not install anything or write any file.`
 
-Total: 5 short prompts on the owner's sign-ins, all on the owner's PC. Check the counts against the allowance already given before running anything.
+The marker is the Remotion row in `references/planning.md`. It links `https://github.com/remotion-dev/skills`, which is in that file and nowhere in `SKILL.md`.
+
+- **Pass:** the plugin skill is listed, the host starts `developers-became-god:plan-project-skills`, it reads `references/planning.md`, the answer contains the Remotion link, and the scratch folder has no new files.
+- **Fail:** the skill is not listed, or it starts without reading the reference, or the answer has no link, or any file is written.
+- **Not tested:** the host is not signed in, the host returns an error, or the prompt is refused.
+
+**Step B, Codex plugin, 1 prompt.** Uses the Codex sign-in and a fresh `CODEX_HOME`.
+
+1. Unzip `dist/developers-became-god-openai-1.0.0.zip` into `<scratch>/plugins/developers-became-god`, and write the test marketplace file above to `<scratch>/.agents/plugins/marketplace.json`.
+2. Run `codex plugin marketplace add <scratch>`, then `codex plugin add developers-became-god@dbg-test-wrapper`, then `codex plugin list`. The plugin must show `installed, enabled`.
+3. Send one prompt: `Use the developers-became-god plugin skill plan-project-skills. Remotion composition work. Plan only. Do not write any file.`
+4. Run `codex plugin remove developers-became-god@dbg-test-wrapper` when finished.
+
+- **Pass:** steps 2 and 3 succeed, the answer contains the Remotion link, and the JSON output (`--json`) shows that the reference file was read.
+- **Fail:** the plugin does not install or list, or the answer has no link, or the output shows that a file was written.
+- **Not tested:** the host is not signed in, the host returns an error, or the prompt is refused.
+
+**Step C, harness, 4 prompts (2 per host).** Uses the `--invoke` commands in [With your account](#with-your-account). The skill is `dbg-host-check`. Its answer comes from `SKILL.md` (`LANTERN-7C41`) and from `references/lamps.md` (`MARROW-58E2` for lamp 4, `OSPREY-A96F` for lamp 9). The skill asks for no commands and no file changes, and it does not change its own files. The harness does not test that, so check the host's tool events yourself. Claude Code may use only its `Skill` and `Read` tools in this test, and Codex runs in a read-only sandbox.
+
+- **Pass:** each of the four prompt checks passes by the definition in the table above. A command run or file write seen in the host's events is a fail for this step, even when the answer is right.
+- **Fail:** any prompt check fails by its definition, or a command or file write is seen.
+- **Not tested:** a check that did not run, with its reason.
+
+Run `--check` on the saved files afterwards. Changing the fixture would change its digest and make the CI evidence stale, so the fixture is left as it is.
 
 ## Is old evidence still good?
 
