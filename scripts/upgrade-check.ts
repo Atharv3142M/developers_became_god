@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -105,9 +105,32 @@ function run(args: string[]): Promise<{ code: number; out: string; err: string }
   });
 }
 
-/** Runs one command and checks its exit code. Returns what it printed. */
+/** Commands that change the project when they succeed. Everything else must leave it alone. */
+const CHANGES = new Set(['init', 'apply', 'revert']);
+// restore may change nothing when the files already match the lock, so it is not in this set.
+
+/** Every file under the project with its hash: the lock, the journal, the lock's files and the config. */
+async function snapshot(dir: string): Promise<string> {
+  const names = (await readdir(dir, { recursive: true })).sort();
+  const lines: string[] = [];
+  for (const name of names) {
+    const path = join(dir, name);
+    if ((await stat(path)).isFile()) lines.push(`${name} ${sha256Hex(await readFile(path))}`);
+  }
+  return lines.join('\n');
+}
+
+/** Runs one command, checks its exit code, and checks that the project changed only when it should. */
 async function expect(code: number, ...args: string[]): Promise<string> {
+  const before = await snapshot(project);
   const result = await run(args);
+  const after = await snapshot(project);
+  const mustChange = result.code === 0 && CHANGES.has(args[0] ?? '');
+  assert.equal(
+    before !== after,
+    mustChange,
+    `dbg-skills ${args[0]} ${mustChange ? 'must change' : 'must not change'} the project`,
+  );
   say(`$ dbg-skills ${args.join(' ')} -> exit ${result.code}`);
   assert.equal(result.code, code, `dbg-skills ${args.join(' ')}\n${result.out}${result.err}`);
   return result.out + result.err;
