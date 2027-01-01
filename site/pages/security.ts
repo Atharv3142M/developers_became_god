@@ -83,6 +83,18 @@ function dependencyRisks(site: Site): Markup {
   ]), 'Skills with dependency risks')}`;
 }
 
+/** What the public security file says, checked against the page. A field it lacks is unavailable, never zero. */
+function securityFileLine(site: Site): string {
+  const { evidence, model: { catalog } } = site;
+  if (!evidence) return 'Security file: not supplied to this build.';
+  const snapshot = evidence.snapshot === null ? 'snapshot unavailable' : evidence.snapshot === site.snapshot ? 'snapshot matches' : 'snapshot differs';
+  const coverage = evidence.coverage === null ? 'coverage unavailable' : evidence.coverage.listings === catalog.counts.skills && evidence.coverage.securityComplete.listings === catalog.counts.securityComplete && evidence.coverage.builtinComplete.listings === catalog.counts.builtinComplete ? 'coverage matches the page' : 'coverage differs from the page';
+  const generated = evidence.generatedAt === null ? 'generated time unavailable' : `generated ${evidence.generatedAt.slice(0, 10)}`;
+  const scanner = evidence.scanner === null ? 'scanner versions unavailable' : `scanners ${Object.entries(evidence.scanner).map(([name, version]) => `${name} ${version}`).join(', ')}`;
+  const changes = evidence.changes === null ? 'changes since the last refresh unavailable' : 'changes since the last refresh supplied';
+  return `Security file: ${snapshot}; ${coverage}; ${generated}; ${scanner}; ${changes}.`;
+}
+
 function latestScan(reports: Array<{ report: CatalogSecurity }>): string | null {
   const times = reports.map((item) => item.report.analyzedAt).filter((time): time is string => typeof time === 'string');
   return times.length === 0 ? null : times.sort().at(-1) as string;
@@ -116,6 +128,7 @@ ${cell(`${sitePath(site.base, 'explore')}?scan=failed`, tally('failed'), `listin
 ${cell('#dependency-risks', risks, 'listings whose dependencies stop a plan')}
 </div>
 <p class="quiet">Latest scan: ${latestScan(reports) ? day(latestScan(reports)) : 'none recorded'}. Scanners: SkillSpector ${versionsOf(reports, 'skillspector')}; DBG static checks ${versionsOf(reports, 'dbg-static')}. Catalog snapshot <code>${site.snapshot.slice(0, 12)}</code>.</p>
+<p class="quiet">${securityFileLine(site)}</p>
 <p class="quiet">Findings by severity, across all reports: ${bySeverity.map(([severity, n], i) => html`${i > 0 ? ', ' : ''}${n.toLocaleString('en-US')} ${severity}`)}. A clean result is not a claim of safety.</p>
 </section>`;
 }

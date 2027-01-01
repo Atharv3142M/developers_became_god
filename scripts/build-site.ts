@@ -77,12 +77,12 @@ export function serveSite(files: Files, base: string): Server {
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { catalog: { type: 'string' }, out: { type: 'string' }, base: { type: 'string', default: '/' }, origin: { type: 'string' }, indexable: { type: 'boolean' }, 'legal-pages': { type: 'boolean' }, serve: { type: 'boolean' }, port: { type: 'string', default: '4180' } },
+    options: { catalog: { type: 'string' }, out: { type: 'string' }, base: { type: 'string', default: '/' }, origin: { type: 'string' }, indexable: { type: 'boolean' }, 'legal-pages': { type: 'boolean' }, security: { type: 'string' }, serve: { type: 'boolean' }, port: { type: 'string', default: '4180' } },
   });
   const catalog = resolve(values.catalog ?? join(ROOT, 'site', 'catalog.json'));
   const out = resolve(values.out ?? join(ROOT, 'dist', 'site'));
   const duplicates = await readFile(join(dirname(catalog), 'duplicates.json'), 'utf8').catch(() => null);
-  const { files, pages } = await buildSite({ catalog: await readFile(catalog, 'utf8'), duplicates, notices: await readFile(join(ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8'), base: values.base, origin: values.origin, indexable: values.indexable, legalPages: values['legal-pages'] });
+  const { files, pages } = await buildSite({ catalog: await readFile(catalog, 'utf8'), duplicates, notices: await readFile(join(ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8'), base: values.base, origin: values.origin, indexable: values.indexable, legalPages: values['legal-pages'], security: values.security ? await readFile(resolve(values.security), 'utf8') : null });
   await writeSite(files, out);
   const weight = weigh(files);
   const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;

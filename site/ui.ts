@@ -18,6 +18,8 @@ export interface Site {
   indexable: boolean;
   /** Whether the privacy and terms pages are built. Off until the owner approves their text. */
   legal: boolean;
+  /** The public security file, when one was supplied. Its counts are checked against the snapshot, never shown in place of them. */
+  evidence: import('./model.ts').SecurityFile | null;
   /** SHA-256 of the snapshot's bytes. */
   snapshot: string;
   /** Folders whose names change with their content. */
