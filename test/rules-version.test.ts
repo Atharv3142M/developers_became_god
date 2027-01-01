@@ -8,6 +8,7 @@ import { identityOf } from '../src/catalog/security.ts';
 import { RULES_VERSION } from '../src/evidence/findings.ts';
 import { STAGE_LIMITS, type Closure } from '../src/security/closure.ts';
 import { NATIVE_PROVIDER, nativeProvider } from '../src/security/native.ts';
+import { makeSecurityReport } from '../src/security/report.ts';
 import { POLICY_VERSION } from '../src/security/policy.ts';
 import type { SecurityReport } from '../src/security/types.ts';
 import { DEFAULT_LIMITS } from '../src/scanner/types.ts';
@@ -28,14 +29,21 @@ const LEFT_OUT = new Set(['src/security/skillspector.ts']);
 /** The code digest, with the reason it was accepted, for the current version. */
 const RECORDED_CODE = {
   version: 1,
-  digest: 'sha256:2144d26a55249700566c7775ad21c952057e28a936a3a16f8c28e188401959a6',
-  reason: 'PR 125: failure reasons become fixed codes (closure.ts, report.ts); the sample results are unchanged',
+  digest: 'sha256:dd3a0cacb5fd890001806ddc341fced022af805b1c6c8035abe05f029891b153',
+  reason:
+    'PR 125 fixed failure codes (closure.ts, report.ts) and the manifest file-list check (manifest.ts); sample results unchanged, refused text is never saved',
 };
 
 /** The sample results for each rules version. */
 const RECORDED_OUTPUT: Record<number, string> = {
   1: 'sha256:29fbe3b3dd6120ada9f0a0c0f1624db22fd6f3de2accc7b60fd5fde59d7e08ca',
 };
+
+/**
+ * The reports for refused and failed closures, as the report builder writes them. A refused closure is never
+ * saved (the scan stops first: its closure digest is null), so its reason text is not stored in any report.
+ */
+const RECORDED_REPORTS = 'sha256:f1edf4db5faaa2795e36c98b4511af647a78418a28c540b80ad4910ed53b28a1';
 
 const sha = (text: string) => `sha256:${createHash('sha256').update(text).digest('hex')}`;
 
@@ -108,12 +116,69 @@ async function sampleResults(): Promise<string> {
   return sha(JSON.stringify({ results, limits }));
 }
 
+/** Refused closures and failed checks through the real report builder. */
+async function reportResults(): Promise<string> {
+  const results = [];
+  const base = {
+    subject: {
+      source: 'github:1',
+      alias: 'o/r',
+      commit: 'c'.repeat(40),
+      skill: 'github:1:skills/x',
+      skillDigest: `sha256:${'d'.repeat(64)}`,
+      closureDigest: null,
+    },
+    skills: [],
+    omitted: [],
+    cautions: [],
+  };
+  const refused = (code: string, message: string) =>
+    ({ ...base, files: [], refused: [{ code, message }] }) as unknown as Closure;
+  const now = new Date('2027-01-01T00:00:00Z');
+  const cases: Array<[string, Closure, typeof nativeProvider]> = [
+    ['refused: dangling reference', refused('dangling-reference', 'SKILL.md links to "missing.md".'), nativeProvider],
+    [
+      'refused: path collision',
+      refused('path-collision', 'Notes/a.md and notes/A.md are the same path on some systems.'),
+      nativeProvider,
+    ],
+    [
+      'failed check',
+      {
+        ...base,
+        subject: { ...base.subject, closureDigest: sha('failed') },
+        files: [{ path: 'SKILL.md', sha256: null, blobSha: null, bytes: encode('x') }],
+        refused: [],
+      } as unknown as Closure,
+      {
+        ...nativeProvider,
+        analyze: async () => {
+          throw new Error('boom');
+        },
+      } as unknown as typeof nativeProvider,
+    ],
+  ];
+  for (const [name, closure, provider] of cases) {
+    const report = await makeSecurityReport({ closure, provider, now });
+    results.push({ name, state: report.state, reasons: report.reasons, decision: report.policy.decision });
+  }
+  return sha(JSON.stringify(results));
+}
+
 describe('the built-in rules version', () => {
   it('the sample results are the ones recorded for RULES_VERSION', async () => {
     assert.equal(
       await sampleResults(),
       RECORDED_OUTPUT[RULES_VERSION],
       'The built-in results on the fixed samples changed. Raise RULES_VERSION and record the new results for it.',
+    );
+  });
+
+  it('refused closures and failed checks read as recorded through the report builder', async () => {
+    assert.equal(
+      await reportResults(),
+      RECORDED_REPORTS,
+      'A refused or failed report reads differently. Raise RULES_VERSION and record the new results for it.',
     );
   });
 

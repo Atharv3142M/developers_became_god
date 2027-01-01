@@ -22,7 +22,7 @@ import {
   sameIdentity,
 } from '../src/catalog/security.ts';
 import type { Catalog } from '../src/catalog/types.ts';
-import { sha256Of } from '../src/security/manifest.ts';
+import { checkManifestFiles, sha256Of } from '../src/security/manifest.ts';
 import { writeCatalog } from '../src/catalog/validate.ts';
 import { ingestSeed, SEED_MANIFEST } from '../src/registry/cli.ts';
 import { Registry } from '../src/registry/store.ts';
@@ -124,7 +124,11 @@ async function main(): Promise<void> {
     if (manifest.identities?.sha256 !== sha256Of(identitiesBytes))
       throw new ScanError('invalid-input', 'The identities file does not match the scan manifest.');
   }
-  const security = await readSecurityReports(values.security ?? [], manifest?.files);
+  // A manifest without a valid file list would check no file, so it is refused rather than used.
+  const security = await readSecurityReports(
+    values.security ?? [],
+    manifest === null ? undefined : checkManifestFiles(manifest.files),
+  );
   // The current identities come from the scan. Reports without them are refused, never given a guessed configuration.
   if (security.length > 0 && values.identities === undefined)
     throw new ScanError('invalid-input', 'Security reports need --identities, the identities.json the scan wrote.');

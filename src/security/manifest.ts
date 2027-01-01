@@ -5,6 +5,7 @@
 
 import { createHash } from 'node:crypto';
 import { rename, readFile, writeFile } from 'node:fs/promises';
+import { ScanError } from '../scanner/errors.ts';
 
 export const MANIFEST_SCHEMA = 'dbg.security-manifest/v1';
 
@@ -106,4 +107,25 @@ export function canReuse(record: ReportRecord | undefined, bytes: string, adapte
 /** True once the run has used its time budget. Checked before each new job, never in the middle of one. */
 export function budgetUsedUp(startedAt: number, budgetMs: number | null, now: number): boolean {
   return budgetMs !== null && now - startedAt >= budgetMs;
+}
+
+const SHA256_VALUE = /^sha256:[0-9a-f]{64}$/;
+
+/**
+ * The file list of a manifest: a plain file name in the output folder and a SHA-256 for each. A missing list, a name
+ * with a path part, or a malformed hash is refused. Without a valid list the build would check no file at all.
+ */
+export function checkManifestFiles(value: unknown): Record<string, string> {
+  const refuse = (): never => {
+    throw new ScanError('invalid-input', 'The scan manifest has no valid list of files.');
+  };
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) refuse();
+  const files = value as Record<string, unknown>;
+  for (const [name, sha] of Object.entries(files)) {
+    const plain =
+      name.length > 0 && !name.includes('/') && !name.includes('\\') && !name.includes('..') && !name.includes(':');
+    if (!plain || typeof sha !== 'string' || !SHA256_VALUE.test(sha)) refuse();
+  }
+  if (Object.keys(files).length === 0) refuse();
+  return files as Record<string, string>;
 }
