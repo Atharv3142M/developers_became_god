@@ -129,6 +129,9 @@ export async function lookUpRef(repo: RepoCoordinates, ref: string, remote = git
 }
 
 /** A byte stream that hands out exact counts and lines as they arrive. */
+/** The longest header git may send: an object name, a type, a size, or a missing-object line. */
+const HEADER_LIMIT = 256;
+
 class ByteQueue {
   private parts: Buffer[] = [];
   private size = 0;
@@ -172,9 +175,11 @@ class ByteQueue {
   }
 
   /** Takes the bytes of the next line, without the newline. */
-  async line(): Promise<string> {
-    await this.until(() => this.newline() >= 0);
+  /** One line, at most limit bytes long. A longer line is an error, so untrusted output cannot grow without bound. */
+  async line(limit: number): Promise<string> {
+    await this.until(() => this.newline() >= 0 || this.size > limit);
     const at = this.newline();
+    if (at < 0 || at > limit) throw new ScanError('provider-error', 'git sent a line that is too long.');
     return this.consume(at + 1)
       .subarray(0, at)
       .toString('utf8');
@@ -265,6 +270,11 @@ export class CatFileBatch {
     });
     try {
       return await Promise.race([this.request(session, sha, limit, what), timeout]);
+    } catch (error) {
+      // Any other failure after the request was written leaves unread output in the pipe, so the process is ended and
+      // the next read starts a new one. A refused large blob is drained, so it keeps the process.
+      if (!(error instanceof ScanError && error.code === 'too-large')) this.stop();
+      throw error;
     } finally {
       clearTimeout(timer);
     }
@@ -272,7 +282,7 @@ export class CatFileBatch {
 
   private async request(session: Session, sha: string, limit: number, what: string): Promise<Uint8Array> {
     session.child.stdin.write(`${sha}\n`);
-    const header = await session.queue.line();
+    const header = await session.queue.line(HEADER_LIMIT);
     const match = /^([0-9a-f]{40}) (\S+) (\d+)$/.exec(header);
     if (!match || match[1] !== sha || match[2] !== 'blob')
       throw new ScanError('provider-error', `git could not read the ${what}.`);

@@ -87,4 +87,29 @@ describe('one git cat-file process per repository', () => {
       await batch.close();
     }
   });
+  it('a tree id is refused, and the blob after it is read in step', async () => {
+    const { folder, small } = await repository();
+    const tree = execFileSync('git', ['-C', folder, 'mktree'], { input: '' }).toString().trim();
+    const batch = new CatFileBatch(folder);
+    try {
+      await assert.rejects(
+        batch.read(tree, 100, 'tree', 10_000),
+        (error: { code?: string }) => error.code === 'provider-error',
+      );
+      assert.equal(Buffer.from(await batch.read(small, 100, 'small file', 10_000)).toString(), 'tiny');
+    } finally {
+      await batch.close();
+    }
+  });
+
+  it('a missing object is refused, and the blob after it is read', async () => {
+    const { folder, text } = await repository();
+    const batch = new CatFileBatch(folder);
+    try {
+      await assert.rejects(batch.read('1'.repeat(40), 100, 'missing file', 10_000));
+      assert.equal(Buffer.from(await batch.read(text, 100, 'text file', 10_000)).toString(), 'line one\nline two\n');
+    } finally {
+      await batch.close();
+    }
+  });
 });
