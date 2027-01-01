@@ -199,11 +199,19 @@ Catalog counts, kept apart on purpose:
 | `coverage` | yes | Counts by provider and state, **recomputed from `entries`**. The validator rejects a file whose numbers differ. |
 | `run` | yes | Facts of the run that made the file. See below. |
 
+Every object refuses fields it does not list. `providers` allows only `dbg-static` and `skillspector`, each once. Versions, rule versions and the change reason have strict patterns or a fixed list, and a length limit.
+
 A v1 file is still accepted, so the website can take both versions while the scanner moves to v2.
 
 ### Snapshot digest
 
-`snapshot.digest` is the SHA-256 of the exact bytes of `catalog/sources.json` as committed (`sha256:` then 64 lowercase hex digits). Line endings are not changed. A reader can recompute it from the file it ships.
+`snapshot.digest` is computed from the listings, not from the sources file: the same sources can give a different catalog later, and the site has every listing.
+
+The hashed bytes: one line per listing, `<digest> <closureDigest>` followed by a newline, where the lines are sorted by code point and duplicate listings are kept. The text is UTF-8 with no byte order mark. The value is `sha256:` and 64 lowercase hex digits.
+
+Test value: the three listings `(aaa…, ddd…)`, `(aaa…, ccc…)` and `(bbb…, ccc…)`, written as 64-character repetitions, give `sha256:2f1e6b2a30934117258df45887ecca013576a663143de5f845236dbd8c8c9a3b`.
+
+`snapshot.sourcesDigest` may hold the SHA-256 of `catalog/sources.json` as committed. It is optional and is not used to check the snapshot.
 
 ### Changes
 
@@ -220,7 +228,7 @@ When `previous` is null, `reason` says why (for example "no previous snapshot"),
 
 ### Run
 
-`run` counts what happened in the run that made the file. These cannot be recomputed from entries, so the validator only checks that each value is a whole number or null.
+`run` counts what happened in the run that made the file. They cannot be recomputed from entries, so the validator checks that `scanned + reused + timedOut + blocked + notRun` equals `listings`, that `coverage.entries` and `outOfDate` do not exceed the listings and entries, and that `newFindings` is null exactly when there is no previous snapshot.
 
 | Count | Meaning |
 |---|---|

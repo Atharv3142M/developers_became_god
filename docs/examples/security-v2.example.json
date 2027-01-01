@@ -6,8 +6,9 @@
     "version": "1.0.0"
   },
   "snapshot": {
-    "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-    "takenAt": "2027-01-01T00:00:00.000Z"
+    "digest": "sha256:b8bac2e02192a7b4bf167606c0ca9ea3db285cc76c7a7edbed539c0902404cfa",
+    "takenAt": "2027-01-01T00:00:00.000Z",
+    "sourcesDigest": null
   },
   "providers": [
     {

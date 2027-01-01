@@ -1,74 +1,87 @@
-// The `dbg.catalog-security/v2` public file. The scanner still writes v1; this file
-// defines the v2 shape and checks it. Entry checks (fixed messages, rule names,
-// reasons, paths, categories) are the same as for v1 and run through attachSecurity.
+// The `dbg.catalog-security/v2` public file. The scanner still writes v1. This file
+// defines the v2 shape and checks every field, at every level: unknown fields are refused,
+// and each value has a strict pattern, a fixed list or a length limit.
 
+import { createHash } from 'node:crypto';
 import { ScanError } from '../scanner/errors.ts';
 
 export const PUBLIC_SECURITY_SCHEMA_V2 = 'dbg.catalog-security/v2';
+export const SCANNER_NAME = 'dbg-security-scan';
+export const PROVIDER_NAMES = ['dbg-static', 'skillspector'] as const;
+export const STATES = ['complete', 'partial', 'failed', 'unavailable'] as const;
+export const CHANGE_REASONS = ['no previous snapshot'] as const;
 
 const SHA256 = /^sha256:[0-9a-f]{64}$/;
-const STATES = ['complete', 'partial', 'failed', 'unavailable'] as const;
+const VERSION = /^[0-9][0-9A-Za-z.+-]{0,39}$/;
+const RULES = /^[0-9][0-9A-Za-z.-]{0,19}$/;
+const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?Z$/;
+const MAX_ENTRIES = 100_000;
 
 export interface ProviderVersion {
-  /** The provider's name: dbg-static or skillspector. */
-  name: string;
-  /** The exact version the provider reports. */
+  name: (typeof PROVIDER_NAMES)[number];
   version: string;
-  /** The rule set version the provider reports, or null when it reports none. */
   rules: string | null;
-  /** The sha256 of the settings the provider ran with. */
   config: string;
-  /** The policy version that turned the findings into a decision. */
   policy: number;
 }
 
 export interface PublicSecurityFileV2 {
   schemaVersion: typeof PUBLIC_SECURITY_SCHEMA_V2;
-  /** ISO time the file was written. */
   generatedAt: string;
-  /** The scan script that wrote the file. Not a provider. */
-  scanner: { name: string; version: string };
-  /** The catalog snapshot the file was made for. See docs/security-scanning.md for what is hashed. */
-  snapshot: { digest: string; takenAt: string | null };
-  /** One item per provider used in the file. */
+  scanner: { name: typeof SCANNER_NAME; version: string };
+  snapshot: {
+    /** sha256 of the sorted listing pairs, see snapshotDigestOf. */
+    digest: string;
+    takenAt: string | null;
+    /** Optional: sha256 of catalog/sources.json as committed. Not used to check the snapshot. */
+    sourcesDigest: string | null;
+  };
   providers: ProviderVersion[];
-  /** What changed since the previous snapshot. Counts are of entries (digest and closure pairs). */
   changes: {
     previous: { digest: string; takenAt: string | null } | null;
-    /** Why the numbers are null, when there is no previous snapshot. */
-    reason: string | null;
+    reason: (typeof CHANGE_REASONS)[number] | null;
     added: number | null;
     updated: number | null;
     removed: number | null;
     newlyFound: number | null;
     expired: number | null;
   };
-  entries: unknown[];
-  /** Recomputed from entries. The validator rejects a file whose numbers differ. */
-  coverage: {
-    entries: number;
-    distinctDigests: number;
-    providers: Record<string, Record<(typeof STATES)[number], number>>;
-  };
-  /** Facts of the run that made the file. These cannot be recomputed from entries, so they are only checked for shape. */
-  run: {
-    listings: number | null;
-    scanned: number | null;
-    reused: number | null;
-    timedOut: number | null;
-    blocked: number | null;
-    notRun: number | null;
-    outOfDate: number | null;
-    newFindings: number | null;
-  };
+  entries: Entry[];
+  coverage: { entries: number; distinctDigests: number; providers: Record<string, Record<(typeof STATES)[number], number>> };
+  run: { listings: number; scanned: number; reused: number; timedOut: number; blocked: number; notRun: number; outOfDate: number; newFindings: number | null };
 }
 
-type Entry = { digest: string; closureDigest: string; security: Array<{ provider: string; state: string }> };
+export interface Entry {
+  digest: string;
+  closureDigest: string;
+  security: Array<Record<string, unknown> & { provider: string; state: string }>;
+}
+
+export interface Pair {
+  digest: string;
+  closureDigest: string;
+}
+
+/**
+ * The snapshot digest. Bytes hashed: one line per listing, "<digest> <closureDigest>\n",
+ * sorted by digest and then closureDigest by code point, with duplicate listings kept.
+ * UTF-8, no byte order mark. The site can compute it from its own listings.
+ */
+export function snapshotDigestOf(pairs: readonly Pair[]): string {
+  const lines = pairs.map((pair) => `${pair.digest} ${pair.closureDigest}`).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return `sha256:${createHash('sha256').update(lines.map((line) => `${line}\n`).join(''), 'utf8').digest('hex')}`;
+}
+
+/** Fails on any key the v2 shape does not list. */
+function onlyKeys(value: object, allowed: readonly string[], where: string, fail: (why: string) => never): void {
+  for (const key of Object.keys(value)) if (!allowed.includes(key)) fail(`${where} has the unknown field ${key.slice(0, 40)}`);
+}
 
 const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
-const isTime = (value: unknown) => typeof value === 'string' && !Number.isNaN(Date.parse(value));
+const isTime = (value: unknown) => typeof value === 'string' && TIME.test(value) && !Number.isNaN(Date.parse(value));
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Coverage from entries alone: the only numbers the validator trusts. */
+/** Coverage from entries alone. */
 export function coverageOf(entries: Entry[]): PublicSecurityFileV2['coverage'] {
   const providers: PublicSecurityFileV2['coverage']['providers'] = {};
   for (const entry of entries)
@@ -80,35 +93,74 @@ export function coverageOf(entries: Entry[]): PublicSecurityFileV2['coverage'] {
 }
 
 /**
- * Checks the v2 shape, recomputes coverage from entries, and hands the entries to
- * `checkEntries` (the v1 entry checks). Throws ScanError on any mismatch.
+ * Checks the whole v2 file. `checkEntries` runs the text checks for entries (fixed
+ * messages and so on), so a caller can pass the v1 entry checks. Throws ScanError.
  */
-export function validatePublicFileV2(value: unknown, checkEntries: (entries: Entry[]) => void): PublicSecurityFileV2 {
-  const file = value as PublicSecurityFileV2;
+export function validatePublicFileV2(value: unknown, checkEntries: (entries: Entry[]) => void = () => {}): PublicSecurityFileV2 {
   const fail = (why: string): never => {
     throw new ScanError('invalid-input', `The v2 security file ${why}.`);
   };
-  if (file?.schemaVersion !== PUBLIC_SECURITY_SCHEMA_V2) fail('has another schema');
+  if (!isObject(value)) fail('is not an object');
+  const file = value as unknown as PublicSecurityFileV2;
+  onlyKeys(value as object, ['schemaVersion', 'generatedAt', 'scanner', 'snapshot', 'providers', 'changes', 'entries', 'coverage', 'run'], 'the file', fail);
+  if (file.schemaVersion !== PUBLIC_SECURITY_SCHEMA_V2) fail('has another schema');
   if (!isTime(file.generatedAt)) fail('has no valid generatedAt');
-  if (typeof file.scanner?.name !== 'string' || typeof file.scanner?.version !== 'string') fail('has no scanner');
-  if (!SHA256.test(file.snapshot?.digest ?? '')) fail('has no valid snapshot digest');
+  if (!isObject(file.scanner)) fail('has no scanner');
+  onlyKeys(file.scanner, ['name', 'version'], 'scanner', fail);
+  if (file.scanner.name !== SCANNER_NAME || typeof file.scanner.version !== 'string' || !VERSION.test(file.scanner.version)) fail('has an invalid scanner');
+  if (!isObject(file.snapshot)) fail('has no snapshot');
+  onlyKeys(file.snapshot, ['digest', 'takenAt', 'sourcesDigest'], 'snapshot', fail);
+  if (!SHA256.test(file.snapshot.digest ?? '')) fail('has no valid snapshot digest');
   if (file.snapshot.takenAt !== null && !isTime(file.snapshot.takenAt)) fail('has an invalid snapshot time');
-  if (!Array.isArray(file.providers)) fail('has no providers list');
-  for (const provider of file.providers) {
-    if (typeof provider?.name !== 'string' || typeof provider.version !== 'string' || !(provider.rules === null || typeof provider.rules === 'string') || !SHA256.test(provider.config) || !isCount(provider.policy)) fail('has an invalid provider');
+  if (file.snapshot.sourcesDigest !== null && !SHA256.test(file.snapshot.sourcesDigest ?? '')) fail('has an invalid sources digest');
+  if (!Array.isArray(file.providers) || file.providers.length > 2) fail('has no valid providers list');
+  const names = new Set<string>();
+  for (const provider of file.providers as unknown[]) {
+    if (!isObject(provider)) fail('has an invalid provider');
+    const item = provider as Record<string, unknown>;
+    onlyKeys(item, ['name', 'version', 'rules', 'config', 'policy'], 'a provider', fail);
+    if (!(PROVIDER_NAMES as readonly unknown[]).includes(item.name) || names.has(item.name as string)) fail('has a provider that is not allowed or is listed twice');
+    names.add(item.name as string);
+    if (typeof item.version !== 'string' || !VERSION.test(item.version)) fail('has an invalid provider version');
+    if (!(item.rules === null || (typeof item.rules === 'string' && RULES.test(item.rules)))) fail('has an invalid rules version');
+    if (typeof item.config !== 'string' || !SHA256.test(item.config)) fail('has an invalid provider config digest');
+    if (item.policy !== 1) fail('has a policy version this validator does not know');
   }
-  const changes = file.changes;
-  const numbers = [changes?.added, changes?.updated, changes?.removed, changes?.newlyFound, changes?.expired];
-  if (changes?.previous === null) {
-    if (typeof changes.reason !== 'string' || numbers.some((item) => item !== null)) fail('must say why its changes are empty, with null numbers');
+  if (!isObject(file.changes)) fail('has no changes');
+  onlyKeys(file.changes, ['previous', 'reason', 'added', 'updated', 'removed', 'newlyFound', 'expired'], 'changes', fail);
+  const numbers = ['added', 'updated', 'removed', 'newlyFound', 'expired'] as const;
+  if (file.changes.previous === null) {
+    if (!(CHANGE_REASONS as readonly unknown[]).includes(file.changes.reason) || numbers.some((key) => file.changes[key] !== null)) fail('must say why its changes are empty, with null numbers');
   } else {
-    if (!SHA256.test(changes?.previous?.digest ?? '') || numbers.some((item) => !isCount(item))) fail('has invalid change counts');
+    if (!isObject(file.changes.previous)) fail('has an invalid previous snapshot');
+    onlyKeys(file.changes.previous, ['digest', 'takenAt'], 'previous', fail);
+    if (!SHA256.test(file.changes.previous.digest as string) || (file.changes.previous.takenAt !== null && !isTime(file.changes.previous.takenAt))) fail('has an invalid previous snapshot');
+    if (file.changes.reason !== null) fail('has a reason although it compares with a previous snapshot');
+    if (numbers.some((key) => !isCount(file.changes[key]))) fail('has invalid change counts');
   }
-  if (!Array.isArray(file.entries)) fail('has no entries list');
+  if (!Array.isArray(file.entries) || file.entries.length > MAX_ENTRIES) fail('has no valid entries list');
+  for (const entry of file.entries) {
+    if (!isObject(entry)) fail('has an invalid entry');
+    onlyKeys(entry, ['digest', 'closureDigest', 'security'], 'an entry', fail);
+    if (!SHA256.test(entry.digest as string) || !SHA256.test(entry.closureDigest as string) || !Array.isArray(entry.security)) fail('has an invalid entry');
+    for (const security of entry.security as Array<Record<string, unknown>>) {
+      if (!isObject(security) || !(PROVIDER_NAMES as readonly unknown[]).includes(security.provider) || !(STATES as readonly unknown[]).includes(security.state)) fail('has a report with an invalid provider or state');
+      if (!names.has(security.provider as string)) fail('has a report from a provider that is not listed');
+    }
+  }
   checkEntries(file.entries as Entry[]);
-  const recomputed = coverageOf(file.entries as Entry[]);
-  if (JSON.stringify(file.coverage) !== JSON.stringify(recomputed)) fail('has coverage that does not match its entries');
+  if (!isObject(file.coverage)) fail('has no coverage');
+  onlyKeys(file.coverage, ['entries', 'distinctDigests', 'providers'], 'coverage', fail);
+  if (JSON.stringify(file.coverage) !== JSON.stringify(coverageOf(file.entries as Entry[]))) fail('has coverage that does not match its entries');
+  if (!isObject(file.run)) fail('has no run');
+  onlyKeys(file.run, ['listings', 'scanned', 'reused', 'timedOut', 'blocked', 'notRun', 'outOfDate', 'newFindings'], 'run', fail);
   const run = file.run;
-  if (!run || Object.values(run).some((item) => item !== null && !isCount(item))) fail('has an invalid run section');
+  for (const key of ['listings', 'scanned', 'reused', 'timedOut', 'blocked', 'notRun', 'outOfDate'] as const) if (!isCount(run[key])) fail(`has an invalid run count ${key}`);
+  if (!(run.newFindings === null || isCount(run.newFindings))) fail('has an invalid run count newFindings');
+  // The run's listings are split into outcomes, and every entry is one of them.
+  if (run.scanned + run.reused + run.timedOut + run.blocked + run.notRun !== run.listings) fail('has run counts that do not add up to the listings');
+  if (file.coverage.entries > run.listings) fail('has more entries than listings');
+  if (run.outOfDate > file.coverage.entries) fail('has more out-of-date entries than entries');
+  if ((file.changes.previous === null) !== (run.newFindings === null)) fail('has newFindings that does not match whether a previous snapshot exists');
   return file;
 }

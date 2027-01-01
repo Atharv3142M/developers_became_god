@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
-import { coverageOf, PUBLIC_SECURITY_SCHEMA_V2, validatePublicFileV2 } from '../src/catalog/security-v2.ts';
+import { attachSecurity } from '../src/catalog/security.ts';
+import { coverageOf, PUBLIC_SECURITY_SCHEMA_V2, snapshotDigestOf, validatePublicFileV2 } from '../src/catalog/security-v2.ts';
 
 const noEntryChecks = () => {};
 
@@ -50,5 +51,61 @@ describe('public security file v2', () => {
   it('counts coverage by provider state from entries', async () => {
     const file = await example();
     assert.deepEqual(coverageOf(file.entries).providers, { 'dbg-static': { complete: 1, partial: 0, failed: 0, unavailable: 0 } });
+  });
+
+  it('refuses an unknown field at the top, in a provider, and in a change', async () => {
+    for (const edit of [
+      (file: any) => { file.extra = 1; },
+      (file: any) => { file.providers[0].extra = 1; },
+      (file: any) => { file.changes.extra = 1; },
+      (file: any) => { file.run.extra = 1; },
+    ]) {
+      const file = await example();
+      edit(file);
+      assert.throws(() => validatePublicFileV2(file), { code: 'invalid-input' });
+    }
+  });
+
+  it('allows only the two providers, each once', async () => {
+    const file = await example();
+    file.providers[0].name = 'other-tool';
+    assert.throws(() => validatePublicFileV2(file), { code: 'invalid-input' });
+    const twice = await example();
+    twice.providers.push({ ...twice.providers[0] });
+    assert.throws(() => validatePublicFileV2(twice), { code: 'invalid-input' });
+  });
+
+  it('checks versions and the change reason against strict patterns', async () => {
+    const version = await example();
+    version.providers[0].version = 'x'.repeat(50);
+    assert.throws(() => validatePublicFileV2(version), { code: 'invalid-input' });
+    const reason = await example();
+    reason.changes.reason = 'Any text the scan wrote';
+    assert.throws(() => validatePublicFileV2(reason), { code: 'invalid-input' });
+  });
+
+  it('refuses run counts that contradict the listings and the entries', async () => {
+    const sum = await example();
+    sum.run.listings = 2;
+    assert.throws(() => validatePublicFileV2(sum), { code: 'invalid-input' });
+    const entries = await example();
+    entries.run = { listings: 0, scanned: 0, reused: 0, timedOut: 0, blocked: 0, notRun: 0, outOfDate: 0, newFindings: null };
+    assert.throws(() => validatePublicFileV2(entries), { code: 'invalid-input' });
+  });
+
+  it('computes the snapshot digest from the sorted listing pairs, with this test value', () => {
+    const pairs = [
+      { digest: `sha256:${'b'.repeat(64)}`, closureDigest: `sha256:${'c'.repeat(64)}` },
+      { digest: `sha256:${'a'.repeat(64)}`, closureDigest: `sha256:${'d'.repeat(64)}` },
+      { digest: `sha256:${'a'.repeat(64)}`, closureDigest: `sha256:${'c'.repeat(64)}` },
+    ];
+    assert.equal(snapshotDigestOf(pairs), 'sha256:2f1e6b2a30934117258df45887ecca013576a663143de5f845236dbd8c8c9a3b');
+    assert.equal(snapshotDigestOf([...pairs].reverse()), snapshotDigestOf(pairs));
+  });
+
+  it('runs the v2 validator when a file is attached', async () => {
+    const file = await example();
+    file.run.scanned = 9;
+    assert.throws(() => attachSecurity({ skills: [], counts: { securityComplete: 0, builtinComplete: 0 } }, file), { code: 'invalid-input' });
   });
 });
