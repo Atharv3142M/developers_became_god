@@ -99,7 +99,7 @@ describe('closing a batch whose process exited while another process kept its ou
         `import { writeFileSync } from 'node:fs';`,
         // A process that inherits this one's stdout and outlives it.
         // Windows ends a normal child together with its parent, so the holder is detached to outlive it.
-        `const holder = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: ['ignore', 'inherit', 'ignore'] });`,
+        `const holder = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { detached: true, stdio: ['ignore', 'inherit', 'ignore'] });`,
         `writeFileSync(${JSON.stringify(pidFile)}, String(holder.pid));`,
         `process.stdin.setEncoding('utf8');`,
         `let buffer = '';`,
@@ -123,6 +123,8 @@ describe('closing a batch whose process exited while another process kept its ou
       assert.ok(Date.now() - started < 3_000, 'close returns on the exit, not at its limit');
       assert.equal(alive(holderPid), true, 'the other process still holds the output, so close did not wait for it');
     } finally {
+      // If an assertion failed before the pid was read, the pid file may still hold it. The holder also ends by itself.
+      if (holderPid === 0) holderPid = await readFile(pidFile, 'utf8').then(Number, () => 0);
       if (holderPid > 0 && alive(holderPid)) process.kill(holderPid);
     }
   });
