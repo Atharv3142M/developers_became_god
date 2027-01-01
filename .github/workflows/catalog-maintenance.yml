@@ -74,7 +74,8 @@ jobs:
           # A failed source keeps its last good pin. check-sources exits 1 in that case,
           # and the plan reads its failure lines.
           timeout --kill-after=30s 10m node scripts/check-sources.ts --output "$work/sources.json" >/dev/null 2>"$work/failures.txt" || echo "check-sources reported failures"
-          cat "$work/failures.txt" >&2
+          # Strip control characters: repository names and messages from GitHub are copied into this log.
+          tr -cd '[:print:]\n\t' < "$work/failures.txt" >&2
           test -s "$work/sources.json" || { echo "::error::check-sources wrote no list"; exit 1; }
       - name: Build the snapshot from the new pins
         id: build
@@ -116,18 +117,16 @@ jobs:
             ${{ runner.temp }}/maintenance/snapshot/duplicates.json
             ${{ runner.temp }}/maintenance/snapshot/NOTICES.md
 
-  propose:
-    name: Open the catalog pull request
+  verify:
+    name: Verify the committed files and run the full checks
     needs: plan
     if: needs.plan.outputs.propose == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # Read-only. The checks run project code, so no step here has a write token.
     permissions:
       actions: read
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      BRANCH: chore/catalog-maintenance
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -137,6 +136,8 @@ jobs:
           node-version: '24'
       - run: npm ci --ignore-scripts
       - name: Download the plan artifact of this run
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: gh run download "$GITHUB_RUN_ID" --name catalog-maintenance --dir "$RUNNER_TEMP/incoming"
       - name: Copy the five committed catalog files
         run: |
@@ -152,16 +153,84 @@ jobs:
         run: timeout --kill-after=60s 18m node scripts/scan-catalog.ts --check
       - name: Run the full local checks
         run: timeout --kill-after=60s 15m npm run check:full
-      - name: Commit on the maintenance branch
-        id: commit
+      - name: Pack the verified files with checksums
         run: |
           set -euo pipefail
+          out="$RUNNER_TEMP/verified"
+          mkdir -p "$out"
+          cp catalog/sources.json catalog/catalog.json catalog/evidence.json catalog/duplicates.json catalog/NOTICES.md "$out/"
+          (cd "$out" && sha256sum sources.json catalog.json evidence.json duplicates.json NOTICES.md > SHA256SUMS)
+      - name: Upload the verified files
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: catalog-verified
+          retention-days: 14
+          path: ${{ runner.temp }}/verified
+
+  push:
+    name: Push the maintenance branch
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The only job with write access. It runs no project code: it checks out main,
+    # copies the verified files, and pushes one branch. GH_TOKEN is used by gh and
+    # git only in the steps below.
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    env:
+      BRANCH: chore/catalog-maintenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --name catalog-verified --dir "$RUNNER_TEMP/verified"
+      - name: Check the checksums and copy the files
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/verified"
+          sha256sum --check --strict SHA256SUMS
+          cd "$GITHUB_WORKSPACE"
+          cp "$RUNNER_TEMP/verified/sources.json" catalog/sources.json
+          cp "$RUNNER_TEMP/verified/catalog.json" catalog/catalog.json
+          cp "$RUNNER_TEMP/verified/evidence.json" catalog/evidence.json
+          cp "$RUNNER_TEMP/verified/duplicates.json" catalog/duplicates.json
+          cp "$RUNNER_TEMP/verified/NOTICES.md" catalog/NOTICES.md
           git add catalog/sources.json catalog/catalog.json catalog/evidence.json catalog/duplicates.json catalog/NOTICES.md
           if git diff --cached --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Nothing changed in the committed files. No pull request."
-            exit 0
+            echo "No change in the committed files. Nothing pushed." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_ENV"
           fi
+      - name: Skip the push while a maintenance pull request is open
+        if: env.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          open="$(gh pr list --head "$BRANCH" --state open --json number,createdAt --jq '.[0] // empty')"
+          if [ -n "$open" ]; then
+            number="$(printf '%s' "$open" | node -e "process.stdout.write(String(JSON.parse(require('node:fs').readFileSync(0,'utf8')).number))")"
+            created="$(printf '%s' "$open" | node -e "process.stdout.write(JSON.parse(require('node:fs').readFileSync(0,'utf8')).createdAt)")"
+            days=$(( ( $(date -u +%s) - $(date -u -d "$created" +%s) ) / 86400 ))
+            {
+              echo "## Catalog maintenance: push skipped"
+              echo
+              echo "Pull request #$number from \`$BRANCH\` is open, and it was opened $days days ago. The branch was left alone, so that its reviewed head does not change."
+              echo "Merge it or close it to let the next daily run update the branch."
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "$days" -gt 7 ]; then
+              echo "::warning::Catalog maintenance pull request #$number has been open for $days days and blocks the daily update."
+            fi
+            echo "skip=true" >> "$GITHUB_ENV"
+          fi
+      - name: Commit on the maintenance branch
+        if: env.skip != 'true'
+        run: |
+          set -euo pipefail
           git checkout -B "$BRANCH"
           git -c user.name="Atharv3142M" -c user.email="92430534+Atharv3142M@users.noreply.github.com" commit \
             --author="Atharv3142M <92430534+Atharv3142M@users.noreply.github.com>" \
@@ -173,26 +242,23 @@ jobs:
 
           Co-Authored-By: Claude <noreply@anthropic.com>
           EOF
-          echo "changed=true" >> "$GITHUB_OUTPUT"
       - name: Push the maintenance branch
-        if: steps.commit.outputs.changed == 'true'
+        if: env.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # The branch belongs to this workflow and is rebuilt from main on every run.
-          # Work that a person adds to it is replaced, so it must go to another branch.
+          # The branch belongs to this workflow and is rebuilt from main on every run
+          # that finds no open pull request. Hand edits on it are replaced.
           AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
             git push --force origin "HEAD:refs/heads/$BRANCH"
-      - name: Record the branch in the job summary
-        if: steps.commit.outputs.changed == 'true'
-        run: |
           {
             echo "## Catalog maintenance branch"
             echo
-            echo "Pushed \`$BRANCH\` at \`$(git rev-parse --short HEAD)\`. No pull request was opened."
-            echo "Open one from an account with access, then check that the required CI runs on its head."
+            echo "Pushed \`$BRANCH\` at \`$(git rev-parse --short HEAD)\`. No pull request was opened. Nothing merges automatically: a person or the integration thread must confirm every check on the exact head before merging."
             echo
             echo '```text'
-            cat "$RUNNER_TEMP/incoming/summary.txt"
+            echo "Checksums verified for the five committed files."
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
