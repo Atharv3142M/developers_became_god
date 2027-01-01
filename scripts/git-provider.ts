@@ -266,18 +266,26 @@ export class CatFileBatch {
     await this.chain;
     const session = this.session;
     this.session = null;
-    if (!session || session.closed) return;
-    // Returns only after the process has exited and its pipes are closed. Windows does not let a folder that git
-    // reads be deleted while the process runs, so the caller deletes its folder after this.
+    if (!session) return;
     holdOpen(session, true);
-    await new Promise<void>((resolve) => {
-      const kill = setTimeout(() => session.child.kill(), 5_000);
-      session.child.once('close', () => {
-        clearTimeout(kill);
-        resolve();
+    const { child } = session;
+    // Returns once the process has exited, so the caller can delete its folder: Windows does not let a folder that git
+    // reads be deleted while the process runs. Node's 'close' also waits for the pipes, and another process can keep
+    // a pipe open after git exits, so 'exit' is the event that counts. The whole wait is bounded.
+    if (!session.closed) {
+      await new Promise<void>((resolve) => {
+        const kill = setTimeout(() => child.kill(), 5_000);
+        const give = setTimeout(resolve, 10_000);
+        child.once('exit', () => {
+          clearTimeout(kill);
+          clearTimeout(give);
+          resolve();
+        });
+        child.stdin.end();
       });
-      session.child.stdin.end();
-    });
+    }
+    child.stdin.destroy();
+    child.stdout.destroy();
   }
 
   private async readOne(sha: string, limit: number, what: string, timeoutMs: number): Promise<Uint8Array> {
@@ -341,8 +349,10 @@ export class CatFileBatch {
       ),
     );
     child.on('exit', () => queue.fail(new ScanError('provider-error', 'git stopped while reading a file.')));
+    // A write to a child that has already exited is refused by its stdin; the batch has no use for that error.
+    child.stdin.on('error', () => undefined);
     const session: Session = { child, queue, closed: false };
-    child.once('close', () => {
+    child.once('exit', () => {
       session.closed = true;
     });
     this.session = session;
