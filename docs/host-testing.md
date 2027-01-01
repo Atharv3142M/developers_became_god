@@ -78,7 +78,7 @@ The test-only marketplace is a folder with the unzipped ZIP in `plugins/develope
 
 It is a test setup, not part of the shipped ZIP. Use a fresh `CODEX_HOME` outside `/tmp`, because Codex cannot create its command aliases under `/tmp`.
 
-### Signed-in steps (none run yet)
+### Signed-in steps (run once on Windows, see results below)
 
 These steps use Atharv's own sign-ins on his PC. Atharv approved up to 8 short prompts in total, with Claude Code capped at $1 for all of them, and retries counted. This plan sends **5 prompts**: 1 for Claude Code plugin activation (step A) and 4 for the harness (step C, 2 per host). Step B (Codex plugin) is **not run** in this round, for the reason given below. These steps are not evidence until they have been run and the results recorded.
 
@@ -186,6 +186,58 @@ A missing `config.toml` is recorded as `absent`, and so is a missing `plugins\ca
 - **Not tested:** a check that did not run, with its reason.
 
 Run `--check` on the saved files afterwards. Changing the fixture would change its digest and make the CI evidence stale, so the fixture is left as it is.
+
+## Signed-in runs on Windows, 1 January 2027
+
+These are the first signed-in runs of the plugin steps and the harness. They were run by the owner on his own Windows PC, with his own sign-ins, and they used 5 of the 8 prompts approved for this round. They were not repeated. Raw outputs and evidence files are kept on the PC and are not in the repository, because they include local paths.
+
+**Setup**
+
+- Windows 10.0.26200 x64, Windows PowerShell 5.1. The steps above say PowerShell 7, so this is a deviation. The commands worked in 5.1, but they were not checked in 7.
+- Node.js v24.22.1.
+- Claude Code 2.1.358. Its model is recorded in the evidence file, not here.
+- Codex 0.149.1. The steps above were written for 0.180.0, so this is a deviation. All five help lines the preflight checks were present in 0.149.1.
+- Zip hashes matched the approved values before any run.
+- Each Claude Code process had a cap of $0.25. Actual spend was not recorded.
+
+**Results**
+
+| Run | Prompts | Result |
+| --- | --- | --- |
+| A, Claude Code plugin | 1 | **Fail under the written rule** (see below) |
+| C, harness, Claude Code | 2 | **Pass** on all six checks |
+| C, harness, Codex 0.149.1 | 2 | **Fail** on three checks (see below) |
+| Codex state check in step C | | **Fail**: the `plugins\cache` listing changed during the run |
+| B, Codex plugin | 0 | Not run |
+
+**Step A (Claude Code plugin).** The written rule required a `Skill` tool event showing that the plugin skill started. The event stream had none. What it did show:
+
+- The first event (init) lists the plugin `developers-became-god` and the skill `developers-became-god:plan-project-skills`, both among the skills and the slash commands.
+- The model made one `Read` of `references/planning.md`, inside the unzipped plugin folder in the scratch folder.
+- Two tool calls were denied because the run used `dontAsk` mode, and one `Read` of the scratch folder itself returned an error.
+- No file was written except the output file.
+
+The recorded result is a fail under the rule as it was written. The rule is not changed afterwards to make this run pass. Whether a user-typed slash command starts a plugin skill without a `Skill` tool event is not settled. The Claude Code documentation says that when a skill is invoked, its rendered `SKILL.md` enters the conversation. It was not possible to read the full page in this round, so this is not verified.
+
+**Step C, Claude Code.** All six checks passed: discovery, explicit invocation, implicit activation, resource loading, output correctness and uninstall. The answers were `LANTERN-7C41 MARROW-58E2 12` and `LANTERN-7C41 OSPREY-A96F 27`. Each prompt was capped at $0.25.
+
+**Step C, Codex 0.149.1.**
+
+- Discovery, explicit invocation and uninstall passed.
+- Implicit activation failed. The answer was: "I couldn't retrieve the status: the project knowledge connection requires reauthentication, and local file access is restricted. Please reconnect the project knowledge app and try again." The answer had neither the fixture word nor the expected words.
+- Resource loading failed. The explicit answer was `LANTERN-7C41 UNKNOWN`. `SKILL.md` was read, but `references/lamps.md` was not.
+- Output correctness failed. The answer was the same as the explicit one, so the check failed for the same reason.
+- The harness exited with code 3, which means one or more checks failed.
+
+**Codex state check.** The SHA-256 of `config.toml` was the same before and after. The `plugins\cache` listing changed: files named `.codex-remote-plugin-install.json` appeared in the run window. The cause was not found. Under the rule in this section, a change is a fail for the Codex call.
+
+**What these results do not show**
+
+- No Codex run on Windows with 0.180.0, and no Codex run on any other system in this round.
+- No plugin skill has been shown to start in Codex. Step B was not run.
+- The Codex failures do not have a proven cause. The answer text mentions file access being restricted. That is consistent with the read-only sandbox (`--sandbox read-only`) blocking the model from reading the linked file, and with the older version 0.149.1. It is not proof of either. The same fixture passed in Claude Code, which makes a fixture-format problem less likely but does not rule it out. The Codex skill documentation and changelog could not be read in this round.
+- Claude Code 2.1.358 passed on Windows with this one test skill. It says nothing about other skills, other versions or other systems.
+- None of these results is a `dbg.host-evidence/v1` record in `host-evidence`. The catalog still shows every host as `untested`.
 
 ## Is old evidence still good?
 
