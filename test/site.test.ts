@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,7 +12,7 @@ import { githubUrl, html } from '../site/client/html.js';
 import { freshnessAt } from '../site/client/freshness.js';
 import { decode, near, OVERALL_STATES, parseState, search, suggest, terms, toParams, typos, type IndexMeta, type IndexRow } from '../site/client/search.js';
 import * as words from '../site/client/words.js';
-import { buildModel, overallKey, planCommand, readCatalog, readDistinct, scanKey } from '../site/model.ts';
+import { buildModel, overallKey, planCommand, readCatalog, readDistinct, readSecurityFile, scanKey } from '../site/model.ts';
 import { readiness } from '../site/passport.ts';
 import { skillRow } from '../site/client/rows.js';
 import { COMMANDS } from '../site/pages/text.ts';
@@ -201,10 +202,12 @@ test('one bad or missing scan outweighs a clean one', () => {
   const catalog = syntheticCatalog();
   const clean = catalog.skills.flatMap((skill) => skill.security).find((report) => report.state === 'complete' && report.decision === 'no-blocking-findings');
   assert.ok(clean);
-  const report: CatalogSecurity = { ...clean, expiresAt: null };
+  const report: CatalogSecurity = { ...clean, provider: 'skillspector', expiresAt: null };
   const key = (...security: Array<typeof report>) => scanKey({ ...catalog.skills[0], security }, catalog);
   assert.equal(key(), 'none');
   assert.equal(key(report), 'complete');
+  // Built-in checks alone are never a full scan.
+  assert.equal(key({ ...report, provider: 'dbg-static' }), 'builtin');
   assert.equal(key(report, { ...report, state: 'partial' }), 'partial');
   assert.equal(key(report, { ...report, decision: 'blocked' }), 'blocked');
   assert.equal(key({ ...report, state: 'failed' }), 'failed');
@@ -355,6 +358,38 @@ test('the default build has no privacy or terms page and no link to one', async 
   const off = await build(real, { base, origin: 'https://example.org', indexable: true, legalPages: true });
   assert.match(text(off.files, 'terms/index.html'), /noindex/);
   assert.match(text(off.files, 'privacy/index.html'), /noindex/);
+});
+
+test('a finished scan on the real snapshot always includes a finished SkillSpector scan', async () => {
+  const catalog = readCatalog(await readFile(join(ROOT, 'site', 'catalog.json'), 'utf8'));
+  for (const skill of catalog.skills) {
+    const key = scanKey(skill, catalog);
+    if (key === 'complete') assert.ok(skill.security.some((report) => report.provider === 'skillspector' && report.state === 'complete'), skill.id);
+    if (key === 'builtin') assert.ok(skill.security.every((report) => report.provider !== 'skillspector' || report.state !== 'complete'), skill.id);
+  }
+});
+
+test('the security file is read with or without its newer fields, and a missing field is never shown as zero', async () => {
+  const catalogText = await readFile(join(ROOT, 'site', 'catalog.json'), 'utf8');
+  const duplicates = await readFile(join(ROOT, 'site', 'duplicates.json'), 'utf8');
+  const current = await readFile(join(ROOT, 'catalog', 'security.json'), 'utf8');
+  const bare = await buildSite({ catalog: catalogText, duplicates, notices, base, security: current });
+  const bareLine = text(bare.files, 'security/index.html');
+  assert.match(bareLine, /coverage matches the page/);
+  assert.match(bareLine, /generated time unavailable/);
+  assert.match(bareLine, /scanner versions unavailable/);
+  assert.match(bareLine, /changes since the last refresh unavailable/);
+  const newer = JSON.parse(current);
+  newer.generatedAt = '2027-01-01T00:00:00.000Z';
+  newer.scanner = { dbg: '1.0.0', skillspector: '2.14.0' };
+  newer.snapshot = createHash('sha256').update(catalogText).digest('hex');
+  newer.changes = { added: 0, updated: 0, removed: 0, newlyFound: 0, expired: 0 };
+  const full = await buildSite({ catalog: catalogText, duplicates, notices, base, security: JSON.stringify(newer) });
+  const fullLine = text(full.files, 'security/index.html');
+  assert.match(fullLine, /generated 2027-01-01/);
+  assert.match(fullLine, /skillspector 2\.14\.0/);
+  assert.match(fullLine, /changes since the last refresh supplied/);
+  assert.throws(() => readSecurityFile('{"schemaVersion":"dbg.catalog-security/v0"}'), /another schemaVersion/);
 });
 
 test('the Security page counts agree with security.json and the snapshot', async () => {

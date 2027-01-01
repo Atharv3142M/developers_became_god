@@ -42,6 +42,44 @@ function fail(message: string): never {
 type Loose = Record<string, unknown>;
 
 /** Checks the shape that the pages rely on. Unknown words would have no explanation, so they are refused too. */
+/** The public security file. Its newer fields are optional: an absent field is shown as unavailable, never as zero. */
+export interface SecurityFile {
+  schemaVersion: string;
+  snapshot: string | null;
+  scanner: Record<string, string> | null;
+  generatedAt: string | null;
+  coverage: { listings: number; distinctSkills: number; securityComplete: { listings: number }; builtinComplete: { listings: number } } | null;
+  changes: unknown;
+}
+
+/** Reads catalog/security.json. Accepts the current file and one with the newer optional fields. */
+export function readSecurityFile(text: string): SecurityFile {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    fail('the security file is not valid JSON.');
+  }
+  const root = object(value, 'the security file');
+  if (root.schemaVersion !== 'dbg.catalog-security/v1') fail('the security file has another schemaVersion.');
+  if (root.entries !== undefined && !Array.isArray(root.entries)) fail('the security file entries are not a list.');
+  const coverage = root.coverage === undefined || root.coverage === null ? null : object(root.coverage, 'coverage');
+  if (coverage) {
+    whole(coverage.listings, 'coverage.listings');
+    whole(coverage.distinctSkills, 'coverage.distinctSkills');
+    whole(object(coverage.securityComplete, 'coverage.securityComplete').listings, 'coverage.securityComplete.listings');
+    whole(object(coverage.builtinComplete, 'coverage.builtinComplete').listings, 'coverage.builtinComplete.listings');
+  }
+  return {
+    schemaVersion: root.schemaVersion,
+    snapshot: typeof root.snapshot === 'string' ? root.snapshot : null,
+    scanner: root.scanner && typeof root.scanner === 'object' ? root.scanner as Record<string, string> : null,
+    generatedAt: typeof root.generatedAt === 'string' ? root.generatedAt : null,
+    coverage: coverage as SecurityFile['coverage'],
+    changes: root.changes ?? null,
+  };
+}
+
 export function readCatalog(text: string): Catalog {
   let value: unknown;
   try {
@@ -240,7 +278,9 @@ export function scanKey(skill: CatalogSkill, catalog: Catalog): ScanKey {
   if (finished.some((report) => report.decision === 'needs-review' && SEVERITIES.some((severity) => report.counts[severity] > 0))) return 'needs-review';
   if (finished.some((report) => report.state === 'partial')) return 'partial';
   if (finished.some((report) => report.decision === 'needs-review')) return 'needs-review';
-  return finished.every((report) => isExpired(report.expiresAt, catalog)) ? 'expired' : 'complete';
+  if (finished.every((report) => isExpired(report.expiresAt, catalog))) return 'expired';
+  // A listing with only the built-in checks finished is never shown as a full scan.
+  return reports.some((report) => report.provider === 'skillspector' && report.state === 'complete') ? 'complete' : 'builtin';
 }
 
 /** Compared with the snapshot and not with today, so that a build gives the same pages every time. */

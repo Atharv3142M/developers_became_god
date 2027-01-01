@@ -7,7 +7,7 @@ import type { CatalogSkill } from '../src/catalog/types.ts';
 import { html, sitePath, type Markup } from './client/html.js';
 import { OVERALL, dependencyLabel } from './client/status.js';
 import { HOSTS, LICENSE, NEEDS, REVIEW, SCAN, VERSION } from './client/words.js';
-import { isHeld, scanKey } from './model.ts';
+import { isExpired, isHeld, scanKey } from './model.ts';
 import { commitLink, refName, sourceOf, type Site } from './ui.ts';
 
 /** good: a check passed. attention: a person has to look. bad: a real finding or blocker. unknown: nothing was recorded. info: a plain fact. */
@@ -52,48 +52,23 @@ function dependencyCheck(skill: CatalogSkill): Check {
   return { label: 'Dependencies', tone, word: pending ? 'Dependency review pending' : dependencyLabel(skill.dependency.status, skill.dependency.requires.length), why: pending ? `${state.why} Some named dependencies have not been checked.` : state.why };
 }
 
-/** The seven states the Passport keeps apart. Each one says what was and was not checked. */
-export const PASSPORT_SCAN = {
-  complete: { label: 'Scan complete', why: 'The scan finished and reported findings, none of them blocking. Read them below.' },
-  clean: { label: 'No findings under the checks that ran', why: 'The scan finished and reported no findings. That only covers the checks that ran, and it does not make the skill safe.' },
-  findings: { label: 'Findings detected', why: 'The scan reported findings that a person has to review, or that block the skill.' },
-  incomplete: { label: 'Scan incomplete', why: 'The scan did not finish for every file or every provider, so its result says little.' },
-  unavailable: { label: 'Scan unavailable', why: 'The scanner could not run or gave no result for this version.' },
-  expired: { label: 'Evidence expired', why: 'The scan result has expired. Scan this version again before you rely on it.' },
-  none: { label: 'Not scanned', why: 'Nobody has recorded a security scan of this version. That is neither good nor bad.' },
-} as const;
-
-export type PassportScanKey = keyof typeof PASSPORT_SCAN;
-
-/** Maps the listing's scan state to one of the seven Passport states, from the reports of this version only. */
-export function passportScan(skill: CatalogSkill, catalog: Parameters<typeof scanKey>[1]): PassportScanKey {
-  const key = scanKey(skill, catalog);
-  const reports = skill.security;
-  const findings = reports.reduce((sum, report) => sum + Object.values(report.counts).reduce((a, b) => a + b, 0), 0);
-  if (key === 'expired') return 'expired';
-  if (key === 'blocked' || key === 'needs-review') return 'findings';
-  if (key === 'failed') return reports.some((report) => report.state === 'unavailable') ? 'unavailable' : 'incomplete';
-  if (key === 'partial') return 'incomplete';
-  if (key === 'none') return 'none';
-  return findings === 0 ? 'clean' : 'complete';
-}
-
-/** Findings of this version only: a count by severity and up to five sanitized summaries. Never quoted source text. */
-function findingsDetail(skill: CatalogSkill): Markup {
+/** The findings of this version only, with their scanners, file counts and dates. Sanitized summaries, never quoted text. */
+function findingsDetail(site: Site, skill: CatalogSkill): Markup {
   if (skill.security.length === 0) return html`<p class="hint">No scanner result is recorded for this version.</p>`;
+  const expired = skill.security.some((report) => isExpired(report.expiresAt, site.model.catalog));
   const rows = skill.security.flatMap((report) => report.findings.map((finding) => ({ provider: report.provider, ...finding })));
   const shown = rows.slice(0, 5);
-  return html`${skill.security.map((report) => html`<p class="hint">${report.provider === 'skillspector' ? 'SkillSpector' : 'DBG static checks'} ${report.providerVersion ?? 'version not recorded'}, analyzed ${report.analyzedAt}. Files analyzed: ${report.files.analyzed ?? 'not recorded'} of ${report.files.total}.</p>`)}
+  return html`${skill.security.map((report) => html`<p class="hint">${report.provider === 'skillspector' ? 'SkillSpector' : 'DBG static checks'} ${report.providerVersion ?? 'version not recorded'}, analyzed ${report.analyzedAt}. Files analyzed: ${report.files.analyzed ?? 'not recorded'} of ${report.files.total}.${expired ? ' Expired.' : ''}</p>`)}
 ${shown.length === 0 ? html`<p class="hint">No findings were reported under the checks that ran.</p>` : html`<ul class="hint">${shown.map((finding) => html`<li><strong>${finding.severity}</strong> ${finding.rule}: ${finding.message}</li>`)}</ul>`}
-${rows.length > shown.length ? html`<p class="hint">${rows.length - shown.length} more are on the scan report summary in the catalog.</p>` : ''}`;
+${rows.length > shown.length ? html`<p class="hint">${rows.length - shown.length} more are in the scan report summary.</p>` : ''}`;
 }
 
 function securityCheck(site: Site, skill: CatalogSkill): Check {
-  const key = passportScan(skill, site.model.catalog);
-  const state = PASSPORT_SCAN[key];
-  // A finished scan is not a pass: only a clean finished scan and a finished scan get the neutral mark, never the tick.
-  const tone: Tone = key === 'complete' || key === 'clean' ? 'neutral' : key === 'findings' ? 'bad' : key === 'none' ? 'unknown' : 'attention';
-  return { label: 'Security scan', tone, word: state.label, why: `${state.why} A scan is not a guarantee of safety.`, detail: findingsDetail(skill) };
+  const key = scanKey(skill, site.model.catalog);
+  const scan = SCAN[key];
+  // A finished scan is not a pass: it gets the neutral mark, never the tick that means a check passed.
+  const tone: Tone = key === 'complete' || key === 'builtin' ? 'neutral' : key === 'blocked' ? 'bad' : key === 'none' ? 'unknown' : 'attention';
+  return { label: 'Security scan', tone, word: scan.label, why: `${scan.why} A scan is not a guarantee of safety.`, detail: findingsDetail(site, skill) };
 }
 
 function licenseCheck(skill: CatalogSkill): Check {
