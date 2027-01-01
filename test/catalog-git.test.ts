@@ -72,8 +72,6 @@ before(async () => {
   commits = { a, b, side };
 });
 
-after(async () => rm(root, { recursive: true, force: true }));
-
 // Every provider is closed after the file, so its git batch process does not outlive the tests.
 const opened: GitProvider[] = [];
 const provider = (refs: Record<string, string>, dir = 'cache') => {
@@ -81,8 +79,10 @@ const provider = (refs: Record<string, string>, dir = 'cache') => {
   opened.push(made);
   return made;
 };
+// The providers close before the folder is deleted: Windows does not allow a folder that a process reads to be removed.
 after(async () => {
   await Promise.all(opened.map((made) => made.close()));
+  await rm(root, { recursive: true, force: true });
 });
 
 test('a pinned commit is scanned with git, and gives the same scan twice', async () => {
