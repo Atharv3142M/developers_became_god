@@ -12,7 +12,7 @@ function report(provider: string, digest: string, closure: string, finishedAt: s
     scope: { files: 2, analyzed: 2 },
     state: 'complete',
     reasons: [],
-    findings: [{ rule: 'R1', message: 'A finding', category: null, severity: 'high', path: 'SKILL.md', line: 3, excerpt }],
+    findings: [{ rule: provider === 'dbg-static' ? 'hidden-comment' : 'E1', message: provider === 'dbg-static' ? 'An HTML comment. A rendered page hides it, but an agent reads it.' : 'Rule E1 matched. The matched text is not published.', category: null, severity: 'high', path: 'SKILL.md', line: 3, excerpt }],
     suppressed: [],
     advisories: { state: 'not-checked', mode: null, snapshot: null },
     upstream: null,
@@ -96,6 +96,30 @@ describe('public finding messages', () => {
   it('refuses a path or category that is not plain', () => {
     const file = publicSecurityFile([withFinding('skillspector', 'E1', 'x')]);
     file.entries[0].security[0].findings[0].path = '../etc/passwd';
+    assert.throws(() => attachSecurity({ skills: [], counts: { securityComplete: 0, builtinComplete: 0 } }, file));
+  });
+
+  it('publishes a rule name only from the allowed sets', () => {
+    const named = withFinding('skillspector', `Shadow Command: ${MARKER}`, 'x');
+    const file = publicSecurityFile([named]);
+    assert.equal(JSON.stringify(file).includes(MARKER), false);
+    assert.equal(file.entries[0].security[0].findings[0].rule, 'unrecognized-rule');
+    const dbg = withFinding('dbg-static', `hidden-comment ${MARKER}`, 'x');
+    assert.equal(JSON.stringify(publicSecurityFile([dbg])).includes(MARKER), false);
+  });
+
+  it('drops a reason that is not one of the fixed reasons', () => {
+    const reasoned = { ...withFinding('dbg-static', 'hidden-comment', 'An HTML comment. A rendered page hides it, but an agent reads it.') } as SecurityReport;
+    reasoned.reasons = [{ code: 'x', message: `Upstream says ${MARKER}` }] as never;
+    reasoned.policy = { ...reasoned.policy, reasons: ['3 findings are of high or medium severity.'] };
+    const text = JSON.stringify(publicSecurityFile([reasoned]));
+    assert.equal(text.includes(MARKER), false);
+    assert.ok(text.includes('3 findings are of high or medium severity.'));
+  });
+
+  it('refuses a reason that is not fixed in a file', () => {
+    const file = publicSecurityFile([withFinding('dbg-static', 'hidden-comment', 'An HTML comment. A rendered page hides it, but an agent reads it.')]);
+    file.entries[0].security[0].reasons = [`Upstream ${MARKER}`];
     assert.throws(() => attachSecurity({ skills: [], counts: { securityComplete: 0, builtinComplete: 0 } }, file));
   });
 });
