@@ -175,17 +175,22 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` so that Node.js uses `HTTPS_PROXY` (N
 
 ## Stale lock recovery
 
-A project's lock is `.dbg-skills/apply.lock`. Most stale locks clear by themselves. If the owner has died, the next `dbg-skills recover` removes the lock and reports "No change was interrupted". Use these steps only when a DBG command says "Another process is using this project" and the checks below show that the lock is stale.
+A project's lock is `.dbg-skills/apply.lock`. Most stale locks clear by themselves. If the owner has died, the next `dbg-skills recover` removes the lock and reports "No change was interrupted".
 
-**The rule.** Remove the lock only when its process number (`pid`) is gone, or belongs to a program that is not DBG, and no DBG command is running in this project. Otherwise stop. For a lock that names another machine, run these checks on that machine. If you cannot reach that machine, stop.
+**Do not delete the lock because of the message alone.** The message "Another process is using this project. If none is running, delete ..." can appear while the owner is still running. Follow the steps below first.
+
+Use these steps only when a DBG command says "Another process is using this project", and the checks below show that the lock is stale.
+
+**The rule.** Remove the lock only when its process number (`pid`) is gone, or belongs to a program that is not DBG, and no DBG command is running in this project. If either check finds a DBG process, or you are not sure, stop. A false match only makes you stop, which is safe. For a lock that names another machine, run these checks on that machine. If you cannot reach that machine, stop.
 
 1. **Stop.** Change nothing yet.
 2. **Read the lock.** `cat .dbg-skills/apply.lock` (Linux, macOS) or `Get-Content .dbg-skills\apply.lock` (Windows). Note the `host`, `pid` and `token`.
 3. **Check the host.** The `host` must be this machine (`hostname`). If it names another machine, run these steps on that machine instead.
-4. **Check the process.**
-   - Linux, macOS: `ps -p <pid> -o pid=,command=`. No output means the process is gone. A command that contains `dbg-skills` or `src/cli.ts` means it is a DBG process: stop.
-   - Windows PowerShell: `Get-CimInstance Win32_Process -Filter "ProcessId=<pid>" | Select-Object ProcessId, CommandLine`. No result means the process is gone. A command line that contains `dbg-skills` means it is a DBG process: stop.
-   - Also check for any DBG command in this project. Linux, macOS: `pgrep -fl "dbg-skills|src/cli.ts"`. Windows PowerShell: `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'dbg-skills' } | Select-Object ProcessId, CommandLine`. If one is running for this project, stop.
+4. **Check the process.** A DBG process can run as `dbg-skills`, or as `node .../developers-became-god/src/cli.js`. Both are matched by the pattern `dbg-skills|developers-became-god|src/cli\.(js|ts)`. On Windows, the path separator is `\`, so the pattern is `dbg-skills|developers-became-god|src[\\/]cli\.(js|ts)`.
+   - Linux, macOS, the process: `ps -p <pid> -o pid=,command=`. No output means the process is gone. Output that matches the pattern means it is a DBG process: stop.
+   - Linux, macOS, any DBG command: `pgrep -fl "dbg-skills|developers-became-god|src/cli\.(js|ts)"`. Any match that belongs to this project: stop.
+   - Windows PowerShell, the process: `Get-CimInstance Win32_Process -Filter "ProcessId=<pid>" | Select-Object ProcessId, CommandLine`. No result means the process is gone. A command line that matches the pattern means it is a DBG process: stop.
+   - Windows PowerShell, any DBG command: `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'dbg-skills|developers-became-god|src[\\/]cli\.(js|ts)' } | Select-Object ProcessId, CommandLine`. Any match that belongs to this project: stop.
 5. **If you must stop**, wait for the DBG process to finish, or stop that process yourself. Then go back to step 2.
 6. **Right before deleting, read the lock again.** The `pid` and `token` must match step 2. If either changed, another process took the lock: go back to step 2.
 7. **Delete `.dbg-skills/apply.lock`.** Delete only that file. Leave everything else in `.dbg-skills` alone.
@@ -194,9 +199,13 @@ A project's lock is `.dbg-skills/apply.lock`. Most stale locks clear by themselv
 On Linux and macOS, the lock names a socket, `dbg-lock-<token>.sock`, in the system temp folder. That folder is `os.tmpdir()`, which is the `TMPDIR` variable when it is set. A socket left behind is safe to delete once no DBG process is running. Windows uses a named pipe, so there is no file to remove.
 
 **What was tested.**
-- On Linux: a lock whose owner was killed was cleared by `recover` on its own. A lock held by a live owner was refused and left in place.
-- On Linux: a lock naming another machine was refused by `recover`. The lock was a hand-written file that names another machine. It was not written by a second computer. After the steps above removed it, `recover`, `verify` and `doctor` all exited 0 on a real applied project.
-- Not run: the Windows steps, which the Windows PC is testing from this text. No macOS step was run.
+- Linux: a lock whose owner was killed was cleared by `recover` on its own. A lock held by a live owner was refused and left in place.
+- Linux: a lock naming another machine was refused by `recover`. The lock was a hand-written file that names another machine. It was not written by a second computer. After the steps above removed it, `recover`, `verify` and `doctor` exited 0 on a real applied project.
+- Linux: the process pattern matched an installed DBG command started from the CI-checked 1.0.0 package (`dbg-skills mcp`), and its `src/cli.js` form. It did not match an unrelated process.
+- Windows, on a PC, with the CI-built package: a lock owned by a live process that was not DBG was refused by `recover`. After the steps, `recover`, `verify` and `doctor` exited 0. Matching the pattern against a running installed DBG command on Windows is being checked on the PC now; its result is pending.
+- macOS: none of these steps was run.
+
+**Known limit.** The busy message suggests deleting the lock even when its owner is alive. That message is in the packaged code. Changing it is planned for after 1.0.0. Until then, follow these steps before deleting anything.
 
 ## What it does not prove
 
