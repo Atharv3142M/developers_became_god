@@ -1,17 +1,37 @@
 name: Source layout or pack recipe
-description: A public skill repository DBG should read better
+description: A public skill repository DBG should read better, or add to the catalog
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [Submit a skill source](../../docs/submit-a-source.md) first. DBG never installs or runs a submitted skill. Do not paste secrets, tokens or private paths.
   - type: input
     id: repo
     attributes:
-      label: Public GitHub repository and commit SHA
+      label: Public GitHub repository (owner/name)
+      placeholder: owner/name
+    validations:
+      required: true
+  - type: input
+    id: sha
+    attributes:
+      label: Full 40-character commit SHA
+      description: A branch or tag name is not enough. The listing is pinned to a commit.
+      placeholder: 0123456789abcdef0123456789abcdef01234567
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: License the repository declares, and the file that declares it
+      placeholder: Apache-2.0, LICENSE
     validations:
       required: true
   - type: textarea
     id: evidence
     attributes:
       label: What should DBG report?
-      description: For a dependency, link the file and line that show whether the sibling skill is required.
+      description: For a dependency, link the file and line that show whether the sibling skill is required. Quote at most a short line.
     validations:
       required: true
   - type: checkboxes
@@ -20,3 +40,10 @@ body:
       label: Publisher
       options:
         - label: I maintain this repository
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you submit
+      options:
+        - label: I have not pasted secrets, tokens, private paths or whole skill bodies
+          required: true
