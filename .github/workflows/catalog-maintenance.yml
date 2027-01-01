@@ -251,6 +251,49 @@ jobs:
             echo "skip=true" >> "$GITHUB_ENV"
             exit 0
           fi
+          # A push replaces the remote branch. Replace it only when that branch holds nothing a person wrote:
+          # it is absent, or already part of main, or it is exactly one commit on top of main that carries
+          # this workflow's subject and changes only the five committed catalog files. Otherwise skip and say why.
+          if [ -n "$remote_sha" ]; then
+            git fetch --quiet --no-tags origin "refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+            base="$(git rev-parse HEAD~1)"
+            reason=""
+            if ! git merge-base --is-ancestor "$remote_sha" "$base"; then
+              outside="$(git rev-list "$base..$remote_sha")"
+              count="$(printf '%s\n' "$outside" | grep -c . || true)"
+              if [ "$count" != 1 ]; then
+                reason="the remote branch holds $count commits that are not in main"
+              else
+                parent="$(git rev-parse "$remote_sha^")"
+                subject="$(git log -1 --format=%s "$remote_sha")"
+                other=""
+                while IFS= read -r f; do
+                  case "$f" in
+                    catalog/sources.json|catalog/catalog.json|catalog/evidence.json|catalog/duplicates.json|catalog/NOTICES.md) ;;
+                    *) other="$f" ;;
+                  esac
+                done < <(git diff --name-only "$parent" "$remote_sha")
+                if ! git merge-base --is-ancestor "$parent" "$base"; then
+                  reason="the remote commit does not sit on main"
+                elif [ "$subject" != "Refresh curated catalog from pinned sources" ]; then
+                  reason="the remote commit has a subject this workflow does not write"
+                elif [ -n "$other" ]; then
+                  reason="the remote commit changes $other, which is not one of the five catalog files"
+                fi
+              fi
+            fi
+            if [ -n "$reason" ]; then
+              {
+                echo "## Catalog maintenance: push skipped"
+                echo
+                echo "The push was skipped because $reason. The branch was left as it is, so nothing that a person wrote is replaced."
+                echo "Move that work to another branch, or delete the branch, and the next daily run will rebuild it."
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::Catalog maintenance push skipped: $reason."
+              echo "skip=true" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          fi
           git push --force-with-lease="refs/heads/$BRANCH:$remote_sha" origin "HEAD:refs/heads/$BRANCH"
           pushed="$(git rev-parse --short HEAD)"
           {
