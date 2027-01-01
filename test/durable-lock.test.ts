@@ -43,6 +43,25 @@ test('a lock held by a live process is refused', async () => {
   }
 });
 
+test('a busy lock tells the reader to wait and never to delete the lock file', async () => {
+  const dir = await folder();
+  try {
+    const path = join(dir, 'apply.lock');
+    await writeFile(path, `${JSON.stringify({ pid: process.pid, host: hostname(), token: 'mine' })}\n`);
+    const error = await acquireLock(path, 'this project').then(
+      () => assert.fail('a live lock must be refused'),
+      (refused: unknown) => refused as Error,
+    );
+    assert.match(error.message, /Wait for it to finish, then try again/);
+    assert.match(error.message, /Stale lock recovery/);
+    assert.match(error.message, /https:\/\/github\.com\/Atharv3142M\/developers_became_god\/blob\/main\/docs\/project\.md#stale-lock-recovery/);
+    assert.doesNotMatch(error.message, /If none is running/);
+    assert.doesNotMatch(error.message, /delete .* and try again/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('on Windows a process that has just exited is judged once it is gone, not on the first refusal', async () => {
   const dir = await folder();
   const kill = process.kill;

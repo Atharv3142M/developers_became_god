@@ -396,12 +396,14 @@ try {
         const result = await run(crashed, [...args], { env: { SMOKE_KILL_AT: String(at) } });
         if (result.code === 0) return false;
         assert.equal(result.err, 'killed', `step ${at}`);
-        // Killed while it replaced the lock file of a dead process. No program
-        // can clear that without a race, so the message names the file to delete.
+        // Killed while it replaced the lock file of a dead process. The message names
+        // that file and points to the recovery steps, which cover it.
         const takeover = join(crashed, '.dbg-skills', 'apply.lock.takeover');
         if (existsSync(takeover)) {
           const busy = await expect(crashed, 1, 'recover');
-          assert.ok(busy.err.includes(`delete ${takeover} and try again`), busy.err);
+          assert.ok(busy.err.includes(takeover), busy.err);
+          assert.ok(busy.err.includes('Stale lock recovery'), busy.err);
+          assert.ok(!busy.err.includes('and try again'), busy.err);
           await rm(takeover);
         }
         await expect(crashed, 0, 'recover');
