@@ -144,6 +144,8 @@ Why it works this way is in [decision 5](adr/0005-external-skill-scanner.md).
 
 ## Scan the curated catalog
 
+These results were published after 1.0.0 and are not part of that release. The 1.0.0 release notes say it had no SkillSpector results.
+
 `scripts/scan-security-catalog.ts` runs the built-in checks, and SkillSpector when `--skillspector` is given, on every standalone skill of the pinned curated sources. It writes one report per skill and provider to `dist/security-reports/` (not committed). Reports keep upstream excerpts, so they stay out of git. The public catalog only gets the form described in `src/catalog/security.ts`: provider, state, decision, reasons, counts, path and line of each finding, and dates. Excerpts are dropped.
 
 ```sh
