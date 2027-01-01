@@ -47,6 +47,146 @@ Claude Code may only use its `Skill` and `Read` tools in this test, and stops at
 
 If the command is not found, pass its path with `--bin`.
 
+## The shipped plugin
+
+The release has two plugin ZIPs, built by `npm run package`: `dist/developers-became-god-claude-1.0.0.zip` for Claude Code and `dist/developers-became-god-openai-1.0.0.zip` for Codex. Both hold one skill, `plan-project-skills`.
+
+### Observed without an account
+
+Cloud sandbox, Claude Code 2.1.358 and Codex 0.180.0, no account. Nothing was sent to a model.
+
+- `claude plugin validate plugins/developers-became-god` passed. Its one advice line says the README has no marketplace install line.
+- `claude --plugin-dir ./plugins/developers-became-god plugin details developers-became-god` listed one skill, `plan-project-skills`, and no hooks, agents or MCP servers.
+- `codex plugin add` cannot use the Codex ZIP alone. Codex answered `marketplace root does not contain a supported manifest`. The ZIP has no `.agents/plugins/marketplace.json`, so Codex needs a marketplace around it.
+- With a test-only marketplace around the unzipped Codex ZIP (below), Codex 0.180.0 added the marketplace, installed `developers-became-god@dbg-test-wrapper` (version 1.0.0, enabled), listed it as installed, and removed it. That shows the ZIP's contents install and uninstall. It does not show that the ZIP installs without a marketplace, and it says nothing about a model run.
+
+The test-only marketplace is a folder with the unzipped ZIP in `plugins/developers-became-god/` and this file at `.agents/plugins/marketplace.json`:
+
+```json
+{
+  "name": "dbg-test-wrapper",
+  "plugins": [
+    {
+      "name": "developers-became-god",
+      "source": { "source": "local", "path": "./plugins/developers-became-god" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}
+```
+
+It is a test setup, not part of the shipped ZIP. Use a fresh `CODEX_HOME` outside `/tmp`, because Codex cannot create its command aliases under `/tmp`.
+
+### Signed-in steps (none run yet)
+
+These steps use Atharv's own sign-ins on his PC. Atharv approved up to 8 short prompts in total, with Claude Code capped at $1 for all of them, and retries counted. This plan sends **5 prompts**: 1 for Claude Code plugin activation (step A) and 4 for the harness (step C, 2 per host). Step B (Codex plugin) is **not run** in this round, for the reason given below. These steps are not evidence until they have been run and the results recorded.
+
+**Spending.** Every Claude Code process has an explicit cap, so the caps add up:
+
+| Run | Prompts | Cap per prompt | Cap total |
+| --- | --- | --- | --- |
+| A, Claude Code plugin | 1 | 0.25 | 0.25 |
+| C, harness, Claude Code | 2 | 0.25 (`--budget-usd 0.25`) | 0.50 |
+| Planned total | 3 | | 0.75 |
+| Left for retries | | | 0.25 |
+
+A retry of any Claude Code prompt must fit in the $0.25 left, and each prompt is capped alone. A run that reaches its cap is recorded as not tested, with the reason. Codex has no dollar cap, so its prompts are counted only. Step B would add 1 Codex prompt, and it is not run here.
+
+**One shell: PowerShell 7 (`pwsh`), on Atharv's Windows PC.** Every command below is PowerShell. The repository folder is in `$repo`. The check below runs first. It stops before any prompt is sent if a tool is missing or the Codex help text is missing. It does not compare versions with a fixed value, because the PC may run a different version: it records the exact versions, and the note names them.
+
+```powershell
+$repo = 'C:\Users\Admin\Documents\GitHub\developers_became_god'
+foreach ($tool in 'pwsh', 'node', 'claude', 'codex') {
+  if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "missing: $tool" }
+}
+node --version      # record; must be 22.18 or later
+claude --version    # record the exact version in the run note
+codex --version     # record the exact version in the run note
+
+# The help text below is what the Codex steps depend on. The run stops if any of it is missing.
+$codexHelp = codex exec --help | Out-String
+foreach ($needle in '--ignore-user-config', 'auth still uses `CODEX_HOME`', '--ephemeral', '--sandbox', '--skip-git-repo-check') {
+  if (-not $codexHelp.Contains($needle)) { throw "codex exec --help lacks: $needle" }
+}
+```
+
+On the Codex version checked here (0.180.0), `codex exec --help` says, for `--ignore-user-config`: "Do not load `$CODEX_HOME/config.toml`; auth still uses `CODEX_HOME`". So skipping `config.toml` does not skip the sign-in, and the sign-in is read from `CODEX_HOME`. Step C depends on that. The same help lists `--trust` as "Save trust for this project and future chats", so the steps must never pass it.
+
+**Preflight, before any step.** Each published ZIP must match its approved hash, or the run stops:
+
+```powershell
+Get-FileHash -Algorithm SHA256 "$repo\dist\developers-became-god-claude-1.0.0.zip", "$repo\dist\developers-became-god-openai-1.0.0.zip"
+# expected: 9beb516e3be572b56013d42548948c0d72fc733533d75bcb58de33eed541b785  developers-became-god-claude-1.0.0.zip
+#           809c642c70f060cd70e2c1d3b8337438fadffea5175e334671f1d03b4a89bd33  developers-became-god-openai-1.0.0.zip
+```
+
+Each step unzips the hash-checked file into a new, empty scratch folder under `$env:TEMP` and loads that folder, not the repository copy. Write the exact Claude Code and Codex versions printed by the preflight into the run note, so the evidence names what was tested.
+
+**What the plugin steps can and cannot prove.** The shipped plugin's reference file has no exact text that a model could not guess. Its links are public, and the answer can repeat them from training. So the answer text is never used as proof. A pass depends only on the host's own tool events: the host must start the plugin skill, and its events must show that `references/planning.md` was read.
+
+**Step A, Claude Code plugin, 1 prompt, cap $0.25.** Uses Atharv's Claude Code sign-in. It loads the unzipped plugin for this session only: nothing is installed, and no setting is changed.
+
+```powershell
+$scratch = Join-Path $env:TEMP ("dbg-stepA-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $scratch | Out-Null
+Expand-Archive -LiteralPath "$repo\dist\developers-became-god-claude-1.0.0.zip" -DestinationPath "$scratch\plugin"
+Push-Location $scratch
+claude --plugin-dir "$scratch\plugin" `
+  -p "/developers-became-god:plan-project-skills Remotion composition work. Plan only. Do not write or install anything." `
+  --tools Skill,Read --allowedTools Skill,Read --permission-mode dontAsk `
+  --max-budget-usd 0.25 --no-session-persistence `
+  --output-format stream-json --verbose | Out-File -Encoding utf8 "$scratch\stepA.jsonl"
+Pop-Location
+```
+
+`--max-budget-usd 0.25` stops this process when it reaches the cap.
+
+- **Pass:** `stepA.jsonl` has a `Skill` tool use for `developers-became-god:plan-project-skills`, and a `Read` tool use whose `file_path` ends in `skills/plan-project-skills/references/planning.md` with a successful result. The scratch folder has no new files besides `stepA.jsonl`.
+- **Fail:** the skill is not started, the reference is not read, a file is written, or the run ends with an error that is not the budget cap.
+- **Not tested:** Atharv is not signed in, the cap stops the run, the host fails before the skill starts, or the prompt is refused.
+
+**Cleanup for step A.** Run `Remove-Item -LiteralPath $scratch -Recurse -Force`, after checking that `$scratch` starts with `$env:TEMP`.
+
+**Step B, Codex plugin: not run in this round.** Codex 0.180.0 needs a marketplace to install a plugin, and registering one changes Codex's own `config.toml`. Observed in a sandbox Codex home with no sign-in: a marketplace add created `config.toml` with a `[marketplaces.dbg-test-wrapper]` entry and a plugin cache under `plugins\cache\`. After the plugin and the marketplace were removed, `config.toml` was still there, empty, and the cache and temporary folders were left behind. So the file's hash cannot match its state before the run, and the rule "a different hash after cleanup is a failed step" would fail this step every time. The step runs only if Atharv accepts that Codex changes `config.toml`, and then he decides how that change is judged. Until then, a Codex plugin result is **not tested**.
+
+If it is run, Codex's own writes are: `config.toml`, `plugins\cache\<marketplace>\`, and the temporary folders. `codex exec --ephemeral` avoids session files, and `--sandbox read-only` limits the prompt. A flag that skips the user's config is not used, because it may also hide the plugin; that was not tested.
+
+**Step C, harness, 4 prompts (2 per host).** Uses the `--invoke` commands in [With your account](#with-your-account). The Claude Code run is capped with `--budget-usd 0.25`, which the harness passes to each prompt. The Codex run has no cap. The skill is `dbg-host-check`. Its answer comes from `SKILL.md` (`LANTERN-7C41`) and from `references/lamps.md` (`MARROW-58E2` for lamp 4, `OSPREY-A96F` for lamp 9). These made-up words exist only in the fixture, so they are valid proof. The skill asks for no commands and no file changes. The harness does not check that, so check the host's tool events yourself. Claude Code may use only its `Skill` and `Read` tools, with `dontAsk`. Codex runs in a read-only sandbox, with `--ephemeral` and `--ignore-user-config`.
+
+**Trusted folders.** No step adds one. The Codex probe's arguments are `exec --json --ephemeral --ignore-user-config --skip-git-repo-check --sandbox read-only`, with no `--trust`. For Claude Code, `claude --help` says "The workspace trust dialog is skipped when Claude is run in non-interactive mode (via -p ...)", and steps A and C use `-p`. This comes from the help text and the probe arguments. It was not observed in a run. A trust entry Codex writes would show up as a change to `config.toml`, which the Codex check above counts as a fail.
+
+```powershell
+cd $repo
+node scripts/host-conformance.ts --host claude-code --invoke --budget-usd 0.25 --output claude-code.json
+
+# Codex state, recorded before and after the Codex call. Only the file hash of config.toml and the names under plugins\cache are read. The credential file is never opened.
+$codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+function Get-CodexState([string]$dir) {
+  $cfg = Join-Path $dir 'config.toml'
+  $cfgHash = if (Test-Path -LiteralPath $cfg -PathType Leaf) { (Get-FileHash -Algorithm SHA256 -LiteralPath $cfg).Hash } else { 'absent' }
+  $cache = Join-Path $dir 'plugins\cache'
+  $cacheNames = if (Test-Path -LiteralPath $cache) {
+    (Get-ChildItem -LiteralPath $cache -Recurse -Force | Sort-Object FullName | ForEach-Object { $_.FullName.Substring($cache.Length) }) -join "`n"
+  } else { 'absent' }
+  [pscustomobject]@{ ConfigToml = $cfgHash; PluginsCache = $cacheNames }
+}
+$before = Get-CodexState $codexHome
+node scripts/host-conformance.ts --host codex --invoke --output codex.json
+$after = Get-CodexState $codexHome
+if ($after.ConfigToml -ne $before.ConfigToml -or $after.PluginsCache -ne $before.PluginsCache) {
+  'FAIL: Codex state changed. config.toml before/after: {0} / {1}' -f $before.ConfigToml, $after.ConfigToml
+} else { 'Codex state unchanged' }
+```
+
+A missing `config.toml` is recorded as `absent`, and so is a missing `plugins\cache`. Absent before and absent after is unchanged. Any other difference, including a file that appears, disappears, or changes hash, is a fail for the Codex call, whatever the answers say.
+
+- **Pass:** each of the four prompt checks passes by the definition in the table above. A command run or file write in the host's events is a fail for this step, even when the answer is right.
+- **Fail:** any prompt check fails by its definition, or a command or file write is seen.
+- **Not tested:** a check that did not run, with its reason.
+
+Run `--check` on the saved files afterwards. Changing the fixture would change its digest and make the CI evidence stale, so the fixture is left as it is.
+
 ## Is old evidence still good?
 
 ```sh

@@ -7,12 +7,23 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { checkEvidence, testHost } from '../scripts/host-test.ts';
-import { describeHostEvidence, HOST_CHECKS, staleReasons, validateHostEvidence, type HostEvidence } from '../src/hosts/evidence.ts';
+import {
+  describeHostEvidence,
+  HOST_CHECKS,
+  staleReasons,
+  validateHostEvidence,
+  type HostEvidence,
+} from '../src/hosts/evidence.ts';
 import { answer, EXPLICIT, IMPLICIT, prompt } from '../src/hosts/judge.ts';
 import { PROBES } from '../src/hosts/probes.ts';
 import { HOST_IDS, type HostId } from '../src/project/hosts.ts';
 
-const fake = (mode: string, version = '1.2.3') => [process.execPath, join(import.meta.dirname, 'fixtures/hosts/fake-host.mjs'), mode, version];
+const fake = (mode: string, version = '1.2.3') => [
+  process.execPath,
+  join(import.meta.dirname, 'fixtures/hosts/fake-host.mjs'),
+  mode,
+  version,
+];
 const states = (evidence: HostEvidence) => HOST_CHECKS.map((id) => evidence.checks[id].state).join(' ');
 const run = (host: HostId, mode: string, invoke = true) => testHost({ host, bin: fake(mode), invoke });
 
@@ -68,13 +79,18 @@ test('a host that keeps running after its answer is stopped', async () => {
 
 test('a missing host or an odd model name is an error, not a result', async () => {
   await assert.rejects(testHost({ host: 'codex', bin: ['dbg-no-such-host'] }), { name: 'ScanError' });
-  await assert.rejects(testHost({ host: 'codex', bin: fake('good'), invoke: true, model: 'x" & calc' }), { code: 'invalid-input' });
+  await assert.rejects(testHost({ host: 'codex', bin: fake('good'), invoke: true, model: 'x" & calc' }), {
+    code: 'invalid-input',
+  });
 });
 
 test('evidence goes stale with the host version or the skill', async () => {
   const evidence = await run('codex', 'good', false);
   assert.deepEqual(await checkEvidence(evidence, fake('good')), []);
-  assert.match((await checkEvidence(evidence, fake('good', '1.3.0'))).join(), /version 1\.2\.3, and the host is now 1\.3\.0/);
+  assert.match(
+    (await checkEvidence(evidence, fake('good', '1.3.0'))).join(),
+    /version 1\.2\.3, and the host is now 1\.3\.0/,
+  );
   const now = { host: evidence.host, digest: evidence.skill.digest, closureDigest: evidence.skill.closureDigest };
   assert.equal(staleReasons(evidence, { ...now, digest: 'sha256:0' }).length, 1);
   assert.equal(staleReasons(evidence, { ...now, closureDigest: 'sha256:0' }).length, 1);
@@ -89,12 +105,24 @@ test('evidence that claims more than it shows is refused', async () => {
     assert.throws(() => validateHostEvidence(copy), { code: 'invalid-input' });
   };
   validateHostEvidence(structuredClone(good));
-  broken((evidence) => { evidence.checks.discovery.proof = null; });
-  broken((evidence) => { evidence.checks.discovery.state = 'not-tested'; });
-  broken((evidence) => { evidence.checks.discovery = { state: 'fail', reason: 'x', proof: evidence.checks.discovery.proof }; });
-  broken((evidence) => { evidence.checks.explicitInvocation.state = evidence.checks.implicitActivation.state = 'fail'; });
-  broken((evidence) => { delete (evidence.checks as Partial<HostEvidence['checks']>).uninstall; });
-  broken((evidence) => { evidence.skill.digest = 'sha256:short'; });
+  broken((evidence) => {
+    evidence.checks.discovery.proof = null;
+  });
+  broken((evidence) => {
+    evidence.checks.discovery.state = 'not-tested';
+  });
+  broken((evidence) => {
+    evidence.checks.discovery = { state: 'fail', reason: 'x', proof: evidence.checks.discovery.proof };
+  });
+  broken((evidence) => {
+    evidence.checks.explicitInvocation.state = evidence.checks.implicitActivation.state = 'fail';
+  });
+  broken((evidence) => {
+    delete (evidence.checks as Partial<HostEvidence['checks']>).uninstall;
+  });
+  broken((evidence) => {
+    evidence.skill.digest = 'sha256:short';
+  });
   for (const value of [null, [], 'x', {}]) assert.throws(() => validateHostEvidence(value), { code: 'invalid-input' });
 });
 
@@ -119,13 +147,24 @@ test('the test skill holds the words that the checks look for', async () => {
   const skill = await readFile(join(folder, 'SKILL.md'), 'utf8');
   const table = await readFile(join(folder, 'references/lamps.md'), 'utf8');
   assert.ok(skill.includes('LANTERN-7C41') && !table.includes('LANTERN'));
-  for (const { lamp, word } of [EXPLICIT, IMPLICIT]) assert.ok(table.includes(`| ${lamp} | ${word} |`) && !skill.includes(word));
+  for (const { lamp, word } of [EXPLICIT, IMPLICIT])
+    assert.ok(table.includes(`| ${lamp} | ${word} |`) && !skill.includes(word));
 });
 
 test('the script explains wrong usage', () => {
-  const script = (...args: string[]) => spawnSync(process.execPath, [join(import.meta.dirname, '../scripts/host-conformance.ts'), ...args], { encoding: 'utf8' });
+  const script = (...args: string[]) =>
+    spawnSync(process.execPath, [join(import.meta.dirname, '../scripts/host-conformance.ts'), ...args], {
+      encoding: 'utf8',
+    });
   assert.equal(script('--help').status, 0);
-  for (const args of [[], ['--host', 'other'], ['--nonsense'], ['--host', 'codex', '--model', 'x'], ['--check', 'a.json', '--invoke']]) assert.equal(script(...args).status, 2, args.join(' '));
+  for (const args of [
+    [],
+    ['--host', 'other'],
+    ['--nonsense'],
+    ['--host', 'codex', '--model', 'x'],
+    ['--check', 'a.json', '--invoke'],
+  ])
+    assert.equal(script(...args).status, 2, args.join(' '));
   assert.equal(script('--check', 'no-such-file.json').status, 1);
 });
 
@@ -135,5 +174,20 @@ test('the recorded evidence in docs/ is valid, and its file names tell what it i
     const { host, os } = validateHostEvidence(JSON.parse(await readFile(join(folder, name), 'utf8')));
     assert.equal(name, `${host.id}-${host.version}-${os.platform}-${os.arch}.json`);
     assert.doesNotMatch(host.version, /fake/);
+  }
+});
+
+test('the Claude Code prompt cap is the budget given, and Codex has no such flag', () => {
+  const claude = PROBES['claude-code'].run('question', null, 0.25);
+  assert.deepEqual(
+    claude.args.slice(claude.args.indexOf('--max-budget-usd'), claude.args.indexOf('--max-budget-usd') + 2),
+    ['--max-budget-usd', '0.25'],
+  );
+  assert.equal(PROBES.codex.run('question', null, 0.25).args.includes('--max-budget-usd'), false);
+});
+
+test('a prompt cap above 1 dollar, or not above 0, is refused before any host runs', async () => {
+  for (const budgetUsd of [0, -0.5, 1.5, 0.333]) {
+    await assert.rejects(testHost({ host: 'claude-code', bin: fake('good'), invoke: true, budgetUsd }), /budget/);
   }
 });
