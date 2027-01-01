@@ -33,7 +33,7 @@ npm ci
 npm run check
 ```
 
-`npm run check` is the command to run before every push. It type-checks and runs the tests that your change can affect, in about 5 to 25 seconds. `npm run check:full` runs the checks that CI runs on Linux, offline, in about 50 seconds. Windows, macOS and the Node.js version matrix run only in CI.
+`npm run check` is the command to run before every push. It type-checks and runs the tests that your change can affect. A small change often finishes in well under a minute, and a full test run takes longer. `npm run check:full` runs the checks that CI runs on Linux. One of its steps, `npm audit`, contacts the npm registry. Windows, macOS and the Node.js version matrix run only in CI.
 
 The [architecture overview](docs/architecture.md) explains the design, and [formats](docs/formats.md) lists the published data contracts. Those contracts are versioned, such as `dbg.scan/v1`. Changing what a field means needs a new version.
 
@@ -49,7 +49,7 @@ The [architecture overview](docs/architecture.md) explains the design, and [form
 - Keep each pull request to one change and explain why it is needed. The [pull request template](.github/pull_request_template.md) asks for how you tested it.
 - Add a regression test that fails without the change. Use a small synthetic fixture in place of a real third-party skill.
 - Update the docs for any behavior a user can see.
-- Branch names start with `feature/`, `fix/`, `chore/` or `docs/`.
+- Branch names start with `feature/`, `fix/`, `chore/`, `docs/` or `release/`.
 - Pull requests target `main`. The website lives on a separate branch and is reviewed there.
 - CI runs the tests, typecheck and packaging on Linux, Windows and macOS. Its workflows have read-only permissions, and pull request runs get no repository secrets.
 - Every pull request gets a review from a maintainer. The review guidelines are in [Maintainer review](docs/maintainer-review.md), and they are also the best guide for what a reviewer will look for.
