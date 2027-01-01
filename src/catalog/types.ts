@@ -24,8 +24,10 @@ export interface Catalog {
     packs: number;
     /** Skills whose source was read completely at the shown commit. */
     completeScans: number;
-    /** Skills with a security report in state `complete` for the shown digest. */
+    /** Skills with a SkillSpector report in state `complete` for the shown digest. This is the headline security coverage. */
     securityComplete: number;
+    /** Skills with a built-in (dbg-static) report in state `complete` for the shown digest. Counted apart from SkillSpector. */
+    builtinComplete: number;
     /** Skills with a recorded human review of the shown digest. */
     reviewed: number;
   };

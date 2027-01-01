@@ -93,6 +93,11 @@ class Refused extends Error {
   }
 }
 
+/** The settings a SkillSpector run records in its report, for these targets. */
+export function skillSpectorConfig(targets: string[], timeoutMs = 300_000, maxOutput = 33_554_432): string {
+  return `sha256:${sha256Hex(JSON.stringify({ adapter: ADAPTER, args: ARGS, timeoutMs, maxOutput, targets }))}`;
+}
+
 export function skillSpectorProvider(options: SkillSpectorOptions): SecurityProvider {
   const timeoutMs = options.timeoutMs ?? 300_000;
   const maxOutput = options.maxOutput ?? 33_554_432;
@@ -100,7 +105,7 @@ export function skillSpectorProvider(options: SkillSpectorOptions): SecurityProv
     name: 'skillspector',
     version,
     rules: null,
-    config: `sha256:${sha256Hex(JSON.stringify({ adapter: ADAPTER, args: ARGS, timeoutMs, maxOutput, targets }))}`,
+    config: skillSpectorConfig(targets, timeoutMs, maxOutput),
     usedModel,
   });
   return {
@@ -192,6 +197,11 @@ interface Snapshot {
   dir: string;
   record: { digest: string; takenAt: string };
   unchanged(): Promise<boolean>;
+}
+
+/** The digest of the advisory snapshot that a scan at this folder would use. */
+export async function advisoryDigest(path: string): Promise<string> {
+  return (await readSnapshot(path)).record.digest;
 }
 
 async function readSnapshot(path: string): Promise<Snapshot> {

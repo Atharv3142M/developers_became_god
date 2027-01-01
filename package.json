@@ -1,6 +1,6 @@
 {
   "name": "@atharv3142m/developers-became-god",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -14,6 +14,8 @@
     "test:project": "node --test test/project.test.ts",
     "test:live": "node --test test/live/*.test.ts",
     "typecheck": "tsc -p .",
+    "check": "node scripts/check.ts fast",
+    "check:full": "node scripts/check.ts full",
     "scan": "node src/cli.ts scan",
     "demo": "node src/registry/cli.ts demo",
     "registry": "node src/registry/cli.ts",

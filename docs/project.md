@@ -173,6 +173,45 @@ A change first saves every file it needs, then writes a journal, then replaces f
 
 Behind a proxy, set `NODE_USE_ENV_PROXY=1` so that Node.js uses `HTTPS_PROXY` (Node.js 22.21 or later). If GitHub's rate limit stops you, set `GITHUB_TOKEN`.
 
+## Stale lock recovery
+
+A project's lock is `.dbg-skills/apply.lock`. Most stale locks clear by themselves. If the owner has died, the next `dbg-skills recover` removes the lock and reports "No change was interrupted".
+
+**Do not delete the lock because of the message alone.** The message "Another process is using this project. If none is running, delete ..." can appear while the owner is still running. Follow the steps below first.
+
+Use these steps only when a DBG command says "Another process is using this project", and the checks below show that the lock is stale.
+
+**Inaccessible command lines.** Windows may not show the command line of some processes. Such a process appears with an empty command line, and that is a stop. Processes started by the npm shortcut are not fully covered by these checks, so do not treat their absence as proof. The same applies to any process you cannot identify.
+
+**Stop rules.** Stop, and do not delete, in any of these cases: the lock cannot be read; its `pid` or `token` is missing; the process found by the `pid` has an empty command line; or a DBG search finds a process with an empty command line. An empty command line is not proof that the process is not DBG.
+
+**The rule.** Remove the lock only when all of these are true: its process number (`pid`) is gone, or belongs to a program that is not DBG; no DBG command is running in this project; and no terminal, editor, agent, MCP server or other tool is using DBG in this project. An empty search result is not proof that no DBG process is running. If any check cannot give a clear answer, or you cannot establish the identity or liveness of the process, stop and keep the lock. A false match only makes you stop, which is safe. For a lock that names another machine, run these checks on that machine. If you cannot reach that machine, stop.
+
+1. **Stop.** Change nothing yet.
+2. **Read the lock.** `cat .dbg-skills/apply.lock` (Linux, macOS) or `Get-Content .dbg-skills\apply.lock` (Windows). Note the `host`, `pid` and `token`. If the lock cannot be read, or its `pid` or `token` is missing, stop.
+3. **Check the host.** The `host` must be this machine (`hostname`). If it names another machine, run these steps on that machine instead.
+4. **Check the process.** A DBG process can run as `dbg-skills`, or as `node .../developers-became-god/src/cli.js`. Both are matched by `dbg-skills|developers-became-god|src/cli\.(js|ts)`. On Windows, the path separator is `\`, so the pattern is `dbg-skills|developers-became-god|src[\\/]cli\.(js|ts)`.
+   - Linux, macOS, the process: `ps -ww -p <pid> -o pid=,command=`. Exit status 1 with no output and no error text is the only sign that the process is gone. Any other error, any output that matches the pattern, or a line with only a pid means stop.
+   - Linux, macOS, any DBG command: `ps -eww -o pid=,command= | awk 'NF < 2 || /dbg-skills|developers-became-god|src\/cli\.(js|ts)/'`. Any line that belongs to this project, and any line with no command text, means stop. The search can also list the `awk` process that runs it. That is a false match, and it only makes you stop.
+   - Windows PowerShell, the process: `Get-CimInstance Win32_Process -Filter "ProcessId=<pid>" | Select-Object ProcessId, CommandLine`. No result means the process is gone. If the query fails or prints an error, stop. A command line that matches the pattern, or an empty command line, means stop.
+   - Windows PowerShell, any DBG command: `Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and ($_.CommandLine -match 'dbg-skills|developers-became-god|src[\\/]cli\.(js|ts)' -or ($_.Name -eq 'node.exe' -and -not $_.CommandLine)) } | Select-Object ProcessId, Name, CommandLine`. Any match that belongs to this project, and any `node.exe` with an empty command line, means stop. Wrapper windows such as `cmd.exe` can also match, and so can other PowerShell windows. The check excludes its own window through `$PID`. A match from a wrapper window is a false match, and it only makes you stop.
+5. **If you must stop**, wait for the DBG process to finish, or stop that process yourself. Then go back to step 2.
+6. **Right before deleting, read the lock again and run the step 4 search again.** The `pid` and `token` must match step 2. If either changed, or the search now gives any result other than a clear "gone", another process may be using the project: go back to step 2.
+7. **Only when steps 2 to 6 each gave a clear answer,** delete `.dbg-skills/apply.lock`. Delete only that file. Leave everything else in `.dbg-skills` alone. If you stopped at any step, do not delete the lock.
+8. **Run `dbg-skills recover`.** It finishes an interrupted change if there is one, and it takes the lock itself. Then run `dbg-skills verify` and `dbg-skills doctor`. Both must exit 0. If either reports a problem, stop and report it. Do not edit files by hand.
+
+On Linux and macOS, the lock names a socket, `dbg-lock-<token>.sock`, in the system temp folder. That folder is `os.tmpdir()`, which is the `TMPDIR` variable when it is set. A socket left behind is removed only in step 7, under the same conditions, and only when its name contains this lock's `token`. Windows uses a named pipe, so there is no file to remove.
+
+**What was tested.**
+- Linux: a lock whose owner was killed was cleared by `recover` on its own. A lock held by a live owner was refused and left in place.
+- Linux: a lock naming another machine was refused by `recover`. The lock was a hand-written file that names another machine. It was not written by a second computer. After the steps above removed it, `recover`, `verify` and `doctor` exited 0 on a real applied project.
+- Linux: the `ps` search found an installed DBG command started from the CI-checked 1.0.0 package (`dbg-skills mcp`), and its `src/cli.js` form. An unrelated process was not matched. A line with only a pid triggered the empty-command rule.
+- Windows, on a PC, with the CI-built package: a lock owned by a live process that was not DBG was refused by `recover`. After the steps, `recover`, `verify` and `doctor` exited 0. The Windows search command above, used as written, listed a running `mcp` server started directly with `node` (`developers-became-god` and `src\cli.js`), and its `cmd.exe` wrapper, and not its own window. With no DBG process running, it returned no rows. The `node` process that the npm shim starts was not captured. A `node.exe` with an empty command line was not tested.
+- Not tested: the process started by the npm shortcut, and a process whose command line Windows cannot show. Treat both as stop conditions, as above.
+- macOS: none of these steps was run.
+
+**Known limit.** The busy message suggests deleting the lock even when its owner is alive. That message is in the packaged code. Changing it is planned for after 1.0.0. Until then, follow these steps before deleting anything.
+
 ## What it does not prove
 
 A clean `doctor` means the files are right. It does not mean the host loaded the skill, that the skill is safe, or that it helps. `declaredLicense` is what the publisher wrote in `SKILL.md`, and nobody checked it. `license` summarizes the [license evidence](license-evidence.md) at the locked commit. It is not permission to use or share the skill.

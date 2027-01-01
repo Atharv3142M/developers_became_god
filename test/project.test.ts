@@ -77,6 +77,14 @@ async function snapshot(root: string): Promise<Record<string, string>> {
   return out;
 }
 
+/** Leftover temporary files that a killed write can leave in the project or its state folder. */
+async function temporaryFiles(root: string): Promise<string[]> {
+  const found: string[] = [];
+  for (const dir of [root, join(root, '.dbg-skills')]) {
+    for (const name of await readdir(dir).catch(() => [])) if (name.endsWith('.tmp')) found.push(name);
+  }
+  return found.sort();
+}
 const codes = (plan: ProjectPlan) => plan.blockers.map((item) => item.code);
 
 // ---------------------------------------------------------------------------
@@ -434,6 +442,7 @@ test('a process killed at any step leaves the old state or the new state', async
       const interrupted = await readdir(join(root, '.dbg-skills')).then((names) => names.includes('journal.json'));
       if (interrupted) await assert.rejects(plan({ kind: 'sync' }), /interrupted/);
       assert.equal(await recover(context), interrupted);
+      assert.deepEqual(await temporaryFiles(root), [], `${mode} stopped at step ${step} left a temporary file`);
       const state = await snapshot(root);
       const finished = JSON.stringify(state) === JSON.stringify(to);
       if (!finished) assert.deepEqual(state, from, `${mode} stopped at step ${step}`);
@@ -557,4 +566,49 @@ test('a file name cannot pose as another type, and printed text shows hidden cha
   }
   assert.doesNotMatch(written.join(''), /\u202e/);
   assert.match(written.join(''), /x\\u\{202e\}gnp\.sh/);
+});
+
+test('a file edited after the plan was made is not overwritten when the plan is applied', async () => {
+  const { root, context, plan, install, commits } = await setup({ hosts: ['claude-code'] });
+  await install(addDebug('v1'));
+  const guide = '.claude/skills/debug/references/trace-guide.md';
+  const made = await plan({ kind: 'update', repository: REPO, ref: 'v2' });
+  assert.equal(made.status, 'ready', JSON.stringify(made.blockers));
+  assert.ok(commits.v2);
+  // The file the plan will replace has not changed yet; the user edits it between planning and applying.
+  await writeFile(join(root, guide), 'my guide, written after the plan');
+  await assert.rejects(applyPlan(context, made), (error: unknown) => error instanceof Error && /changed (after this plan was made|while dbg-skills was working)/.test(error.message));
+  assert.equal((await snapshot(root))[guide], 'my guide, written after the plan');
+  assert.equal(await readFile(join(root, '.claude/skills/debug/references/new.md'), 'utf8').catch(() => null), null, 'no part of the plan was applied');
+});
+
+test('a shared file that differs only by case from another source is refused, not overwritten', async () => {
+  const { root, context, install } = await setup({ hosts: ['claude-code'] }, {
+    'skills/a/SKILL.md': skill('a', 'Read [the guide](../shared/Guide.md).'),
+    'skills/shared/Guide.md': 'guide from the first source\n',
+  });
+  await install({ kind: 'add', repository: REPO, ref: 'v1', skills: ['a'] });
+  const provider = new FixtureProvider({ id: 4343, fullName: 'fixture/other-source' });
+  const other = provider.addCommit({
+    files: new Map([
+      ['skills/b/SKILL.md', textBytes(skill('b', 'Read [the guide](../Shared/GUIDE.md).'))],
+      ['skills/Shared/GUIDE.md', textBytes('guide from the second source\n')],
+    ]),
+    committedAt: '2026-12-01T00:00:00Z',
+  });
+  provider.setTag('v1', other);
+  const made = await planChange({ ...context, provider }, { kind: 'add', repository: 'fixture/other-source', ref: 'v1', skills: ['b'] });
+  assert.deepEqual(codes(made), ['path-clash'], JSON.stringify(made.blockers));
+  assert.equal(made.status, 'blocked');
+  assert.equal((await snapshot(root))['.claude/skills/shared/Guide.md'], 'guide from the first source\n', 'the first source keeps its guide');
+});
+
+test('recover removes a temporary file that a killed write left in the state folder', async () => {
+  const { root, context } = await setup({ hosts: ['claude-code'] });
+  await mkdir(join(root, '.dbg-skills'));
+  // A killed writeFileAtomic leaves its sibling temporary file, and no journal exists yet.
+  const leftover = join(root, '.dbg-skills', '.gitignore.0123456789ab.tmp');
+  await writeFile(leftover, '*\n');
+  assert.equal(await recover(context), false, 'nothing was interrupted');
+  await assert.rejects(stat(leftover), { code: 'ENOENT' }, 'the temporary file of our own is removed');
 });
