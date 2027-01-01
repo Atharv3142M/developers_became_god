@@ -18,7 +18,8 @@ import { scanRepository, serializeScan } from './scanner/scan.ts';
 import { SECURITY_USAGE, securityMain } from './security/cli.ts';
 import { parseSecurityReports } from './security/saved.ts';
 import { TRUST_USAGE, trustMain } from './trust/cli.ts';
-import { SCANNER_VERSION, type Recipe, type ScanResult, type SourceProvider } from './scanner/types.ts';
+import type { Recipe, ScanResult, SourceProvider } from './scanner/types.ts';
+import { PACKAGE_VERSION } from './version.ts';
 
 const USAGE = `Usage: dbg-skills scan <owner/name> --ref <branch|tag|sha> [options]
 
@@ -67,33 +68,34 @@ Set GITHUB_TOKEN to raise the GitHub API rate limit.`;
 
 export async function main(argv: string[], provider?: SourceProvider): Promise<number> {
   if (argv.length === 1 && argv[0] === '--version') {
-    process.stdout.write(`${SCANNER_VERSION}\n`);
+    process.stdout.write(`${PACKAGE_VERSION}\n`);
     return 0;
   }
   if (argv[0] === 'registry') return registryMain(argv.slice(1));
   if (argv[0] === 'trust') return trustMain(argv.slice(1));
   if (argv[0] === 'security') return securityMain(argv.slice(1), provider);
-  if (PROJECT_COMMANDS.includes(argv[0]) && !argv.includes('--help') && !argv.includes('-h')) return projectMain(argv, provider);
-  let parsed;
+  if (PROJECT_COMMANDS.includes(argv[0]) && !argv.includes('--help') && !argv.includes('-h'))
+    return projectMain(argv, provider);
+  const PARSE = {
+    allowPositionals: true,
+    options: {
+      ref: { type: 'string' },
+      recipe: { type: 'string' },
+      select: { type: 'string' },
+      previous: { type: 'string' },
+      output: { type: 'string' },
+      skill: { type: 'string' },
+      json: { type: 'boolean' },
+      security: { type: 'string' },
+      data: { type: 'string' },
+      port: { type: 'string' },
+      'public-host': { type: 'string' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  } as const;
+  let parsed: ReturnType<typeof parseArgs<typeof PARSE>>;
   try {
-    parsed = parseArgs({
-      args: argv,
-      allowPositionals: true,
-      options: {
-        ref: { type: 'string' },
-        recipe: { type: 'string' },
-        select: { type: 'string' },
-        previous: { type: 'string' },
-        output: { type: 'string' },
-        skill: { type: 'string' },
-        json: { type: 'boolean' },
-        security: { type: 'string' },
-        data: { type: 'string' },
-        port: { type: 'string' },
-        'public-host': { type: 'string' },
-        help: { type: 'boolean', short: 'h' },
-      },
-    });
+    parsed = parseArgs({ args: argv, ...PARSE });
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : 'Invalid arguments.'}\n\n${USAGE}\n`);
     return 2;
@@ -111,7 +113,8 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
       return 0;
     }
     try {
-      if (!/^\d{1,5}$/.test(port ?? '') || Number(port) > 65535) throw new ScanError('invalid-input', '--port must be a number from 0 to 65535.');
+      if (!/^\d{1,5}$/.test(port ?? '') || Number(port) > 65535)
+        throw new ScanError('invalid-input', '--port must be a number from 0 to 65535.');
       await context(); // Fail now, not on the first request.
       const { url } = await startMcpHttp(context, { port: Number(port), publicHost });
       process.stdout.write(`MCP server: ${url}\nPress Ctrl+C to stop.\n`);
@@ -156,13 +159,25 @@ export async function main(argv: string[], provider?: SourceProvider): Promise<n
         ref: parsed.values.ref,
         skill,
         recipe,
-        security: parsed.values.security ? parseSecurityReports(await readTextFile(parsed.values.security, 'security report')) : null,
+        security: parsed.values.security
+          ? parseSecurityReports(await readTextFile(parsed.values.security, 'security report'))
+          : null,
       });
-      await print(json || parsed.values.output ? `${JSON.stringify(result, null, 2)}\n` : describePassport(result), parsed.values.output);
+      await print(
+        json || parsed.values.output ? `${JSON.stringify(result, null, 2)}\n` : describePassport(result),
+        parsed.values.output,
+      );
       return 0;
     }
-    const previous = parsed.values.previous ? ((await readJsonFile(parsed.values.previous, 'previous scan')) as ScanResult) : null;
-    const select = parsed.values.select ? parsed.values.select.split(',').map((item) => item.trim()).filter(Boolean) : [];
+    const previous = parsed.values.previous
+      ? ((await readJsonFile(parsed.values.previous, 'previous scan')) as ScanResult)
+      : null;
+    const select = parsed.values.select
+      ? parsed.values.select
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean)
+      : [];
     const result = await scanRepository({
       provider: provider ?? new GitHubProvider({ token: process.env.GITHUB_TOKEN || undefined }),
       repository,
