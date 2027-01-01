@@ -93,16 +93,16 @@ These steps use Atharv's own sign-ins on his PC. Atharv approved up to 8 short p
 
 A retry of any Claude Code prompt must fit in the $0.25 left, and each prompt is capped alone. A run that reaches its cap is recorded as not tested, with the reason. Codex has no dollar cap, so its prompts are counted only. Step B would add 1 Codex prompt, and it is not run here.
 
-**One shell: PowerShell 7 (`pwsh`), on Atharv's Windows PC.** Every command below is PowerShell. The repository folder is in `$repo`. The check below runs first, and it stops before any prompt is sent if a tool is missing or has the wrong version:
+**One shell: PowerShell 7 (`pwsh`), on Atharv's Windows PC.** Every command below is PowerShell. The repository folder is in `$repo`. The check below runs first. It stops before any prompt is sent if a tool is missing or the Codex help text is missing. It does not compare versions with a fixed value, because the PC may run a different version: it records the exact versions, and the note names them.
 
 ```powershell
 $repo = 'C:\Users\Admin\Documents\GitHub\developers_became_god'
 foreach ($tool in 'pwsh', 'node', 'claude', 'codex') {
   if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "missing: $tool" }
 }
-node --version      # 22.18 or later
-claude --version    # 2.1.358
-codex --version     # 0.180.0
+node --version      # record; must be 22.18 or later
+claude --version    # record the exact version in the run note
+codex --version     # record the exact version in the run note
 
 # The help text below is what the Codex steps depend on. The run stops if any of it is missing.
 $codexHelp = codex exec --help | Out-String
@@ -111,7 +111,7 @@ foreach ($needle in '--ignore-user-config', 'auth still uses `CODEX_HOME`', '--e
 }
 ```
 
-On Codex 0.180.0, `codex exec --help` says, for `--ignore-user-config`: "Do not load `$CODEX_HOME/config.toml`; auth still uses `CODEX_HOME`". So skipping `config.toml` does not skip the sign-in, and the sign-in is read from `CODEX_HOME`. Step C depends on that. The same help lists `--trust` as "Save trust for this project and future chats", so the steps must never pass it.
+On the Codex version checked here (0.180.0), `codex exec --help` says, for `--ignore-user-config`: "Do not load `$CODEX_HOME/config.toml`; auth still uses `CODEX_HOME`". So skipping `config.toml` does not skip the sign-in, and the sign-in is read from `CODEX_HOME`. Step C depends on that. The same help lists `--trust` as "Save trust for this project and future chats", so the steps must never pass it.
 
 **Preflight, before any step.** Each published ZIP must match its approved hash, or the run stops:
 
@@ -121,7 +121,7 @@ Get-FileHash -Algorithm SHA256 "$repo\dist\developers-became-god-claude-1.0.0.zi
 #           809c642c70f060cd70e2c1d3b8337438fadffea5175e334671f1d03b4a89bd33  developers-became-god-openai-1.0.0.zip
 ```
 
-Each step unzips the hash-checked file into a new, empty scratch folder under `$env:TEMP` and loads that folder, not the repository copy. Record the host versions in the note.
+Each step unzips the hash-checked file into a new, empty scratch folder under `$env:TEMP` and loads that folder, not the repository copy. Write the exact Claude Code and Codex versions printed by the preflight into the run note, so the evidence names what was tested.
 
 **What the plugin steps can and cannot prove.** The shipped plugin's reference file has no exact text that a model could not guess. Its links are public, and the answer can repeat them from training. So the answer text is never used as proof. A pass depends only on the host's own tool events: the host must start the plugin skill, and its events must show that `references/planning.md` was read.
 
