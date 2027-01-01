@@ -177,7 +177,7 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` so that Node.js uses `HTTPS_PROXY` (N
 
 The npm package is not published. Install the `.tgz` file from a GitHub release, with the `SHA256SUMS` file from the same release.
 
-**What was tested:** `scripts/upgrade-check.ts` ran on Linux only. It installed the published 1.0.0-rc.1 and 1.0.0 `.tgz` files and the current build with `npm install --global ./<file>.tgz`, into a throwaway npm prefix and cache. It then ran the linked `dbg-skills` command in one project. After each step it compared every project file, including the lock and the journal. **Not tested:** Windows and macOS. The script has not run on either, so the steps below are unverified there. The hosted macOS job is the planned check, and it has not run yet.
+**What was tested:** `scripts/upgrade-check.ts` ran on Linux, Windows and macOS. The Windows and macOS runs are in run 53181155214 of the reliability workflow, from `main` at 4e2cd4e, on Node 22.18.0. The Linux run was done during development, and its Node version was not recorded. Each run installed the published 1.0.0-rc.1 and 1.0.0 `.tgz` files and the current build with `npm install --global ./<file>.tgz`, into a throwaway npm prefix and cache. It then ran the linked `dbg-skills` command in one project. After each step it compared every project file, including the lock and the journal. **Not tested:** any Node version other than 22.18.0 for the Windows and macOS runs.
 
 ### Install or upgrade
 
