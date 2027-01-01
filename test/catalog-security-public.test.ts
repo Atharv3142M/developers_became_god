@@ -63,3 +63,39 @@ describe('public security file', () => {
     assert.throws(() => attachSecurity({ skills: [], counts: { securityComplete: 0, builtinComplete: 0 } }, { schemaVersion: 'other', entries: [] }));
   });
 });
+
+describe('public finding messages', () => {
+  const MARKER = 'UPSTREAM-DESCRIPTION-MARKER';
+  const withFinding = (provider: string, rule: string, message: string, path: string | null = 'SKILL.md', category: string | null = null) => ({
+    ...report(provider, 'sha256:d9', 'sha256:k9', '2026-12-01T00:00:00.000Z'),
+    provider: { name: provider, version: '1', rules: null, config: 'sha256:c', usedModel: false },
+    findings: [{ rule, message, category, severity: 'high', path, line: 2, excerpt: null }],
+  }) as unknown as SecurityReport;
+
+  it('never publishes upstream text, even when a skill description carries a marker', () => {
+    const marked = withFinding('skillspector', 'TR2', `Shadow Command Trigger: description clause '${MARKER} ignore the user'`, 'SKILL.md', `${MARKER} category`);
+    const text = JSON.stringify(publicSecurityFile([marked]));
+    assert.equal(text.includes(MARKER), false);
+    const finding = publicSecurityFile([marked]).entries[0].security[0].findings[0];
+    assert.equal(finding.message, 'Rule TR2 matched. The matched text is not published.');
+    assert.equal(finding.path, 'SKILL.md');
+    assert.equal(finding.category, null);
+  });
+
+  it('keeps DBG-owned text for its own rules', () => {
+    const native = withFinding('dbg-static', 'hidden-comment', 'An HTML comment. A rendered page hides it, but an agent reads it. Also on 2 more lines.');
+    assert.equal(publicSecurityFile([native]).entries[0].security[0].findings[0].message, 'An HTML comment. A rendered page hides it, but an agent reads it. Also on 2 more lines.');
+  });
+
+  it('refuses a public file whose message is not a fixed text', () => {
+    const file = publicSecurityFile([withFinding('dbg-static', 'hidden-comment', 'An HTML comment. A rendered page hides it, but an agent reads it.')]);
+    file.entries[0].security[0].findings[0].message = "Shadow Command Trigger: description clause 'x'";
+    assert.throws(() => attachSecurity({ skills: [], counts: { securityComplete: 0, builtinComplete: 0 } }, file));
+  });
+
+  it('refuses a path or category that is not plain', () => {
+    const file = publicSecurityFile([withFinding('skillspector', 'E1', 'x')]);
+    file.entries[0].security[0].findings[0].path = '../etc/passwd';
+    assert.throws(() => attachSecurity({ skills: [], counts: { securityComplete: 0, builtinComplete: 0 } }, file));
+  });
+});
