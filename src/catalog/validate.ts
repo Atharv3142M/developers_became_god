@@ -2,6 +2,7 @@
 // too long or that points at nothing refuses the whole document, so a damaged
 // snapshot never replaces a good one.
 
+import { GENERAL_TARGET, plainValue, publicSentence } from './public-text.ts';
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { visible } from '../evidence/findings.ts';
@@ -61,6 +62,15 @@ const sha256 = matching(/^[0-9a-f]{64}$/, '64 hex digits');
 const id = filled(LIMITS.id);
 const path = text(LIMITS.path);
 const shortText = text(LIMITS.text);
+/** A sentence the catalog may publish: a fixed sentence, or a template with plain values. */
+const publicSentenceCheck: Check = (value, at) => {
+  text(LIMITS.text)(value, at);
+  if (publicSentence(value as string) !== value) fail(at, 'a fixed sentence, or a template with plain values');
+};
+/** A link target or name the catalog may publish: plain, or the general reference text. */
+const publicTargetCheck: Check = (value, at) => {
+  if (value !== GENERAL_TARGET && (typeof value !== 'string' || plainValue(value) === null)) fail(at, 'a plain value of letters, digits and . _ @ + / - with no spaces, at most 200 characters');
+};
 const slug = matching(/^[a-z0-9._-]{1,200}(\/[a-z0-9._-]{1,200}){1,60}$/, 'a lower-case path of letters, digits, dots, dashes and underscores');
 const sourceId = matching(/^github:[1-9]\d{0,15}$/, 'github:<repository id>');
 const alias = matching(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/, 'owner/repo');
@@ -91,8 +101,8 @@ const CATALOG = record({
     dependency: record({
       status: oneOf(DEPENDENCY_STATUSES),
       requires: list(record({ skill: id, name: filled(LIMITS.name), reason: shortText })),
-      unresolved: list(record({ target: shortText, explanation: shortText, at: orNull(record({ path, line: count })) })),
-      blockers: list(record({ code: filled(100), message: shortText })),
+      unresolved: list(record({ target: publicTargetCheck, explanation: publicSentenceCheck, at: orNull(record({ path, line: count })) })),
+      blockers: list(record({ code: filled(100), message: publicSentenceCheck })),
       conflicts: list(id),
       recipe: orNull(record({ id: filled(LIMITS.name), reviewedBy: filled(LIMITS.name) })),
     }),
@@ -110,7 +120,7 @@ const CATALOG = record({
       suppressed: count, files: record({ analyzed: orNull(count), total: count }), advisories: oneOf(['checked', 'not-checked', 'partial']), analyzedAt: time, expiresAt: orNull(time),
     })),
     review: orNull(record({ decision: oneOf(['approved-standalone', 'rejected']), reviewedBy: filled(LIMITS.name), notes: shortText })),
-    attention: list(filled(LIMITS.text), LIMITS.attention),
+    attention: list(publicSentenceCheck, LIMITS.attention),
     versions: list(record({
       digest, revision, current: flag,
       changes: orNull(record({ files: record({ added: list(path), removed: list(path), changed: list(path) }), dependencies: changedLists, capabilities: changedLists, scripts: changedLists })),
