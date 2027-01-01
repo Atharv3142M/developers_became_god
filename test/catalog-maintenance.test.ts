@@ -278,3 +278,19 @@ test('a pushed run and a failed build give no skip summary', () => {
   );
   assert.equal(skipSummary(plan({ next: moved(), build: 'failed', nextEvidence: [] })), '');
 });
+
+test('a check time in the future makes a refresh due, because its age is not known', () => {
+  const future = list([source({ checked: { at: '2027-06-01T00:00:00Z', stars: 1, run: null } })]);
+  const result = plan({ previous: future, next: future });
+  assert.equal(result.refreshDue, true);
+  assert.equal(result.propose, true);
+});
+
+test('the refresh limit is seven days: just under is not due, just over is due', () => {
+  const at = (iso: string) => list([source({ checked: { at: iso, stars: 1, run: null } })]);
+  // 6.9 days and 7.1 days before NOW (2027-01-01T12:00Z).
+  const under = at('2026-12-25T14:24:00Z');
+  const over = at('2026-12-25T09:36:00Z');
+  assert.equal(plan({ previous: under, next: under }).refreshDue, false);
+  assert.equal(plan({ previous: over, next: over }).refreshDue, true);
+});

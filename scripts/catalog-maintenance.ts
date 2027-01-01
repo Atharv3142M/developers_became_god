@@ -170,7 +170,10 @@ function refreshDue(previous: CuratedSources, outcomes: SourceOutcome[], now: nu
   return previous.sources.some((source) => {
     if (source.withdrawn || kept.has(source.repository.toLowerCase())) return false;
     if (!source.checked) return true;
-    return (now - Date.parse(source.checked.at)) / DAY > REFRESH_AFTER_DAYS;
+    const age = (now - Date.parse(source.checked.at)) / DAY;
+    // A check time in the future, or one that does not parse, is not evidence of a recent check.
+    if (!(age >= 0)) return true;
+    return age > REFRESH_AFTER_DAYS;
   });
 }
 
