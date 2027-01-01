@@ -201,10 +201,12 @@ test('one bad or missing scan outweighs a clean one', () => {
   const catalog = syntheticCatalog();
   const clean = catalog.skills.flatMap((skill) => skill.security).find((report) => report.state === 'complete' && report.decision === 'no-blocking-findings');
   assert.ok(clean);
-  const report: CatalogSecurity = { ...clean, expiresAt: null };
+  const report: CatalogSecurity = { ...clean, provider: 'skillspector', expiresAt: null };
   const key = (...security: Array<typeof report>) => scanKey({ ...catalog.skills[0], security }, catalog);
   assert.equal(key(), 'none');
   assert.equal(key(report), 'complete');
+  // Built-in checks alone are never a full scan.
+  assert.equal(key({ ...report, provider: 'dbg-static' }), 'builtin');
   assert.equal(key(report, { ...report, state: 'partial' }), 'partial');
   assert.equal(key(report, { ...report, decision: 'blocked' }), 'blocked');
   assert.equal(key({ ...report, state: 'failed' }), 'failed');
@@ -355,6 +357,15 @@ test('the default build has no privacy or terms page and no link to one', async 
   const off = await build(real, { base, origin: 'https://example.org', indexable: true, legalPages: true });
   assert.match(text(off.files, 'terms/index.html'), /noindex/);
   assert.match(text(off.files, 'privacy/index.html'), /noindex/);
+});
+
+test('a finished scan on the real snapshot always includes a finished SkillSpector scan', async () => {
+  const catalog = readCatalog(await readFile(join(ROOT, 'site', 'catalog.json'), 'utf8'));
+  for (const skill of catalog.skills) {
+    const key = scanKey(skill, catalog);
+    if (key === 'complete') assert.ok(skill.security.some((report) => report.provider === 'skillspector' && report.state === 'complete'), skill.id);
+    if (key === 'builtin') assert.ok(skill.security.every((report) => report.provider !== 'skillspector' || report.state !== 'complete'), skill.id);
+  }
 });
 
 test('the Security page counts agree with security.json and the snapshot', async () => {

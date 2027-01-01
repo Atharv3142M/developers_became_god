@@ -240,7 +240,9 @@ export function scanKey(skill: CatalogSkill, catalog: Catalog): ScanKey {
   if (finished.some((report) => report.decision === 'needs-review' && SEVERITIES.some((severity) => report.counts[severity] > 0))) return 'needs-review';
   if (finished.some((report) => report.state === 'partial')) return 'partial';
   if (finished.some((report) => report.decision === 'needs-review')) return 'needs-review';
-  return finished.every((report) => isExpired(report.expiresAt, catalog)) ? 'expired' : 'complete';
+  if (finished.every((report) => isExpired(report.expiresAt, catalog))) return 'expired';
+  // A listing with only the built-in checks finished is never shown as a full scan.
+  return reports.some((report) => report.provider === 'skillspector' && report.state === 'complete') ? 'complete' : 'builtin';
 }
 
 /** Compared with the snapshot and not with today, so that a build gives the same pages every time. */
