@@ -117,8 +117,16 @@ test('the real snapshot and the real security file tie together and give the sta
   const result = applySecurityFile(site, security);
   assert.equal(result.applied, 560);
   assert.equal(result.notScanned, 19);
+  // The counts stored in catalog/catalog.json (main's file, copied here) must equal the counts
+  // that the sync recomputes from the entries. Comparing the stored ones catches a stale file.
   const out = JSON.parse(result.catalogText) as { counts: { securityComplete: number; builtinComplete: number } };
-  assert.equal(out.counts.securityComplete, 421);
+  const stored = JSON.parse(await readFile(`${root}catalog/catalog.json`, 'utf8')) as {
+    counts: { securityComplete: number; builtinComplete: number };
+  };
+  assert.equal(stored.counts.securityComplete, out.counts.securityComplete);
+  assert.equal(stored.counts.builtinComplete, out.counts.builtinComplete);
+  // The audit totals for the refresh in main 2a001a4 (PR 141): 425 complete, 121 partial, 14 failed, 19 not run.
+  assert.equal(out.counts.securityComplete, 425);
   assert.equal(out.counts.builtinComplete, 536);
 });
 

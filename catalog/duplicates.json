@@ -41,6 +41,16 @@
       ]
     },
     {
+      "digest": "sha256:20d285bc44ab2631b65ab2cbf6aa60ef2902efe9cd287fb8acbb134af1e3b511",
+      "main": "github:1138578572:plugins/antigravity/skills/neon-auth",
+      "copies": [
+        "github:1138578572:plugins/antigravity/skills/neon-auth",
+        "github:1138578572:plugins/minimax/skills/neon-auth",
+        "github:1138578572:plugins/neon-postgres/skills/neon-auth",
+        "github:1138578572:skills/neon-auth"
+      ]
+    },
+    {
       "digest": "sha256:26639efb5481cd7531fb01148ff78a3d6e7cf8d00dd62ae700114f87ddb2b025",
       "main": "github:1144967207:plugins/redis-development/skills/redis-observability",
       "copies": [
@@ -55,26 +65,6 @@
         "github:1167755544:plugins/mongodb-atlas/skills/mongodb-schema-design",
         "github:1167755544:plugins/mongodb/skills/mongodb-schema-design",
         "github:1167755544:skills/mongodb-schema-design"
-      ]
-    },
-    {
-      "digest": "sha256:311c6ea42412dd9cbb3f3b26f3fc727c2d1c8a7ced42f3326154365b13913ba9",
-      "main": "github:1138578572:plugins/antigravity/skills/neon-functions",
-      "copies": [
-        "github:1138578572:plugins/antigravity/skills/neon-functions",
-        "github:1138578572:plugins/minimax/skills/neon-functions",
-        "github:1138578572:plugins/neon-postgres/skills/neon-functions",
-        "github:1138578572:skills/neon-functions"
-      ]
-    },
-    {
-      "digest": "sha256:33542953acd6abf6588216ab71bfafa1d22d6613bc9ad0a922a2125ffce335c7",
-      "main": "github:1138578572:plugins/antigravity/skills/neon-object-storage",
-      "copies": [
-        "github:1138578572:plugins/antigravity/skills/neon-object-storage",
-        "github:1138578572:plugins/minimax/skills/neon-object-storage",
-        "github:1138578572:plugins/neon-postgres/skills/neon-object-storage",
-        "github:1138578572:skills/neon-object-storage"
       ]
     },
     {
@@ -128,6 +118,16 @@
       ]
     },
     {
+      "digest": "sha256:5097581919f2889ecc19a6f0ce4149e5650012c7047accc708e8e65e9a535d40",
+      "main": "github:1138578572:plugins/antigravity/skills/neon",
+      "copies": [
+        "github:1138578572:plugins/antigravity/skills/neon",
+        "github:1138578572:plugins/minimax/skills/neon",
+        "github:1138578572:plugins/neon-postgres/skills/neon",
+        "github:1138578572:skills/neon"
+      ]
+    },
+    {
       "digest": "sha256:52f0d58db9b665e8fb5fb26f580d69f9767b0ecc2cd054b316a74b3ab85e0acd",
       "main": "github:1167755544:plugins/mongodb-atlas/skills/mongodb-search-and-ai",
       "copies": [
@@ -151,6 +151,16 @@
         "github:1167755544:plugins/mongodb-atlas/skills/mongodb-qe-size-estimation",
         "github:1167755544:plugins/mongodb/skills/mongodb-qe-size-estimation",
         "github:1167755544:skills/mongodb-qe-size-estimation"
+      ]
+    },
+    {
+      "digest": "sha256:5c6418f9dc7a3c73e1ae5562c349625ee43b1442047cffc761a1e7081e823d00",
+      "main": "github:1138578572:plugins/antigravity/skills/neon-functions",
+      "copies": [
+        "github:1138578572:plugins/antigravity/skills/neon-functions",
+        "github:1138578572:plugins/minimax/skills/neon-functions",
+        "github:1138578572:plugins/neon-postgres/skills/neon-functions",
+        "github:1138578572:skills/neon-functions"
       ]
     },
     {
@@ -226,16 +236,6 @@
       "copies": [
         "github:1144967207:plugins/redis-development/skills/add-context-gateway",
         "github:1144967207:skills/add-context-gateway"
-      ]
-    },
-    {
-      "digest": "sha256:8e40d3f64d789a5088b3608258af8fbee682dea0209079c5c9c6535d2513c95b",
-      "main": "github:1138578572:plugins/antigravity/skills/neon-auth",
-      "copies": [
-        "github:1138578572:plugins/antigravity/skills/neon-auth",
-        "github:1138578572:plugins/minimax/skills/neon-auth",
-        "github:1138578572:plugins/neon-postgres/skills/neon-auth",
-        "github:1138578572:skills/neon-auth"
       ]
     },
     {
@@ -325,7 +325,7 @@
       ]
     },
     {
-      "digest": "sha256:b36eb169f380118b50261d59d7d26f6d027d53b9405e92474ef3ce1430e81fff",
+      "digest": "sha256:aa7157c9fdd42a42bd3fe6f73e845ddf97dd8de67bebfc5df8d4433269d1a0dc",
       "main": "github:1138578572:plugins/antigravity/skills/neon-ai-gateway",
       "copies": [
         "github:1138578572:plugins/antigravity/skills/neon-ai-gateway",
@@ -335,21 +335,21 @@
       ]
     },
     {
+      "digest": "sha256:ae0266a2c25fe7a6ae5b3b233a5ef8ce29ab938aa80c02eb1fc541c9aa262677",
+      "main": "github:1138578572:plugins/antigravity/skills/neon-object-storage",
+      "copies": [
+        "github:1138578572:plugins/antigravity/skills/neon-object-storage",
+        "github:1138578572:plugins/minimax/skills/neon-object-storage",
+        "github:1138578572:plugins/neon-postgres/skills/neon-object-storage",
+        "github:1138578572:skills/neon-object-storage"
+      ]
+    },
+    {
       "digest": "sha256:c01ef25a007e927a77fd156c05d43c21628df9d5d25d1bdc4410672a6f8fc0f7",
       "main": "github:1167049909:skills/dart-collect-coverage",
       "copies": [
         "github:1167049909:skills/dart-collect-coverage",
         "github:1167064333:skills/dart-collect-coverage"
-      ]
-    },
-    {
-      "digest": "sha256:c048bccbf31afa93f19285c0755f870e88c6787af7e39cfbf8e8640335d2c87d",
-      "main": "github:1138578572:plugins/antigravity/skills/neon-realtime",
-      "copies": [
-        "github:1138578572:plugins/antigravity/skills/neon-realtime",
-        "github:1138578572:plugins/minimax/skills/neon-realtime",
-        "github:1138578572:plugins/neon-postgres/skills/neon-realtime",
-        "github:1138578572:skills/neon-realtime"
       ]
     },
     {
@@ -407,6 +407,16 @@
       ]
     },
     {
+      "digest": "sha256:d1f934293f7564a9f60a9966cb6b851034a7af9b8b5b1424d63333d66ca2e3e2",
+      "main": "github:1138578572:plugins/antigravity/skills/neon-realtime",
+      "copies": [
+        "github:1138578572:plugins/antigravity/skills/neon-realtime",
+        "github:1138578572:plugins/minimax/skills/neon-realtime",
+        "github:1138578572:plugins/neon-postgres/skills/neon-realtime",
+        "github:1138578572:skills/neon-realtime"
+      ]
+    },
+    {
       "digest": "sha256:d29527eeaab091d1dea773f96c05731037f31000ec6eba2f687863825d3eeeb3",
       "main": "github:886826524:providers/agent-plugins/plugin/skills/stripe-directory",
       "copies": [
@@ -417,16 +427,6 @@
         "github:886826524:providers/gemini/plugin/skills/stripe-directory",
         "github:886826524:providers/grok/plugin/skills/stripe-directory",
         "github:886826524:skills/stripe-directory"
-      ]
-    },
-    {
-      "digest": "sha256:d37791dfb740c745d424c25c4668e436185d23bf0b22f36463d8b913df999599",
-      "main": "github:1138578572:plugins/antigravity/skills/neon",
-      "copies": [
-        "github:1138578572:plugins/antigravity/skills/neon",
-        "github:1138578572:plugins/minimax/skills/neon",
-        "github:1138578572:plugins/neon-postgres/skills/neon",
-        "github:1138578572:skills/neon"
       ]
     },
     {
@@ -454,7 +454,7 @@
       ]
     },
     {
-      "digest": "sha256:ee15f2ba22c141f896b4b44c40b0b3f917d21ca1bd256e8b297e2c04fb9a23da",
+      "digest": "sha256:e0e66c1a4e3e6dd7fb533dc38e3d3551dbebb174b39f97d482aa00f2462f14e7",
       "main": "github:1138578572:plugins/antigravity/skills/neon-postgres",
       "copies": [
         "github:1138578572:plugins/antigravity/skills/neon-postgres",
