@@ -34,7 +34,7 @@
     {
       "repository": "Atharv3142M/developers_became_god",
       "id": 1493740197,
-      "commit": "4e2cd4eaf441ef4b79901a7311910f95c4351183",
+      "commit": "52195b89c989c4ae9f207c8ff626f0f473de193e",
       "licenseFiles": [
         {
           "path": "LICENSE",
@@ -506,7 +506,7 @@
     {
       "repository": "mattpocock/skills",
       "id": 1148788086,
-      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "commit": "03e803c058c5ce2c73de44cf0ebadb3945e136a4",
       "licenseFiles": [
         {
           "path": "LICENSE",
@@ -521,7 +521,7 @@
     {
       "repository": "microsoft/playwright-cli",
       "id": 273562379,
-      "commit": "030f1f2d2e9462631507ec8a4957d79d5f9ae5c5",
+      "commit": "7fe927ae613577d322fcb086676ea563e15a58ef",
       "licenseFiles": [
         {
           "path": "LICENSE",

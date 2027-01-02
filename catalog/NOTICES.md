@@ -78,9 +78,9 @@ SOFTWARE.
 
 ## Atharv3142M/developers_became_god
 
-Source: https://github.com/Atharv3142M/developers_became_god/tree/4e2cd4eaf441ef4b79901a7311910f95c4351183
+Source: https://github.com/Atharv3142M/developers_became_god/tree/52195b89c989c4ae9f207c8ff626f0f473de193e
 
-Its own list of third-party material: https://github.com/Atharv3142M/developers_became_god/blob/4e2cd4eaf441ef4b79901a7311910f95c4351183/THIRD_PARTY_NOTICES.md
+Its own list of third-party material: https://github.com/Atharv3142M/developers_became_god/blob/52195b89c989c4ae9f207c8ff626f0f473de193e/THIRD_PARTY_NOTICES.md
 
 `LICENSE`, `plugins/developers-became-god/LICENSE`: Apache License 2.0. The full text is at the end. The file names no copyright holder.
 
@@ -347,7 +347,7 @@ Source: https://github.com/huggingface/skills/tree/a59341a672191f53d63157755606a
 
 ## mattpocock/skills
 
-Source: https://github.com/mattpocock/skills/tree/558baad362af1352fb24c7998d758ba15ed8d581
+Source: https://github.com/mattpocock/skills/tree/03e803c058c5ce2c73de44cf0ebadb3945e136a4
 
 `LICENSE`: MIT
 
@@ -377,7 +377,7 @@ SOFTWARE.
 
 ## microsoft/playwright-cli
 
-Source: https://github.com/microsoft/playwright-cli/tree/030f1f2d2e9462631507ec8a4957d79d5f9ae5c5
+Source: https://github.com/microsoft/playwright-cli/tree/7fe927ae613577d322fcb086676ea563e15a58ef
 
 `LICENSE`: Apache License 2.0. The full text is at the end.
 
